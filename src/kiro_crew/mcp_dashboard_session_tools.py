@@ -34,6 +34,7 @@ from kiro_crew.mcp_dashboard_session_runs import (
     _run_session_revive,
     _run_session_run_queued,
     _run_session_send,
+    _run_session_set_backend,
     _run_session_set_color,
     _run_session_set_model,
     _run_session_set_note,
@@ -106,7 +107,66 @@ def _session_tools() -> tuple[Tool, ...]:
             routes=("POST /api/session-control/set-model",),
         ),
         Tool(
-            **listed("session_reload"),
+            name="session_set_backend",
+            description=(
+                "Move another session onto another harness (agent backend), e.g. from "
+                "Claude Code to Codex or Kiro, keeping the same chat. The switch happens "
+                "now: the session is reset, and its next turn starts on the new harness "
+                "with the conversation so far replayed to it. The model pick is kept and "
+                "used where the new harness serves it, otherwise that harness's default "
+                "runs. Only an IDLE session can be switched: a turn or sub-agents in "
+                "flight fail with nothing changed; stop the target with session_stop "
+                "first, then retry. Reaches the same sessions session_set_model does. "
+                "Refused for a session whose harness its channel, schedule, workflow or "
+                "Bot sets, and while the Agent Harness feature preview is off. A harness "
+                "that is unknown, not allowed or not installed here is refused, and the "
+                "refusal lists the ones that can start."
+            ),
+            schema={
+                "type": "object",
+                "properties": {
+                    "target": {
+                        "type": "string",
+                        "description": "Session key from list_sessions, or its exact title.",
+                    },
+                    "backend": {
+                        "type": "string",
+                        "description": (
+                            "Harness to move to, as session_create's `backend` takes it, "
+                            "e.g. 'kiro', 'claude', 'codex'."
+                        ),
+                    },
+                },
+                "required": ["target", "backend"],
+            },
+            run=_run_session_set_backend,
+            identity="strict",
+            routes=("POST /api/session-control/set-backend",),
+        ),
+        Tool(
+            name="session_reload",
+            description=(
+                "Relaunch the agent process of a session you created, the same thing as "
+                "Reload session in that tab's menu. Use it after a change that a running "
+                "session cannot see: a newly granted or enabled MCP server, an MCP "
+                "config edit, or an agent-spec fix. The new process re-reads its agent "
+                "spec, environment and MCP servers; the conversation is kept, and the "
+                "target's transcript shows a notice naming your session. Only an IDLE "
+                "session can be reloaded: a running or starting turn, queued messages "
+                "or attached sub-agents fail with 'session busy, not reloaded' and "
+                "nothing changes. You cannot reload yourself, and the agent, model and "
+                "workspace stay as they are."
+            ),
+            schema={
+                "type": "object",
+                "properties": {
+                    "target": {
+                        "type": "string",
+                        "description": "Session key from list_sessions, or its exact title.",
+                    },
+                },
+                "required": ["target"],
+            },
             run=_run_session_reload,
             identity="strict",
             routes=("POST /api/session-control/reload",),

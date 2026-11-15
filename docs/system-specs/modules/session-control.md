@@ -3655,6 +3655,7 @@ goes to its owner, and the owners import each other lowest layer first, in this 
   end a wait, reload and close.
 - `src/kiro_crew/dashboard/session_control_parts/model_switch.py`: `session_set_model` and
   the deferred model pick.
+- `src/kiro_crew/dashboard/session_control_parts/harness_switch.py`: `session_set_backend`.
 - `src/kiro_crew/dashboard/session_control_parts/session_titles.py`: title cleaning,
   `session_rename`, `session_generate_title`, `session_set_color`, and
   `authorize_created_target`, the gate `session_set_color` and `session_set_note` share.

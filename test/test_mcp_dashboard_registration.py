@@ -362,6 +362,8 @@ class TestWhatThisSetGrants:
         "session_retry",
         "session_continue",
         "session_set_model",
+        # Moves a session onto another harness; same gate as session_set_model.
+        "session_set_backend",
         # Tints only a session the caller created; the route's creator
         # fence is narrower than the rest of this group's.
         "session_set_color",
@@ -410,10 +412,10 @@ class TestWhatThisSetGrants:
 
         assert {t["name"] for t in mcp_dashboard._tool_definitions()} == self.GRANTED_TOOLS
 
-    def test_the_advertised_list_is_the_set(self) -> None:
-        """Reaching the process means the set was assigned; nothing is hidden but
-        ``crew_list``, which only the remote-dispatch preview advertises."""
-        from kiro_crew import mcp_dashboard, remote_dispatch
+    def test_the_advertised_list_is_the_set(self, monkeypatch) -> None:
+        """Reaching the process means the set was assigned; nothing is hidden but the
+        tools that exist only for the Agent Harness preview, while it is off."""
+        from kiro_crew import mcp_dashboard, session_harness_preview
 
         with pytest.MonkeyPatch.context() as mp:
             mp.setattr(remote_dispatch, "remote_dispatch_enabled", lambda: False)
