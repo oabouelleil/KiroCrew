@@ -1103,9 +1103,12 @@ the gate's: `spawn_run(backend=...)` > this pick > the Bot's own harness pin
 `spawn_run` from such a session with no `backend` of its own, and not selecting
 another Bot with `crew`, takes the pick as its own `backend` at admission, so a
 queued run replayed after a restart and a `spawn_continue` keep it. The pick is
-set only at creation; there is no verb that changes it later. A fork inherits
-it: `_shape_fork_child` copies the parent's pick onto the child and publishes
-it, and `_withdraw_fork_child` takes it out of the table when the fork fails.
+set at creation and changed later only by the dashboard's harness switch
+(`POST /api/chat/slots/{slot}/backend`, `chat_api.slot_harness`; see
+[learn-cron-dashboard](learn-cron-dashboard.md) "Harness switch"), which re-points
+it on an idle chat and resets its session. There is no session-control verb for it.
+A fork inherits it: `_shape_fork_child` copies the parent's pick onto the child and
+publishes it, and `_withdraw_fork_child` takes it out of the table when the fork fails.
 
 The choice is behind the `session_harness` feature preview
 (`dashboard.feature_previews.session_harness`, default off,
