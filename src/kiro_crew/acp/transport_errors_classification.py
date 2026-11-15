@@ -253,8 +253,8 @@ def is_auth_failure_output(haystack: str) -> bool:
 # "5-hour" (a.k.a. five-hour) spelling ("5-hour limit reached - resets <time>",
 # "You've hit your session limit · resets <time>"). The reset clause is quoted
 # verbatim by the formatter (_provider_detail), never parsed here. The window
-# must be one of these NAMED spellings, not any word before "limit", so a genuine
-# "hit your rate limit" stays a retryable throttle, not a terminal usage limit.
+# must be one of these NAMED spellings (a model family's own limit only after "hit
+# your"), so a genuine "hit your rate limit" stays a retryable throttle, not a limit.
 # Kiro's cap on paid overage ("You've reached your overage limit.") is a spent
 # allowance too; "overage" alone, without "limit", is not. So is Codex's
 # usageLimitExceeded refusal ("You've hit your usage limit."), which names the
@@ -264,7 +264,7 @@ _RE_USAGE_LIMIT = re.compile(
     r"\b(?:monthly|daily|weekly|session)\s+(?:usage\s+)?limit\b"
     r"|\boverage\s+limit\b"
     r"|\b(?:hit|reached)\s+your\s+usage\s+limit\b"
-    r"|\b(?:5|five)[\s-]?hour\s+limit\b"
+    r"|\b(?:5|five)[\s-]?hour\s+limit\b|\bhit\s+your\s+(?:opus|sonnet)\s+limit\b"
     r"|\busage\s+limit\s+has\s+been\s+reached\b"
     r"|\b(?:MonthlyLimitError|FreeTierLimitExceeded)\b",
     re.IGNORECASE,
