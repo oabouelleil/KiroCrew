@@ -182,6 +182,27 @@ def _chain_note(tried: tuple[str, ...]) -> str:
     return f"; agent.acp_failover also tried {list(tried)}, and none can start" if tried else ""
 
 
+async def _startable_backends() -> tuple[list[str], dict[str, Any]]:
+    """The selectable backends this machine can start now, and every selectable one's probe.
+
+    A backend can start when governance allows it AND it is installed
+    (``probe_backend``; a probe that could not decide does not block) and needs
+    no restart.
+    """
+    from kiro_crew.acp_backends import selectable_backend_values
+    from kiro_crew.agent_sdk.backend_install import MISSING, probe_backend
+
+    selectable = selectable_backend_values()
+    # Off the loop: a probe shells out and walks the filesystem (cached briefly).
+    states = await asyncio.to_thread(lambda: {b: probe_backend(b) for b in selectable})
+    # Installed after the gateway started (``restart_required``): the gateway
+    # still holds the cached absence, so a start now would fail like a missing one.
+    available = [
+        b for b in selectable if states[b].installed != MISSING and not states[b].restart_required
+    ]
+    return available, states
+
+
 def _inherited_backend_name(parent_session: object, *, member: bool) -> str:
     """The harness a spawn with no ``backend`` of its own inherits from its parent, or ``""``.
 
@@ -234,19 +255,12 @@ async def _requested_backend(
     this parameter exists to rule out. The refusal lists only what can start, so
     an agent's retry picks a backend that works.
     """
-    from kiro_crew.acp_backends import POLICY_ID_BY_BACKEND, selectable_backend_values
-    from kiro_crew.acp_failover_chain import can_start
-    from kiro_crew.agent_sdk.backend_install import probe_backend
+    from kiro_crew.acp_backends import POLICY_ID_BY_BACKEND
 
     if raw is None or raw == "":
         return None, None, None
     by_name = {name: backend for backend, name in POLICY_ID_BY_BACKEND.items()}
-    selectable = selectable_backend_values()
-    # Off the loop: a probe shells out and walks the filesystem (cached briefly).
-    states = await asyncio.to_thread(lambda: {b: probe_backend(b) for b in selectable})
-    # Installed after the gateway started (``restart_required``): the gateway
-    # still holds the cached absence, so a start now would fail like a missing one.
-    available = [b for b in selectable if can_start(states[b])]
+    available, states = await _startable_backends()
     names = sorted(POLICY_ID_BY_BACKEND.get(b, b) for b in available)
     backend = by_name.get(raw) if isinstance(raw, str) else None
     backend = _kiro_cli_pick(backend, available)

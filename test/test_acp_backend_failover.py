@@ -13,6 +13,7 @@ import logging
 import pytest
 
 from kiro_crew.acp_failover import (
+    DEFAULT_TRIGGERS,
     FAILOVER_TRIGGERS,
     AcpFailoverConfig,
     failover_policy,
@@ -89,17 +90,26 @@ class TestFromRaw:
             enabled=True, chain=("codex", "kas"), triggers=("backend_restart_required",)
         )
 
-    def test_omitted_triggers_are_every_active_trigger(self):
+    def test_omitted_triggers_are_the_spawn_time_refusals(self):
+        # A block written before the chat consumer existed must not start moving
+        # chats to another vendor: usage_limit is only ever named.
         cfg = AcpFailoverConfig.from_raw({"enabled": True, "chain": ["codex", "claude"]})
-        assert cfg.triggers == FAILOVER_TRIGGERS
+        assert cfg.triggers == DEFAULT_TRIGGERS
+        assert "usage_limit" not in cfg.triggers
 
-    def test_the_triggers_are_the_spawn_refusals_and_the_runtime_verdicts(self):
-        from kiro_crew.acp_failover import RUNTIME_TRIGGERS, SPAWN_TRIGGERS
+    def test_the_active_triggers(self):
+        assert set(FAILOVER_TRIGGERS) == {
+            "backend_not_installed",
+            "backend_restart_required",
+            "usage_limit",
+        }
+        assert set(DEFAULT_TRIGGERS) == {"backend_not_installed", "backend_restart_required"}
 
-        assert FAILOVER_TRIGGERS == SPAWN_TRIGGERS + RUNTIME_TRIGGERS
-        assert "backend_not_installed" in SPAWN_TRIGGERS
-        assert "usage_limit" in RUNTIME_TRIGGERS and "auth" in RUNTIME_TRIGGERS
-        assert "throttle" not in FAILOVER_TRIGGERS
+    def test_a_named_usage_limit_trigger_parses(self):
+        cfg = AcpFailoverConfig.from_raw(
+            {"enabled": True, "chain": ["claude", "codex"], "triggers": ["usage_limit"]}
+        )
+        assert cfg.triggers == ("usage_limit",)
 
     @pytest.mark.parametrize("bad", [[], "codex", 3, True])
     def test_a_non_object_block_is_rejected(self, bad):

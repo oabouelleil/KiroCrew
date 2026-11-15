@@ -74,6 +74,11 @@ _SESSION_SWITCH_TEXT: dict[str, str] = {
         "Harness switched to {value}. The conversation so far is replayed to it "
         "with your next message."
     ),
+    # The usage-limit switch continues the chat at once, so no "next message".
+    "backend_usage_limit": (
+        "Usage limit reached, so the harness switched to {value}. The conversation "
+        "so far is replayed to it, and the chat continues there."
+    ),
 }
 
 _SWITCH_VALUE_MAX = 80
