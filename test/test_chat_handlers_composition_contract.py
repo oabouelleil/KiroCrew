@@ -266,6 +266,7 @@ _BASE_ROUTES = (
     ("POST", "/api/chat/slots/{slot}/agent", "api_chat_slot_agent"),
     ("POST", "/api/chat/slots/{slot}/approve", "api_chat_slot_approve"),
     ("POST", "/api/chat/slots/{slot}/autocompact", "api_chat_slot_autocompact"),
+    ("POST", "/api/chat/slots/{slot}/backend", "api_chat_slot_backend"),
     ("POST", "/api/chat/slots/{slot}/context", "api_chat_slot_context"),
     ("POST", "/api/chat/slots/{slot}/continue", "api_chat_slot_continue"),
     ("POST", "/api/chat/slots/{slot}/discard", "api_chat_slot_discard"),

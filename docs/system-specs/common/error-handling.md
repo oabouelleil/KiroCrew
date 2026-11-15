@@ -378,7 +378,7 @@ Notable terminal (non-retryable) classes:
   `usageLimitExceeded` refusal, which names the allowance itself rather than a
   window; `reached your usage limit` reads the same, "approaching your usage
   limit" does not), and the named exceptions (`MonthlyLimitError`,
-  `FreeTierLimitExceeded`). The window must be one of those NAMED spellings, not
+  `FreeTierLimitExceeded`), plus a model family's own `Opus`/`Sonnet` limit after "hit your". The window must be one of those NAMED spellings, not
   any word before "limit", so a genuine "hit your rate limit" stays a retryable
   throttle. The formatter quotes the provider's own sentence
   verbatim (`_provider_detail`), so the reset time Anthropic appends ("· resets
@@ -389,6 +389,13 @@ Notable terminal (non-retryable) classes:
   usage limit: a short-term rate limit clears on its own, so it stays a retryable
   throttle — it is the named-window wording, not the 429, that marks a spent
   allowance a retry cannot recover.
+  The one structured exception is
+  `claude-agent-acp`'s `data = {"errorKind": "rate_limit", "rateLimit": {...}}`
+  with `rateLimit.status: "rejected"`: that is a spent allowance whatever its
+  wording (`limit_reset.read_usage_limit`). Its `resetsAt` (epoch seconds) is the
+  reset time ahead of the sentence's clause, and its `rateLimitType` rides on the
+  `usage_limit` row as `limit_window`, beside `reset_at` and the `harness` that
+  hit it.
   Every Kiro plan-limit wire name Kiro Crew reads lives in one module,
   `src/kiro_crew/usage_limit_contract.py`, as the Kiro Individual Plan Limits
   client guide fixes it: the Kiro engine's limit `errorType`s, the GetUsageLimits

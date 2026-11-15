@@ -42,6 +42,10 @@ SESSION_RELOAD_READY_TEXT = "The reloaded agent is ready."
 SESSION_RELOAD_DEFERRED_TEXT = "The reloaded agent starts with the next message."
 #: Bound on the error text the failed-respawn row carries into the chat.
 _SESSION_RELOAD_ERROR_MAX_CHARS = 500
+#: ``meta`` key on a harness switch's boundary row naming why it switched, when it
+#: was not a plain pick: ``"usage_limit"`` for a chat moved off a spent allowance
+#: (``dashboard.limit_switch``).
+SESSION_SWITCH_REASON_KEY = "switch_reason"
 
 #: ``meta.kind`` of the notice row an agent harness's advisory is shown as
 #: (``dashboard.harness_notice_rows``): text the harness sends in place of reply
@@ -70,6 +74,15 @@ _SESSION_SWITCH_TEXT: dict[str, str] = {
         "Reasoning effort switched to {value}. Replies from here on use the new reasoning effort."
     ),
     "workspace": "Workspace switched to {value}. Replies from here on use the new workspace.",
+    "backend": (
+        "Harness switched to {value}. The conversation so far is replayed to it "
+        "with your next message."
+    ),
+    # The usage-limit switch continues the chat at once, so no "next message".
+    "backend_usage_limit": (
+        "Usage limit reached, so the harness switched to {value}. The conversation "
+        "so far is replayed to it, and the chat continues there."
+    ),
 }
 
 _SWITCH_VALUE_MAX = 80

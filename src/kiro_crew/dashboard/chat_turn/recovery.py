@@ -452,20 +452,30 @@ def _terminal_error_meta(exc: BaseException) -> dict[str, object] | None:
 
 
 def _limit_reset_meta(exc: BaseException, resolved: float | None = None) -> dict[str, object]:
-    """``reset_at``, the ISO instant a usage limit opens again, for the card to show.
+    """What the error knows of a usage limit beyond its kind, for the row to keep.
 
-    *resolved* is the pause rule's reset (``usage_limit_pause.limit_reset_at``): for
-    a Kiro 402, which names none, the newest reading's spent window. Else the
-    error's own clause (``AcpError.usage_limit_reset_at``). Empty when neither is
-    known, so such a limit row keeps exactly ``{"kind": ...}``.
+    ``reset_at``, the ISO instant the limit opens again, for the card to show;
+    ``limit_window``, the harness's own name for the allowance ("five_hour",
+    "seven_day_opus"); and ``harness``, the backend that hit it. *resolved* is the
+    pause rule's reset (``usage_limit_pause.limit_reset_at``): for a Kiro 402, which
+    names none, the newest reading's spent window. Else the error's own clause
+    (``AcpError.usage_limit_reset_at``). Each only when known (``usage_limit_window`` /
+    ``usage_limit_harness``), so a limit row that names none keeps exactly
+    ``{"kind": ...}``. The row is the limit's record: anything that reacts to a
+    limit later reads it from there.
     """
+    meta: dict[str, object] = {}
+    for key, attr in (("limit_window", "usage_limit_window"), ("harness", "usage_limit_harness")):
+        value = getattr(exc, attr, "")
+        if isinstance(value, str) and value:
+            meta[key] = value
     at = resolved if resolved is not None else getattr(exc, "usage_limit_reset_at", None)
     if isinstance(at, bool) or not isinstance(at, (int, float)):
-        return {}
+        return meta
     try:
-        return {"reset_at": datetime.fromtimestamp(at, tz=timezone.utc).isoformat()}
+        return {"reset_at": datetime.fromtimestamp(at, tz=timezone.utc).isoformat(), **meta}
     except (OverflowError, OSError, ValueError):
-        return {}
+        return meta
 
 
 def _relay_takes_crew_sign_in(text: str) -> bool | None:

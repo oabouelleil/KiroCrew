@@ -151,7 +151,7 @@ from kiro_crew.acp.user_rate_limit_errors import (
 )
 from kiro_crew.agent_sdk import host_auth
 from kiro_crew.credential_errors import is_credential_propagation_delay
-from kiro_crew.limit_reset import parse_limit_reset
+from kiro_crew.limit_reset import read_usage_limit
 from kiro_crew.sandbox import (
     LAUNCHER_EXIT_PREFIXES,
     SANDBOX_LAYER_CREW,
@@ -225,13 +225,15 @@ class AcpError(Exception):
         # retry that reproduces the rejection. Terminal like ``auth_required``
         # and, like it, decided from the raw frame rather than the prose.
         self.usage_limit: bool = False
-        # When that limit opens again (epoch seconds), read from the provider's own
-        # "resets ..." clause at raise time. ``None`` when the frame names no clause
-        # :func:`kiro_crew.limit_reset.parse_limit_reset` reads.
+        # When that limit opens again (epoch seconds), its window ("five_hour"; "" when
+        # unnamed) and the harness: :func:`kiro_crew.limit_reset.read_usage_limit`.
         self.usage_limit_reset_at: float | None = None
         # Whether that limit is Kiro's own (``acp/usage_limit_window.py``): its reset
         # may then come from the next GetUsageLimits reading's spent window.
         self.kiro_usage_limit: bool = False
+        # The window a harness names for its allowance ("five_hour"; "" when unnamed)
+        # and the harness itself, read by :func:`kiro_crew.limit_reset.read_usage_limit`.
+        self.usage_limit_window, self.usage_limit_harness = "", ""
         # Structural-rejection tag, set by :func:`_raise_acp_error` when the raw
         # frame says the request shape is deterministic: malformed request, or
         # an unsupported image already embedded in the conversation. Unlike a
@@ -1540,14 +1542,15 @@ def _raise_acp_error(
     )
     err.auth_required = err.sign_in_needed and backend in ACP_BACKENDS_HOST_AUTH_CALLBACK
     err.kiro_cli_sign_in = err.sign_in_needed and backend == ACP_BACKEND_KIRO
-    # Tag a spent plan allowance the same way: from the raw frame, and only when
-    # the formatter reached its usage-limit branch -- an entitlement rejection
+    # Tag a spent plan allowance the same way: from the raw frame (its wording, or
+    # claude-agent-acp's rejected ``rateLimit`` data) -- an entitlement rejection
     # that happens to carry limit wording keeps its own (served-model) remedy.
     # The sign-in tag above already withholds itself for this wording, so the
-    # two tags are exclusive and the row's kind is unambiguous.
-    if limit_frame and not _model_is_unentitled(raw_data_field, available_models):
-        err.usage_limit = True
-        err.usage_limit_reset_at = parse_limit_reset(raw_data)
+    # two tags are exclusive and the row's kind is unambiguous. Terminal either way.
+    limit = read_usage_limit(error, raw_data, worded=limit_frame)
+    if limit is not None and not _model_is_unentitled(raw_data_field, available_models):
+        err.usage_limit, err.transient, err.usage_limit_harness = True, False, backend
+        err.usage_limit_reset_at, err.usage_limit_window = limit.reset_at, limit.window
         if kiro_limit:
             # The 402 names no window and no reset: the next usage reading does.
             err.kiro_usage_limit = True
