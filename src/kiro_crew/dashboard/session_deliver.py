@@ -50,6 +50,10 @@ DELIVERED_STEERED = "steered"
 DELIVERED_REQUEUED = "requeued"
 NOT_DELIVERED = "unavailable"
 QUEUE_FULL = "queue_full"
+#: An automation wake held because the chat waits for a usage limit to reset
+#: (``limit_continue.holds_automation``): nothing was written, and the sender tries
+#: again later as for a busy slot.
+HELD = "held"
 
 
 @dataclass(frozen=True)
@@ -246,7 +250,8 @@ async def deliver(
     :data:`NOT_DELIVERED` with nothing written, so the sender may steer it instead.
     On an idle slot whose queue already holds entries the queue drains first, so
     the wake never runs ahead of an older entry; when that drain starts a turn the
-    wake is answered as on a running slot.
+    wake is answered as on a running slot. An idle slot that waits for a usage limit
+    to reset returns :data:`HELD` with nothing written and the starter not run.
     An idle automation wake without one returns :data:`NOT_DELIVERED`.
 
     *admission* is the containment snapshot the caller's gate held: the steer
@@ -265,7 +270,11 @@ async def deliver(
     if origin.kind == ORIGIN_AUTOMATION and start_turn is not None:
         if not slot.running and slot._queue:
             await _drain_idle_queue(state, slot)
-        return NOT_DELIVERED if slot.running else await start_turn()
+        if slot.running:
+            return NOT_DELIVERED
+        from kiro_crew.dashboard import limit_continue
+
+        return HELD if limit_continue.holds_automation(slot) else await start_turn()
     if slot.running:
         return await _deliver_running(state, slot, text, origin, admission, evict_oldest)
     if origin.kind == ORIGIN_AUTOMATION:
