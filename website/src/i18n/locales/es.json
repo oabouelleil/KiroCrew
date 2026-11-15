@@ -8397,6 +8397,11 @@
       "uploading": "Subiendo…",
       "who": "Quién participa"
     },
+    "sessionHarnessPicker": {
+      "busy": "Espera a que termine la respuesta, o detenla, para cambiar de harness.",
+      "hint": "Mueve este chat a otro harness de agente. La conversación hasta ahora se le vuelve a enviar con tu próximo mensaje.",
+      "label": "Harness"
+    },
     "voiceMuteButton": {
       "mute": "Silenciar micrófono",
       "unmute": "Activar micrófono",

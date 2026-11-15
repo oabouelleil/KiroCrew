@@ -944,6 +944,7 @@ export default function ComposerDockView({
                 fastMode={fastMode}
                 fastUnavailable={fastUnavailable}
                 autoMode={autoMode}
+                harnessSwitch={embedded ? undefined : { busy: composerBusy }}
                 onManageModels={modelPickerConfigured ? undefined : () => {
                   setModelDropdown(false)
                   navigate(settingsPath({ tab: 'chat', sub: 'models', highlight: 'key:dashboard.model_picker_hidden_models' }))

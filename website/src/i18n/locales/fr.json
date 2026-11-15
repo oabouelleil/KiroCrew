@@ -8397,6 +8397,11 @@
       "uploading": "Envoi en cours…",
       "who": "Qui participe"
     },
+    "sessionHarnessPicker": {
+      "busy": "Attendez la fin de la réponse, ou arrêtez-la, pour changer de harness.",
+      "hint": "Déplace ce chat vers un autre harness d’agent. La conversation jusqu’ici lui est renvoyée avec votre prochain message.",
+      "label": "Harness"
+    },
     "voiceMuteButton": {
       "mute": "Couper le micro",
       "unmute": "Réactiver le micro",
