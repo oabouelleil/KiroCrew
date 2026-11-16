@@ -57,6 +57,10 @@ def test_every_listed_tool_carries_its_declared_title(server: str, monkeypatch) 
     from kiro_crew import remote_dispatch
 
     monkeypatch.setattr(remote_dispatch, "remote_dispatch_enabled", lambda: True)
+    # And session_set_backend, listed only while the session_harness preview is on.
+    from kiro_crew import session_harness_preview
+
+    monkeypatch.setattr(session_harness_preview, "session_harness_enabled", lambda: True)
     listed = {t["name"]: t.get("title") for t in _SERVERS[server]._list_tools()}
     table = _table()[server]
     # Every listed tool has a row, so a tool with no title and no row still fails.
