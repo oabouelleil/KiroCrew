@@ -273,6 +273,28 @@ describe('GitPanel repository state', () => {
     expect(screen.queryByText('No changes or commits to display.')).toBeNull()
     expect(screen.queryByText('Not a Git repository')).toBeNull()
   })
+
+  it.each([
+    ['M', 'Modified'],
+    ['A', 'Added'],
+    ['D', 'Deleted'],
+    ['U', 'Merge conflicts'],
+    ['?', 'Untracked'],
+    ['T', 'Other change'],
+  ])('names the status letter %s for a tooltip and for screen readers', async (status, name) => {
+    H.api.projectGitStatus.mockResolvedValue({
+      repo: true,
+      repoRoot: PROJECT,
+      branch: 'main',
+      files: [{ path: 'a.ts', status, staged: false }],
+    })
+
+    mount()
+
+    const row = await screen.findByTitle('a.ts')
+    expect(within(row).getByTitle(name)).toHaveTextContent(status)
+    expect(row).toHaveAccessibleName(`${name} a.ts`)
+  })
 })
 
 describe('GitPanel capped listing', () => {

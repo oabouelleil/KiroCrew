@@ -6,7 +6,7 @@ import { api, type RemoteGitResult } from '../../api/client'
 import AskAgentButton from '../../components/AskAgentButton'
 import ErrorNotice from '../../components/ErrorNotice'
 import TruncatedText from '../../components/TruncatedText'
-import { relativeTime, statusColor } from '../../components/GitPanel'
+import { relativeTime, statusColor, statusTitle } from '../../components/GitPanel'
 import { Btn, IconButton, PanelSectionHeader } from '../../components/ui'
 import { fmtList } from '../../i18n/format'
 import { PierrePatch } from '../../pierre'
@@ -214,17 +214,6 @@ function RemoteGitView({ slot, name }: { slot: string; name: string }) {
     ahead != null ? t('sessionEnvironments.remoteGit.notPushed', { count: ahead }) : '',
     behind != null ? t('sessionEnvironments.remoteGit.notPulled', { count: behind }) : '',
   ], { type: 'unit', style: 'short' })
-  const statusTitle = (letter: string) => {
-    switch (letter) {
-      case 'M': return t('sessionEnvironments.remoteGit.statusModified')
-      case 'A': return t('sessionEnvironments.remoteGit.statusAdded')
-      case 'R': return t('sessionEnvironments.remoteGit.statusRenamed')
-      case 'C': return t('sessionEnvironments.remoteGit.statusCopied')
-      case 'D': return t('sessionEnvironments.remoteGit.statusDeleted')
-      case '?': return t('sessionEnvironments.remoteGit.statusUntracked')
-      default: return t('sessionEnvironments.remoteGit.statusOther')
-    }
-  }
   const logFailed = log.isError || log.data?.code === 'git_failed' || !!log.data?.error_text
   /** The open file's diff and its notices, shown directly under its row. */
   const diffView = (path: string) => (

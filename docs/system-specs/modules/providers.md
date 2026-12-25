@@ -1346,7 +1346,8 @@ mode, or one that answers a browse op with `op must be …`. The Git view become
 `RemoteGitPanel`: the branch (plain text titled read-only) and its unpushed
 and unpulled commit counts as plain muted text titled as read-only counts, one
 coloured status letter per file (`??` shown as `?`, each titled
-with what happened to the file), a per-file HEAD-to-worktree diff opened directly
+with what happened to the file by `GitPanel.statusTitle`, as in the local
+Git panel), a per-file HEAD-to-worktree diff opened directly
 under its row, with a notice when the bodies exceed a combined 256 KB,
 and the last 50 commits, from the dashboard browse ops
 `git_status|git_log|git_diff`. The gateway asks the guest for `git_bodies` for a

@@ -45,6 +45,20 @@ export function statusColor(s: string): string {
   }
 }
 
+/** What a status letter means, for its tooltip and for screen readers; the remote Git panel shares it. */
+export function statusTitle(s: string): string {
+  switch (s) {
+    case 'M': return i18nT('sessionEnvironments.remoteGit.statusModified')
+    case 'A': return i18nT('sessionEnvironments.remoteGit.statusAdded')
+    case 'R': return i18nT('sessionEnvironments.remoteGit.statusRenamed')
+    case 'C': return i18nT('sessionEnvironments.remoteGit.statusCopied')
+    case 'D': return i18nT('sessionEnvironments.remoteGit.statusDeleted')
+    case 'U': return i18nT('components.pullRequestPanel.merge_conflicts')
+    case '?': return i18nT('sessionEnvironments.remoteGit.statusUntracked')
+    default: return i18nT('sessionEnvironments.remoteGit.statusOther')
+  }
+}
+
 /** Dimmed directory prefix, highlighted filename. */
 function FilePath({ path }: { path: string }) {
   const lastSlash = path.lastIndexOf('/')
@@ -575,8 +589,9 @@ export default function GitPanel({ projectDir, onFileOpen, section, onOpenChange
                   onClick={() => onFileOpen?.(status.repoRoot ? `${status.repoRoot}/${f.path}` : f.path)}
                   title={f.path}
                 >
-                  <span className={`font-mono font-semibold w-[14px] text-center shrink-0 ${statusColor(f.status)}`}>
-                    {f.status}
+                  <span title={statusTitle(f.status)} className={`font-mono font-semibold w-[14px] text-center shrink-0 ${statusColor(f.status)}`}>
+                    <span aria-hidden="true">{f.status}</span>
+                    <span className="sr-only">{statusTitle(f.status)}</span>
                   </span>
                   <span className="flex-1 truncate">
                     <FilePath path={f.path} />

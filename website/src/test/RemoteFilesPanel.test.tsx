@@ -685,7 +685,7 @@ describe('RemoteGitPanel', () => {
       ['M', 'Modified', 'm.py', 'text-warn', 'Modified m.py'], ['A', 'Added', 'a.py', 'text-ok', 'Added a.py'],
       ['R', 'Renamed', 'r.py', 'text-muted', 'Renamed from old.py to r.py'],
       ['C', 'Copied', 'c.py', 'text-muted', 'Copied from src.py to c.py'], ['D', 'Deleted', 'd.py', 'text-danger', 'Deleted d.py'],
-      ['?', 'Untracked', 'u.py', 'text-info', 'Untracked u.py'], ['U', 'Other change', 'x.py', 'text-muted', 'Other change x.py'],
+      ['?', 'Untracked', 'u.py', 'text-info', 'Untracked u.py'], ['U', 'Merge conflicts', 'x.py', 'text-muted', 'Merge conflicts x.py'],
     ]) {
       const row = screen.getByRole('button', { name })
       expect(row).toHaveTextContent(file)
