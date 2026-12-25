@@ -8146,6 +8146,12 @@ Discover over an installed app. `update_app` asks again before its transaction o
 for every caller that reaches the swap; a caller that passes its result through
 answers `400`.
 
+A `.jj` entry at the root (a jj repository, with or without a `.git`) is refused the
+same way, with the same code; the sentence then names every entry to remove. The copy
+leaves `.jj` out too. An app installed from a jj repository before it did holds a copy
+of that `.jj`: its next update is refused once, and the sentence says where the copy
+came from.
+
 Writers: `apps/manager_install.py::install_app`, `update_app`, `apps/manager_uninstall.py::uninstall_app`,
 `apps/manager_tree.py::copy_app_tree_as_installed`, `_remove_any_shape`, `gateway_data_dir_obstruction`,
 `git_checkout_obstruction`, `_update_trees`, `_move_out_old_entries`, `_move_in_new_entries`,
@@ -8172,6 +8178,7 @@ the no-record sweep; the earlier-shape recovery; the case-folded `Data/`),
 `test/test_app_update_swap_leftovers.py`,
 `test/test_app_data_moves_by_rename.py`,
 `test/test_app_manager_copy_tree.py::TestCopyAppTree::test_an_app_folder_that_is_a_git_checkout_refuses_the_update_before_the_transaction`,
+`TestCopyAppTree::test_an_app_folder_with_a_jj_repository_refuses_the_update_until_it_is_removed`,
 `test/test_apps_routes_coverage_update_uninstall.py::TestUpdateApp` (Sync and the registry
 install routes over a git checkout refused before anything stops or is cloned).
 

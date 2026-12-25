@@ -2193,7 +2193,7 @@ keeps that directory as the app's data across updates and moves it aside and bac
 around a reinstall, and a link kept or relocated there would lose the directory it named), at `.app_secret`, which the
 Gateway removes — a shipped file or link alike, the link never followed — before
 writing its own credential there, or under a name the copy drops
-at any depth (`node_modules`, `.venv`, `.git`, `__pycache__`), a regular file so
+at any depth (`node_modules`, `.venv`, `.git`, `.jj`, `__pycache__`), a regular file so
 named included, since the copy drops by name whatever the entry's type —
 dangles in that copy and is refused; a link whose text climbs above the
 directory and re-enters it by naming the checkout

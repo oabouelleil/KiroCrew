@@ -103,6 +103,7 @@ class TestCopyAppTree:
         (src / "ui" / "dist" / "index.mjs").write_text("export {}")
         (src / ".git").mkdir()
         (src / ".git" / "config").write_text("[core]")
+        (src / ".jj" / "repo").mkdir(parents=True)
         (src / "__pycache__").mkdir()
         (src / "__pycache__" / "x.pyc").write_bytes(b"\x00")
         # The gateway's own pip --target provisioning output: machine- and
@@ -131,6 +132,7 @@ class TestCopyAppTree:
         dest = app_dir("test-app")
         assert not (dest / "ui" / "node_modules").exists()
         assert not (dest / ".git").exists()
+        assert not (dest / ".jj").exists()
         assert not (dest / "__pycache__").exists()
         assert not (dest / ".kirocrew-deps").exists()
         assert not (dest / ".kirocrew-deps-staging").exists()
@@ -699,6 +701,32 @@ class TestCopyAppTree:
         assert [
             p.name for p in dest.parent.iterdir() if p.name.startswith(".test-app-update-old-")
         ] == []
+
+    @pytest.mark.parametrize("entries", [(".jj",), (".git", ".jj")], ids=["jj", "git and jj"])
+    def test_an_app_folder_with_a_jj_repository_refuses_the_update_until_it_is_removed(
+        self, tmp_path, app_home, entries
+    ):
+        """The refusal names every entry to remove, and the update works once they are gone."""
+        from kiro_crew.apps.manager import app_dir
+
+        assert install_app(_make_app_source(tmp_path)).ok
+        dest = app_dir("test-app")
+        for entry in entries:
+            (dest / entry).mkdir()
+            (dest / entry / "history").write_text("my work", encoding="utf-8")
+        before = _read_installed("test-app")
+        v2 = _make_app_source(tmp_path / "v2", version="2.0.0")
+
+        result = update_app(v2)
+
+        assert result.error_code == "app_update_git_checkout", result.error
+        assert f"remove {' and '.join(entries)} and update again" in result.error
+        assert all((dest / entry / "history").is_file() for entry in entries)
+        assert _read_installed("test-app") == before
+
+        for entry in entries:
+            shutil.rmtree(dest / entry)
+        assert update_app(v2).ok
 
     @requires_symlinks
     def test_a_link_planted_at_the_temp_name_refuses_the_update_before_the_transaction(

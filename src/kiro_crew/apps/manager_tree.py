@@ -162,6 +162,7 @@ def _check_path_safety(path: str) -> bool:
 _COPY_IGNORE = (
     "node_modules",
     ".git",
+    ".jj",
     "__pycache__",
     ".venv",
     INSTALLED_META_FILENAME,
@@ -270,19 +271,30 @@ def git_checkout_obstruction(root: Path) -> str:
     A `.git` entry of any shape at the root makes the directory someone's git
     checkout. The copy never carries one (``_COPY_IGNORE``), so it was put there
     after the install, and the update's swap would retire it along with the files
-    it tracks. Asked before an update clones, stops or moves anything.
+    it tracks. A `.jj` entry makes it a jj repository, which can have no `.git`; an
+    app installed before the copy left `.jj` out can hold a copy of its source's.
+    Asked before an update clones, stops or moves anything.
     """
-    if not os.path.lexists(root / ".git"):
+    found = [name for name in (".git", ".jj") if os.path.lexists(root / name)]
+    if not found:
         return ""
     # Function-local: a module-level name here is served by the manager facade.
     from kiro_crew.shell_quoting import shell_quoted
 
+    kind = "git checkout" if ".git" in found else "jj repository"
+    entries = " and ".join(found)
+    origin = (
+        " If you made no repository here, .jj is a copy that an earlier install took from the "
+        "app's source folder."
+        if ".jj" in found
+        else ""
+    )
     return (
-        f"The app's folder {root} is a git checkout, and updating the app would replace "
+        f"The app's folder {root} is a {kind}, and updating the app would replace "
         "its files. Nothing was changed. To keep the folder's version, copy the folder "
-        f"outside {root.parent}, remove the .git entry here, then run `kirocrew app update "
-        f"{shell_quoted(root.name)} --source <the copy>`. To replace it, remove the .git "
-        "entry and update again."
+        f"outside {root.parent}, remove {entries} here, then run `kirocrew app update "
+        f"{shell_quoted(root.name)} --source <the copy>`. To replace it, remove {entries} "
+        f"and update again.{origin}"
     )
 
 
