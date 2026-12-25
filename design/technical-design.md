@@ -97,7 +97,8 @@ jj reads your settings to decide what `trunk()` is, which files it leaves alone 
 - **Why not your settings as they are?** They also hold templates and aliases, which could change what Kiro Crew reads.
 - **What is passed in:** all revset aliases, which include `trunk()` and `immutable_heads()`; your name and email; `snapshot.auto-track` and the size limit for new files; the working copy settings; and which commits are private.
 - **How they're read:** one `jj config list`, kept until a settings file changes. It took 13 to 14 ms.
-- **Repositories last used with a jj before 0.38.** Those versions kept settings inside `.jj`. The first newer jj that runs there [moves them](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L1444-L1451) to the settings folder it was given. If Kiro Crew's read did that, your own jj would no longer find them. So Kiro Crew doesn't run jj there yet. It asks you to run any jj command once, and works normally after that.
+- **Repositories last used with a jj before 0.38.** Those versions kept settings inside `.jj`. The first newer jj that runs there [moves them](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L1444-L1451) to the settings folder it was given. If Kiro Crew's read did that, your own jj would no longer find them. So Kiro Crew doesn't start jj there. It names the file, so you can read it first. After your own jj has taken it over, Kiro Crew works normally.
+- **Repositories where git tracks the `.jj` folder.** jj tells git to leave that folder out, so its files only get there when someone adds them on purpose. Kiro Crew shows git's view there and doesn't start jj.
 
 ## When Kiro Crew reads
 
@@ -256,7 +257,8 @@ Every reason gets its own text, in all languages, in the pull request that first
 | No sandbox here, as on a default Windows install | "jj can't run here, because this computer has no sandbox that Kiro Crew can use." | git's view | The text only |
 | The jj that was found can't be used | "Kiro Crew found jj but can't use it", with its path and why | git's view | The text only |
 | The repository belongs to another account, or has links inside `.jj` | "Kiro Crew doesn't run jj here", and which of the two it is | git's view | The text only |
-| Settings from a jj before 0.38 | "This repository has settings from an older jj. Run any jj command in it once." | git's view | The text only |
+| Settings inside `.jj`, as a jj before 0.38 kept them | "This repository brings its own jj settings, in `.jj/repo/config.toml`. Kiro Crew doesn't start jj here. Read that file before you run jj here yourself." | git's view | The text only |
+| git tracks the `.jj` folder | "git tracks the `.jj` folder here, so its files came with the repository. Kiro Crew doesn't start jj here. Check that folder before you run jj here yourself." | git's view | Can't happen |
 | Git LFS | "This repository uses Git LFS, which jj doesn't support." | git's view | The text only |
 | jj reports an error, or a read is too slow or too large | "jj couldn't read this repository", "jj took too long", or "There is too much to show" | git's view | The text only |
 | A look fails or takes too long | "Showing what jj recorded at 13:40. Newer edits may be missing." | What is recorded | The same |
