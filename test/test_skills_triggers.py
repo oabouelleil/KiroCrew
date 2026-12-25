@@ -119,6 +119,20 @@ class TestRepoScope:
         assert loader.get_always_skills(str(other)) == []
         assert loader.get_always_skills(str(self._repo(tmp_path))) == ["repo-only"]
 
+    def test_scoped_skill_eligible_in_every_folder_of_a_jj_repository(self, tmp_path: Path) -> None:
+        skills = tmp_path / "skills"
+        self._write_skill(skills, "matched", "src/kiro_crew")
+        self._write_skill(skills, "pinned", "src/kiro_crew", always=True)
+        cfg = KiroCrewConfig(skills=SkillsConfig(max_triggered=3))
+        loader = _settled(SkillsLoader(skills_path=skills, install_builtins=False, config=cfg))
+        repo = tmp_path / "jj-checkout"
+        (repo / ".jj").mkdir(parents=True)
+        (repo / "src" / "kiro_crew").mkdir(parents=True)
+        subdir = repo / "docs"
+        subdir.mkdir()
+        assert loader.get_always_skills(str(subdir)) == ["pinned"]
+        assert "matched" in loader.get_triggered_skills("zebra quokka", project_dir=str(subdir))
+
     def test_unscoped_skill_unaffected(self, tmp_path: Path) -> None:
         skills = tmp_path / "skills"
         self._write_skill(skills, "anywhere", None)
