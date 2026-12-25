@@ -404,9 +404,17 @@ async def test_no_lesson_is_written_from_a_shared_users_turn(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("tool", ["list_sessions", "search_chat_history", "get_chat_session"])
+@pytest.mark.parametrize(
+    "tool, args",
+    [
+        ("list_sessions", {}),
+        ("search_chat_history", {"query": "deploy"}),
+        ("get_chat_session", {"session_key": "dashboard:other"}),
+        ("get_chat_session", {"session_key": "dashboard:other", "query": "deploy"}),
+    ],
+)
 async def test_the_conversation_tools_stop_before_reading_a_transcript(
-    monkeypatch: pytest.MonkeyPatch, audit: MagicMock, tool: str
+    monkeypatch: pytest.MonkeyPatch, audit: MagicMock, tool: str, args: dict
 ) -> None:
     # These read the transcripts in their own process, so they ask the gateway first.
     from kiro_crew import mcp_core
@@ -421,11 +429,6 @@ async def test_the_conversation_tools_stop_before_reading_a_transcript(
     )
     app.router.add_post(shared_turn.HISTORY_ACCESS_PATH, shared_turn.api_history_access)
     read = MagicMock(side_effect=AssertionError("read a transcript"))
-    args = {
-        "list_sessions": {},
-        "search_chat_history": {"query": "deploy"},
-        "get_chat_session": {"session_key": "dashboard:other"},
-    }[tool]
     mark_shared_session(SHARED_KEY)
     monkeypatch.setattr(mcp_core, "require_strict_session_key", lambda _r, *_a: (SHARED_KEY, ""))
     monkeypatch.setattr(sessions, "ConversationLog", read)

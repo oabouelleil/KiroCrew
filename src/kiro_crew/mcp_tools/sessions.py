@@ -18,13 +18,16 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import Callable
+import re
+import time
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
 from kiro_crew import mcp_core
+from kiro_crew.cjk_script import script_runs
 from kiro_crew.context_assembly.replay import REPLAY_ROLES
 from kiro_crew.history import ConversationLog, TranscriptBusy, TranscriptWithheld
 from kiro_crew.history_archive_tail import (
@@ -40,17 +43,22 @@ from kiro_crew.history_search import (
     semantic_coverage_note,
     split_title_scope,
 )
+from kiro_crew.history_search_rank import inverse_document_frequency
 from kiro_crew.mcp_page_fit import fit_page_reply
 from kiro_crew.mcp_session_read_fit import MAX_READ_REPLY_CHARS
+from kiro_crew.mcp_shared import DeferredTool
 from kiro_crew.mcp_tools.catalog.sessions import (  # noqa: F401
     TOOL_CALL_OUTPUT_MAX_CHARS,
     schemas,
 )
-from kiro_crew.search_shown_text import installed_text
+from kiro_crew.search_fold import fold_text
+from kiro_crew.search_shown_text import installed_text, rules_added, shown_text
 from kiro_crew.validation import (
+    _TOOL_CALL_ID_CHARS,
     GET_CHAT_SESSION_SCHEMA,
     LIST_SESSIONS_SCHEMA,
     MAX_RESPONSE_LEN,
+    MAX_SHORT_STRING,
     SEARCH_CHAT_HISTORY_SCHEMA,
     sanitize_string,
     validate_tool_args,
@@ -61,6 +69,17 @@ logger = logging.getLogger(__name__)
 #: Seconds a search waits for the gateway to split its Chinese runs. The first
 #: Chinese query on a host also loads the dictionary there (about 0.15 s).
 _SEGMENT_TIMEOUT_SECS = 2.0
+
+#: What a ``query`` read of :func:`get_chat_session` shows: lines of one call, and characters in
+#: all. A longer line is shown in parts of up to 300 characters, cut between words, or else at a
+#: comma, where there is one.
+_SEARCH_CALL_LINES = 5
+_SEARCH_REPLY_CHARS = 8_000
+_LINE_PART = re.compile(r".{1,300}(?=\s|[,;](?!\d)|$)|.{1,300}(?=[,;])|.{1,300}")
+#: Under this share of the best score a call, or a line of one, holds only words most calls hold.
+_SEARCH_MIN_SHARE = 0.25
+#: Seconds one step of such a read redacts or picks lines for, so none holds its thread for long.
+_SEARCH_STEP_SECS = 2.0
 
 
 def gateway_cjk_words(runs: list[str]) -> list[Any] | None:
@@ -534,7 +553,7 @@ def search_chat_history(name: str, args: dict[str, Any]) -> str:
     return output
 
 
-def get_chat_session(name: str, args: dict[str, Any]) -> str:
+def get_chat_session(name: str, args: dict[str, Any]) -> "str | DeferredTool":
     args = validate_tool_args(args, GET_CHAT_SESSION_SCHEMA)
     session_key, refusal = mcp_core.require_strict_session_key(
         "Error: chat history requires an established session."
@@ -563,8 +582,10 @@ def get_chat_session(name: str, args: dict[str, Any]) -> str:
 
     crew = args.get("crew")
     tool_call_id = args.get("tool_call_id")
-    if crew and tool_call_id:
-        return "tool_call_id reads this gateway's transcripts only; call it without crew."
+    query = args.get("query")
+    if crew and (tool_call_id or query):
+        given = "tool_call_id" if tool_call_id else "query"
+        return f"{given} reads this gateway's transcripts only; call it without crew."
     if crew:
         # Remote crew scope: read the transcript from that crew over the tunnel.
         # The local key guard above still applies as defense-in-depth; the
@@ -619,6 +640,9 @@ def get_chat_session(name: str, args: dict[str, Any]) -> str:
 
     if tool_call_id:
         return _get_tool_call_output(_chain_log(), key, tool_call_id, session_key)
+    if query:
+        title = meta.get("title") or key
+        return _ToolCallSearch(_chain_log(), key, query, title, session_key)
 
     # REPLAY_ROLES rather than a literal, because this is the one surface whose
     # whole purpose is reading a past session: a breadcrumb appended with
@@ -778,18 +802,229 @@ def _get_tool_call_output(cl: ConversationLog, key: str, call_id: str, session_k
         meta = row.get("meta")
         if row.get("role") == "tool" and isinstance(meta, dict):
             if meta.get("tool_call_id") == call_id:
-                output = meta.get("output")
-                label = str(row.get("content") or "").strip()
-                text = output if isinstance(output, str) and output else "(no output stored)"
-                if len(text) > TOOL_CALL_OUTPUT_MAX_CHARS:
-                    cut = len(text) - TOOL_CALL_OUTPUT_MAX_CHARS
-                    text = text[:TOOL_CALL_OUTPUT_MAX_CHARS] + f"\n…[{cut:,} more chars not shown]"
                 _log("success")
-                return mcp_core._redact_history_output(
-                    f"Tool call `{call_id}` ({label}) output:\n\n{text}"
-                )
+                return mcp_core._redact_history_output(_tool_call_reply(row))
     _log("not_found")
     return "No tool call with that tool_call_id in that conversation."
+
+
+def _tool_call_reply(row: dict[str, Any]) -> str:
+    """What a ``tool_call_id`` read answers for *row*, before it is redacted."""
+    output = row["meta"].get("output")
+    label = str(row.get("content") or "").strip()
+    text = output if isinstance(output, str) and output else "(no output stored)"
+    if len(text) > TOOL_CALL_OUTPUT_MAX_CHARS:
+        cut = len(text) - TOOL_CALL_OUTPUT_MAX_CHARS
+        text = text[:TOOL_CALL_OUTPUT_MAX_CHARS] + f"\n…[{cut:,} more chars not shown]"
+    return f"Tool call `{row['meta']['tool_call_id']}` ({label}) output:\n\n{text}"
+
+
+def _newest_call_rows(rows: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per tool call among *rows*, newest first, the row a ``tool_call_id`` read returns.
+
+    A call whose id the tool's arguments refuse is left out: no read returns it.
+    """
+    calls: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        meta = row.get("meta")
+        call_id = meta.get("tool_call_id") if isinstance(meta, dict) else None
+        if row.get("role") == "tool" and isinstance(call_id, str) and call_id not in calls:
+            if 0 < len(call_id) <= MAX_SHORT_STRING and _TOOL_CALL_ID_CHARS.issuperset(call_id):
+                calls[call_id] = row
+    return calls
+
+
+def _shown_call(row: dict[str, Any]) -> str:
+    """The title and output of *row*, as the answer of a ``tool_call_id`` read shows them.
+
+    That answer is redacted whole, before a word is looked for or a line is cut from it, so a
+    search shows and confirms nothing that read hides. Its notes, that no output is stored or that
+    the rest is not shown, are left out: no tool printed them.
+    """
+    from kiro_crew.tool_row_prefix import strip_tool_row_lead
+
+    reply = _tool_call_reply(row)
+    shown = mcp_core._redact_history_output(reply) if rules_added() else shown_text(reply)
+    title, _, output = shown.partition("` (")[2].partition(") output:\n\n")
+    stored = row["meta"].get("output")
+    if not isinstance(stored, str) or not stored:
+        output = output.removesuffix("(no output stored)")
+    elif len(stored) > TOOL_CALL_OUTPUT_MAX_CHARS:
+        output = output.rpartition("\n")[0]
+    return f"{strip_tool_row_lead(title)}\n\n{output}"
+
+
+def _shown_lines(text: str) -> list[str]:
+    """The lines of *text*, a long one in parts, with "…" where it goes on."""
+    lines = ("…\n…".join(_LINE_PART.findall(line)) for line in text.splitlines())
+    return "\n".join(lines).split("\n")
+
+
+def _query_words(query: str) -> dict[str, re.Pattern[str]]:
+    """The words of *query*, folded, each with the pattern that finds it standing alone.
+
+    The punctuation around a word is no part of it. Chinese and Japanese are written without
+    spaces, so a run of them is looked for by its pairs of characters.
+    """
+    words: list[str] = []
+    for term in fold_text(query).split():
+        for run, spaceless in script_runs(term):
+            if spaceless and len(run) > 2:
+                words += [run[at : at + 2] for at in range(len(run) - 1)]
+            else:
+                words.append(re.sub(r"^\W+|\W+$", "", run))
+    named = [word for word in words if word] or [fold_text(query).strip()]
+    return {word: re.compile(rf"(?<!\w){re.escape(word)}(?!\w)") for word in named}
+
+
+def _best_places(scores: list[float]) -> list[int]:
+    """The places of *scores*, best first, without those under ``_SEARCH_MIN_SHARE`` of the best."""
+    least = max(scores, default=0.0) * _SEARCH_MIN_SHARE
+    ranked = sorted(range(len(scores)), key=lambda place: -scores[place])
+    return [place for place in ranked if scores[place] and scores[place] >= least]
+
+
+def _held(words: dict[str, re.Pattern[str]], text: str) -> list[float]:
+    """Per word: 1 where it stands alone in *text*, a half where only a longer word holds it."""
+    folded = fold_text(text)
+    return [
+        (1.0 if alone.search(folded) else 0.5) if word in folded else 0.0
+        for word, alone in words.items()
+    ]
+
+
+def _matching_calls(
+    calls: dict[str, dict[str, Any]],
+    words: dict[str, re.Pattern[str]],
+    held_by_call: dict[str, list[float]],
+) -> tuple[list[str], int]:
+    """The *calls* that hold most of *words*, best first, and how many more hold any.
+
+    Each is its id, time and title over the lines that hold most of the words. The fewer calls
+    hold a word, the more it counts, so common words need no list of their own.
+    """
+    held_words = [held_by_call[call_id] for call_id in calls]
+    weights = [
+        inverse_document_frequency(sum(map(bool, column)), len(calls))
+        for column in zip(*held_words)
+    ]
+
+    def score(held: list[float]) -> float:
+        return sum(weight * part for weight, part in zip(weights, held))
+
+    scores = [score(held) for held in held_words]
+    ids = list(calls)
+    blocks: list[str] = []
+    room = _SEARCH_REPLY_CHARS
+    until = time.monotonic() + _SEARCH_STEP_SECS
+    for place in _best_places(scores):
+        # Many words over many short lines take long: the best calls come first, the rest is counted.
+        if blocks and time.monotonic() >= until:
+            break
+        title, *lines = _shown_lines(_shown_call(calls[ids[place]]))
+        best = _best_places([score(_held(words, line)) for line in lines])[:_SEARCH_CALL_LINES]
+        stamp = _utc_minute(calls[ids[place]].get("ts") or "")
+        heading = " · ".join(filter(None, [f"**Tool call** `{ids[place]}`", stamp, title]))
+        block = "\n".join([heading, *(lines[at] for at in sorted(best))])
+        room -= len(block)
+        if blocks and room < 0:
+            break
+        blocks.append(block)
+    return blocks, sum(map(bool, scores)) - len(blocks)
+
+
+def _newest_calls(cl: ConversationLog, key: str) -> tuple[dict[str, dict[str, Any]], bool]:
+    """The tool calls of the chat *key*, newest first, and whether all its rows were read.
+
+    Each is the row a ``tool_call_id`` read returns, read through the same guarded seam. Rows
+    older than a gap in the archive are left out.
+    """
+    from kiro_crew.history_archive_tail import newest_first
+
+    def read(members: tuple[str, ...]) -> tuple[dict[str, dict[str, Any]], bool]:
+        calls: dict[str, dict[str, Any]] = {}
+        whole = True
+        for member in reversed(members):
+            found, complete = newest_first(cl, member, _newest_call_rows, all_recorded=True)
+            for call_id, row in found.items():
+                calls.setdefault(call_id, row)
+            whole = whole and complete
+        return calls, whole
+
+    return cl.derive_within_chain(key, read)
+
+
+class _ToolCallSearch(DeferredTool):
+    """A ``query`` read of :func:`get_chat_session`: excerpts of the calls that hold most words.
+
+    To redact every call takes seconds on a very long chat, and one worker thread runs the calls
+    of every session, so a search works beside that worker, in short steps. Each step reads the
+    chat again, so one made private, emptied or deleted meanwhile is answered as it is then, and
+    no row is kept from step to step, only which words each call holds.
+    """
+
+    def __init__(
+        self, cl: ConversationLog, key: str, query: str, title: str, session_key: str
+    ) -> None:
+        self.cl = cl
+        self.key = key
+        self.title = title
+        self.session_key = session_key
+        self.words = _query_words(query)
+        self.held_by_call: dict[str, list[float]] = {}
+        self.outcome = ""
+        self.metadata = {"query_len": len(query)}
+
+    def due_at(self) -> float:
+        return 0.0
+
+    def step(self) -> str | None:
+        try:
+            calls, whole = _newest_calls(self.cl, self.key)
+        except TranscriptBusy:
+            self.outcome = "busy"
+            return "That conversation is being written right now; try again in a moment."
+        except TranscriptWithheld:
+            self.outcome = "refused_incognito"
+            return "That conversation is private (incognito/temporary) and cannot be read."
+        pause = time.monotonic() + _SEARCH_STEP_SECS
+        for call_id, row in calls.items():
+            if call_id not in self.held_by_call:
+                self.held_by_call[call_id] = _held(self.words, _shown_call(row))
+                if time.monotonic() >= pause:
+                    return None
+        blocks, others = _matching_calls(calls, self.words, self.held_by_call)
+        self.outcome = "success" if blocks else "no_results"
+        self.metadata["result_count"] = len(blocks)
+        missing = (
+            ""
+            if whole
+            else " Some older rows were not searched: part of the archive is gone or unreadable."
+        )
+        if not blocks:
+            return (
+                "No tool call of that conversation holds any of these words. Of each output the "
+                f"first {TOOL_CALL_OUTPUT_MAX_CHARS:,} characters were searched; its messages are "
+                f"read without query.{missing}"
+            )
+        header = (
+            f"\U0001f50e Matching tool calls in **{self.title}**  ·  `{self.key}` (best first, "
+            "excerpts only; call get_chat_session with a tool_call_id for that call's stored "
+            f"output).{missing}"
+        )
+        if others:
+            blocks.append(f"Other calls that hold some of these words, not shown: {others}.")
+        # Each part by itself: a key that starts in one call would hide the calls after it.
+        return "\n\n".join(map(mcp_core._redact_history_output, [header, *blocks]))
+
+    def on_settled(self, text: str) -> None:
+        mcp_core.sel().log_tool_invocation(
+            session_key=self.session_key,
+            source="mcp",
+            tool_name="get_chat_session",
+            outcome=self.outcome,
+            metadata=self.metadata,
+        )
 
 
 def _utc_minute(stamp: object) -> str:
@@ -802,11 +1037,11 @@ def _utc_minute(stamp: object) -> str:
 
 
 #: Per session directory, the log :func:`list_sessions`, the listing of
-#: :func:`search_chat_history` and a ``tool_call_id`` read of :func:`get_chat_session`
+#: :func:`search_chat_history` and a ``tool_call_id`` or ``query`` read of :func:`get_chat_session`
 #: read through, kept for the process. It caches what the disk holds, never anything
 #: about a caller: each call still resolves and filters by its own session. Its per-file
 #: caches are checked against each transcript's stat, so a repeat listing reads only what
-#: changed. A ``tool_call_id`` read leaves that session's parsed rows in the log's
+#: changed. A ``tool_call_id`` or ``query`` read leaves that session's parsed rows in the log's
 #: bounded, idle-swept transcript cache.
 #: shortcut: those caches hold ``history_cache._METADATA_CACHE_MAX`` transcripts, so a
 #: larger directory still opens every transcript per listing; answer from a stat-reconciled
@@ -942,7 +1177,7 @@ def list_sessions(name: str, args: dict[str, Any]) -> str:
     return output
 
 
-HANDLERS: dict[str, Callable[[str, dict[str, Any]], str]] = {
+HANDLERS: dict[str, Callable[[str, dict[str, Any]], "str | DeferredTool"]] = {
     "search_chat_history": search_chat_history,
     "get_chat_session": get_chat_session,
     "list_sessions": list_sessions,

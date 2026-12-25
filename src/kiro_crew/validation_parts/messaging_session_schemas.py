@@ -416,6 +416,8 @@ def _validate_get_chat_session(args: dict[str, Any]) -> None:
         return
     if not tool_call_id or any(ch not in _TOOL_CALL_ID_CHARS for ch in tool_call_id):
         raise ValidationError("tool_call_id", "must be letters, digits, '_', '.', ':' or '-'")
+    if args.get("query"):
+        raise ValidationError("query", "cannot be combined with tool_call_id")
 
 
 GET_CHAT_SESSION_SCHEMA = ToolSchema(
@@ -426,6 +428,7 @@ GET_CHAT_SESSION_SCHEMA = ToolSchema(
         FieldSpec("all_workspaces", bool, required=False, default=False),
         FieldSpec("crew", str, required=False, max_len=MAX_SHORT_STRING, pattern=_CREW_RE),
         FieldSpec("tool_call_id", str, required=False, max_len=MAX_SHORT_STRING),
+        FieldSpec("query", str, required=False, max_len=500),
     ],
     custom_validator=_validate_get_chat_session,
 )

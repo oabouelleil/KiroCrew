@@ -8233,13 +8233,18 @@ waits on it only when no thread can start; `abandon` returns `None` (nothing has
 collect's reply was lost with no pending answer since, when it answers that the
 outcome is unknown, since the lost reply may have started the run. A lost reply to
 the first post answers the same.
+`get_chat_session` with `query` parks although it computes, since that takes seconds on
+a very long chat (`mcp_tools/sessions._ToolCallSearch`): each step reads the chat again
+and redacts its calls for about two seconds, and the last one ranks them, picks the lines
+of the best for as long at most, and answers.
 The loop registers it
 and runs the deferred's short `step()` whenever its `due_at()` has passed. On
 POSIX the loop sleeps until the soonest `due_at()`, at most 1 s and at least
 100 ms, and a finished step wakes it at once; Windows has no wake pipe and
 keeps a 100 ms tick. The call is answered by the step that returns text. A
 `step` is one loopback round-trip (a keepalive POST, one pass over a wave's
-children, one wait slice), never a sleep, and runs with the call's caller
+children, one wait slice) or one step of that search,
+never a sleep, and runs with the call's caller
 identity installed as the worker had it. A `spawn_sub_agents` pass asks the
 gateway to hold its status reads until the child ends, for at most 2s per pass,
 and at most half of the pool's threads sit in such a read at once

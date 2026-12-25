@@ -1453,6 +1453,21 @@ workspace-scoped by default (fail-closed via `_caller_workspace`/`_ws_bucket`,
   `MAX_READ_REPLY_CHARS`. A caller on another engine gets no `read_budget`. Still sent whole on KAS:
   a one-message read and an oldest message past the budget alone (the tool layer cuts at its own
   cut), and any read by a session the gateway's session manager does not hold (no budget is named).
+  With `query` it searches the session's tool calls by word (`_ToolCallSearch`), after the checks a
+  `tool_call_id` read makes, and reaches only what that read returns: each call whose id it accepts,
+  from every file of the tab and from the archive, back to the first gap in it. The answer that read
+  would give is built and redacted whole before a word is looked for or a line is cut (`_shown_call`),
+  so a hidden word neither finds a call nor moves one. A call's input, its output past the first
+  8,000 characters and the messages are not searched. The fewer calls hold a word, the more it
+  counts, and a word inside a longer one counts half; a call that scores under a quarter of the best
+  is counted, not shown. The reply is up to about 8,000 characters: each call's id, time and title
+  over up to five of its best lines, and a line when archived rows are gone (retention) or
+  unreadable. To redact every call takes seconds on a very long chat, so a search is a
+  `DeferredTool` that works in steps, beside other sessions' calls. Each step reads the chat again,
+  so no row is kept from step to step, and a chat made private, emptied or deleted meanwhile is
+  answered as it is then. The last step picks the lines, for about two seconds: the calls it has no
+  time for are counted too. `shown_text` remembers a redacted answer for the next search, unless an
+  edition adds rules.
 - `list_sessions` — browse/overview counterpart to search: returns recent
   sessions newest-first (title, owning agent, transcript size, last-active and created times in UTC) built
   on `ConversationLog.list_sessions()`, with `limit` (default 20, max 100). The process keeps one

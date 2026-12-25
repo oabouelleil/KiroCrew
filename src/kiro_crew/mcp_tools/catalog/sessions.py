@@ -28,7 +28,8 @@ def schemas() -> list[dict[str, Any]]:
                 "wrong, re-search with other keywords; with meaning search on you may "
                 "describe the thread in your own words, and a hit marked meaning match "
                 "need not contain them. Read a promising thread with get_chat_session and "
-                "its session_key. Read-only; current workspace by default."
+                "its session_key; tool output is searched only there, with query. "
+                "Read-only; current workspace by default."
             ),
             "inputSchema": {
                 "type": "object",
@@ -85,7 +86,9 @@ def schemas() -> list[dict[str, Any]]:
                 "identified by a session_key returned from search_chat_history. "
                 "Returns the messages as role/content pairs, tail-capped at "
                 "max_messages. Use after search_chat_history when a snippet hit "
-                "looks like the thread you need. With tool_call_id, returns that one "
+                "looks like the thread you need. With query, searches what the tools "
+                "printed in that conversation instead, and returns the best matching "
+                "lines with each tool call's id. With tool_call_id, returns that one "
                 "tool call's stored output instead. Refuses incognito/temporary "
                 "sessions. This is a READ — it never modifies memory or history."
             ),
@@ -121,7 +124,17 @@ def schemas() -> list[dict[str, Any]]:
                             "Optional: return only the stored output (up to "
                             f"{TOOL_CALL_OUTPUT_MAX_CHARS:,} "
                             "chars) of the tool call with this id in that session, as "
-                            "listed after a context trim. Local transcripts only."
+                            "listed by query or after a context trim. Local transcripts only."
+                        ),
+                    },
+                    "query": {
+                        "type": "string",
+                        "description": (
+                            "Optional: search the tool calls of that session, title and the "
+                            f"first {TOOL_CALL_OUTPUT_MAX_CHARS:,} chars of the output, for "
+                            "these words instead of reading its messages. Give a few "
+                            "distinctive words, names or numbers: the fewer calls hold a word, "
+                            "the more it counts. Local transcripts only."
                         ),
                     },
                 },
