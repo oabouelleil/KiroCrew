@@ -21,10 +21,10 @@ proves it may go, and every doubt keeps it:
    ``/proc/self/mountinfo`` is at or below it.
 3. Nothing anywhere in it changed (``st_mtime`` or ``st_ctime``) in the last
    :data:`IDLE_SECONDS`.
-4. It holds no git repository: no directory in it, itself included, lists a
-   ``.git`` entry of any kind or two of the entries of a git directory. The
-   top-level ``.cache/uv`` and everything below it do not count: uv keeps a
-   ``.git`` of its own there.
+4. It holds no git repository or jj workspace: no directory in it, itself
+   included, lists a ``.git`` or ``.jj`` entry of any kind or two of the entries
+   of a git directory. The top-level ``.cache/uv`` and everything below it do
+   not count: uv keeps a ``.git`` of its own there.
 5. No process uses it. No working directory, root, executable, open file,
    mapped file, command-line argument or ``TMPDIR``/``TMP``/``TEMP`` value is
    inside it (every thread's working directory, root and open files count,
@@ -952,7 +952,9 @@ def _unproven(view: ProcessView) -> str:
 #: or may have moved, and a descriptor reads only ``socket:[inode]``. So any tree
 #: holding a socket file is kept, and a tree with none cannot hold a bound socket.
 _SOCKET_REASON = "unprovable: holds a socket file, and /proc cannot say whether it is live"
-_REPOSITORY_REASON = "holds-repository: use git worktree remove, or move the work"
+_REPOSITORY_REASON = (
+    "holds-repository: use git worktree remove or jj workspace remove, or move the work"
+)
 #: uv's cache, relative to the tree. uv keeps a ``.git`` in ``sdists-v10``, so no
 #: listing at or below it counts as a repository (see :func:`_pinned_scan`).
 _UV_CACHE = ".cache/uv"
@@ -974,7 +976,7 @@ def _pinned_scan(root_fd: int) -> tuple[float, bool, frozenset[tuple[int, int]],
 
     *socket* says whether it holds a socket file, *inodes* is every entry's
     ``(st_dev, st_ino)``, and *repository* whether it holds a git repository: a
-    directory, the tree included, whose listing holds a ``.git`` entry of any
+    directory, the tree included, whose listing holds a ``.git`` or ``.jj`` entry of any
     kind or two of :data:`agent_scratch._GIT_DIR_ENTRIES`, whatever its name or
     depth, except at or below :data:`_UV_CACHE`.
 
@@ -998,7 +1000,11 @@ def _pinned_scan(root_fd: int) -> tuple[float, bool, frozenset[tuple[int, int]],
             frames.append((fd, where, subdirs))
             names = os.listdir(fd)
             if not (repository or _inside(where, _UV_CACHE)):
-                repository = ".git" in names or sum(n in names for n in _GIT_DIR_ENTRIES) >= 2
+                repository = (
+                    ".git" in names
+                    or ".jj" in names
+                    or sum(n in names for n in _GIT_DIR_ENTRIES) >= 2
+                )
             for name in names:
                 entry = os.stat(name, dir_fd=fd, follow_symlinks=False)
                 newest = max(newest, _changed(entry))

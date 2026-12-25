@@ -1432,3 +1432,45 @@ def test_bot_deletion_leaves_the_folder_of_a_worker_that_may_run_untouched(
     assert os.path.islink(link) and os.path.isdir(build) and os.path.islink(bare_link)
     assert os.path.islink(folder_link) is (live is None)
     assert os.path.isdir(tmp_path / "deps")
+
+
+def _jj_workspace(ws: str) -> tuple[str, str, str]:
+    """A jj workspace with no ``.git`` in ``w1``'s folder, and a link and an empty folder in it."""
+    own = os.path.join(cw._worker_dir(ws, "atlas", "w1"), "src", "tasklog")
+    os.makedirs(os.path.join(own, ".jj", "working_copy"))
+    link, empty = os.path.join(own, "latest"), os.path.join(own, "drafts")
+    os.symlink("a.md", link)
+    os.mkdir(empty)
+    return own, link, empty
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a symlink an unprivileged user can make")
+@pytest.mark.parametrize("bot_deletion", [False, True], ids=["close", "bot-deletion"])
+def test_removal_keeps_a_jj_workspace_as_it_is(tmp_path, bot_deletion):
+    ws = str(tmp_path / "ws-atlas")
+    own, link, empty = _jj_workspace(ws)
+
+    assert _remove_workers_worktrees(ws, bot_deletion) == ([], [own])
+
+    assert os.path.islink(link) and os.path.isdir(empty)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a symlink an unprivileged user can make")
+def test_a_jj_workspace_made_after_the_removal_pass_is_left_alone(tmp_path, monkeypatch):
+    ws = str(tmp_path / "ws-atlas")
+    base = cw._worker_dir(ws, "atlas", "w1")
+    os.makedirs(os.path.join(base, "src"))
+    os.symlink(str(tmp_path), os.path.join(base, "env"))  # tidied before ``src``
+    unlink, made = cw._unlink_link, []
+
+    def unlink_then_make(path) -> None:
+        unlink(path)
+        if not made:
+            made.extend(_jj_workspace(ws))
+
+    monkeypatch.setattr(cw, "_unlink_link", unlink_then_make)
+
+    assert cw.remove_worker_worktrees(ws, "atlas", "w1") == ([], [])
+
+    _own, link, empty = made
+    assert os.path.islink(link) and os.path.isdir(empty)

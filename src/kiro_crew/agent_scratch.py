@@ -1181,6 +1181,8 @@ def holds_git_repository(tree: Path) -> bool:
     * an entry named ``.git`` that is a file or a link (a separate git
       directory, a submodule, a linked worktree), whatever it names;
     * a ``.git`` directory holding anything but ``objects``;
+    * an entry named ``.jj``, of any kind: a jj workspace. It can hold no ``.git``,
+      and an edit jj has not recorded yet is only in its files;
     * any other directory, *tree* included, holding at least two of
       :data:`_GIT_DIR_ENTRIES`, each of any kind, so a bare repository counts
       even when its object store or refs are a link.
@@ -1211,6 +1213,8 @@ def _search(tree: Path, *, basetemp_at_top: bool) -> bool:
             for entry in os.scandir(current):
                 path = current / entry.name  # name-composed: cannot escape the tree
                 is_dir = _is_plain_dir(path)
+                if entry.name == ".jj":
+                    return True
                 if entry.name == ".git":
                     if not is_dir or any(name != "objects" for name in os.listdir(path)):
                         return True
@@ -1239,7 +1243,12 @@ def _searched_venv(path: Path, *, top_level: bool) -> bool:
         return False
     if not _is_regular_file(path / _VENV_MARKER):
         return False
-    return not (os.path.lexists(path / ".git") or _is_git_directory(path))
+    return not _is_repository(path)
+
+
+def _is_repository(path: Path) -> bool:
+    """Whether *path* holds a ``.git`` or ``.jj`` entry, or is itself a git directory."""
+    return any(os.path.lexists(path / name) for name in (".git", ".jj")) or _is_git_directory(path)
 
 
 def _is_git_directory(path: Path) -> bool:
@@ -1257,8 +1266,8 @@ def _regenerable(path: Path, *, top_level: bool) -> bool:
     tree -- a pytest basetemp named ``pytest-of-*``. A directory named
     ``.venv`` that holds no such file is somebody's work, not a venv.
 
-    A directory that is itself a repository -- one holding a ``.git`` entry,
-    or a git directory -- is never regenerable, whatever its name: a clone
+    A directory that is itself a repository -- one holding a ``.git`` or ``.jj``
+    entry, or a git directory -- is never regenerable, whatever its name: a clone
     called ``node_modules`` holds work like any other. A venv is judged by
     what it holds, not by a name a tool gave it, so it is regenerable only
     when no repository sits anywhere below it either: a venv used as a
@@ -1268,7 +1277,7 @@ def _regenerable(path: Path, *, top_level: bool) -> bool:
     named = _regenerable_name(path.name, top_level=top_level) or rebuilt_output(path)
     if not (named or _is_regular_file(path / _VENV_MARKER)):
         return False
-    if os.path.lexists(path / ".git") or _is_git_directory(path):
+    if _is_repository(path):
         return False
     return named or not _search(path, basetemp_at_top=False)
 
@@ -1297,7 +1306,7 @@ def _strip_regenerable(tree: Path) -> None:
     again on a stripped tree changes nothing.
 
     The walk reads entries with ``lstat``, composes every path from names
-    under *tree*, and never enters a ``.git`` entry or a git directory. A
+    under *tree*, and never enters a ``.git`` or ``.jj`` entry or a git directory. A
     link or junction is neither removed nor followed, whatever its name: it
     holds no bytes of its own. Each entry fails open: one that cannot be read or removed is
     logged and skipped, and the next sweep tries again.
@@ -1316,7 +1325,7 @@ def _strip_regenerable(tree: Path) -> None:
             continue
         top_level = current == tree
         for name in names:
-            if name == ".git":
+            if name in (".git", ".jj"):
                 continue
             path = current / name  # name-composed: cannot escape the tree
             try:

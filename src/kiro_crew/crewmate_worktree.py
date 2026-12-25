@@ -1360,6 +1360,8 @@ def _remove_worker_dir(
     """Remove the worktrees found within :data:`_MAX_SUBPATH` folders of *base*, then tidy *base*.
 
     A folder holding a ``.git`` entry is a worktree and is not searched further.
+    One holding a ``.jj`` entry and no ``.git`` is a jj workspace: git cannot tell
+    what its removal would lose, so it is kept as it is.
     Links are never followed, nor is a folder that became one by the time the walk
     descends into it. *keep_reason* is passed to :func:`_remove_one`.
 
@@ -1379,6 +1381,9 @@ def _remove_worker_dir(
                 continue
             if os.path.lexists(os.path.join(item.path, ".git")):
                 _remove_one(wt, item.path, removed, kept, keep_reason)
+            elif os.path.lexists(os.path.join(item.path, ".jj")):
+                logger.warning("Bot worktree %s kept: it is a jj workspace", item.path)
+                kept.append(item.path)
             elif depth < _MAX_SUBPATH:
                 remove_worktrees(item.path, depth + 1)
 
@@ -1392,7 +1397,7 @@ def _remove_worker_dir(
                 continue
             if not item.is_dir(follow_symlinks=False):
                 continue
-            if os.path.lexists(os.path.join(item.path, ".git")):
+            if any(os.path.lexists(os.path.join(item.path, name)) for name in (".git", ".jj")):
                 continue  # a worktree made after the removal pass is left alone
             if depth < _MAX_SUBPATH:
                 tidy_up(item.path, depth + 1)
