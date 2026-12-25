@@ -2,7 +2,7 @@
 
 > Working notes on a personal fork. This is not an official Kiro Crew document, and the maintainers have not agreed to anything here.
 
-**Status on 25 December 2026:** research is starting. There is no design and no new code yet. This page is updated as the work moves.
+**Status on 25 December 2026:** research is under way, and the plan has had its first review. There is no design and no new code yet. This page is updated as the work moves.
 
 [Jujutsu](https://github.com/jj-vcs/jj), or jj, is a version control tool that can store its history in a git repository. When jj and git share one folder, jj calls the repository *colocated*.
 
@@ -14,12 +14,14 @@ In a jj repository, everything Kiro Crew does with version control should use jj
 
 | Step | State |
 |---|---|
-| 1. Research | Starting |
-| 2. Design, and how to split it into pull requests | Not started |
-| 3. Reviewers look for holes in the design | Not started |
-| 4. Build, one branch per pull request | Not started |
-| 5. Independent review and browser checks | Not started |
-| 6. Draft issues and pull request descriptions | Not started |
+| 1. Review of the plan | Done |
+| 2. Research | Under way |
+| 3. Design, and how to split it into pull requests | Not started |
+| 4. Reviewers look for holes in the design | Not started |
+| 5. Draft issues, and the proposal (RFC) that upstream asks for on large changes | Not started |
+| 6. Build the base branch, then the branches stacked on it | Not started |
+| 7. Independent review of the built code, and browser checks | Not started |
+| 8. Pull request descriptions | Not started |
 
 ## What is known so far
 
@@ -35,18 +37,27 @@ Checked on 25 December 2026.
 1. The October commits: which are still needed, partly shipped or obsolete.
 2. Every place the backend uses version control.
 3. Every place the UI shows it, including translations.
-4. Every git safety rule, and every jj command that could get around it.
+4. How the git safety rules should apply to jj.
 5. jj itself: how versions from 0.45 to the latest release behave, how jj fails, and how other tools support it.
 6. The upstream project: issues, pull requests, past decisions and contribution rules.
+
+## What the plan review changed
+
+- **The branches are no longer separate.** They all need the same code to find and run jj, so that code goes in one base branch and the others build on it.
+- **New safety rules no longer have to come first.** Features that only read can start without them.
+- **Every check must prove that jj ran.** In a colocated repository, git's answer can look right even when jj never ran. The main test repository will have no git folder beside it.
+- **Undo takes back only Kiro Crew's own operation.** Restoring a whole repository to an earlier point can drop work that was finished in another workspace.
+- **Proposals come before code.** The draft issues and the RFC move ahead of the build, because [upstream wants large changes discussed first](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md).
+- **Reviewers see the built code,** not only the design.
 
 ## Working assumptions
 
 These are starting points. The research may change them.
 
-- **Safety rules come before features.** Kiro Crew limits what an agent can do with `git push` and git history. jj must not become a way around those limits.
+- **One small base branch comes first.** It finds jj, checks that it can be trusted, runs it, and adds one visible feature. The other branches are stacked on it. Whether it builds on the [open pull request](https://github.com/kirodotdev/KiroCrew/pull/52949) is not decided yet.
+- **Read-only features can go first.** Some changes to the safety rules need the upstream owner's word, so these features don't wait for them. Features that write wait until the protections cover them.
 - **A colocated repository is not required.** The prototype needed one. That limit goes.
-- **Dev Fleet's part goes to the Dev Fleet repository.**
-- **Each pull request stands on its own,** on the latest upstream main.
+- **Dev Fleet's part goes to the Dev Fleet repository.** It needs a change in Kiro Crew first.
 
 ## Decisions
 
@@ -54,7 +65,9 @@ None yet. Each one will say what was chosen, why, and what was rejected.
 
 ## Least sure of
 
+- Whether the base branch should build on the open pull request or replace it.
 - How much of this the maintainers will want, and in what order.
+- What to show where jj can't run. The current idea is to show git's answer in a colocated repository, and to say so on screen.
 - Which operations truly need git. Each one will be listed with its reason.
 - Which jj version to require as a minimum.
 
