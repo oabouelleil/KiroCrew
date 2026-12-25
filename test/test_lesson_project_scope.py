@@ -100,6 +100,24 @@ class TestProjectScopeSatisfied:
         (workspace / ".jj").mkdir(parents=True)
         assert project_scope_satisfied("docs", workspace) is True
 
+    def test_an_unreadable_git_entry_ends_the_search(self, tmp_path, monkeypatch):
+        # A `.git` that cannot be looked at may be this project's boundary, so a `.jj`
+        # above it must not answer.
+        outer = tmp_path / "outer"
+        project = outer / "project"
+        (outer / ".jj").mkdir(parents=True)
+        (outer / "marker").mkdir()
+        project.mkdir()
+        real_exists = Path.exists
+
+        def _exists(self_path: Path, *args, **kwargs) -> bool:
+            if self_path == project.resolve() / ".git":
+                raise PermissionError(13, "Permission denied")
+            return real_exists(self_path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "exists", _exists)
+        assert project_scope_satisfied("marker", project) is False
+
     def test_absolute_fragment_refused(self, tmp_path):
         # An absolute path is not a fragment. Reducing "/etc/passwd" to "etc/passwd"
         # and matching an ancestor would apply a repo-scoped entry to every project.

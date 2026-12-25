@@ -231,5 +231,5 @@ def _walk_to_repo_root(root: Path) -> list[Path]:
                 if (candidate / marker).exists():
                     return chain
             except OSError:
-                break
+                return [root]
     return [root]
