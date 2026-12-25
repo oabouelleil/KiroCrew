@@ -312,7 +312,8 @@ unchanged. The option is set at construction and a theme change only swaps
    byte-bounded loop (`_copy_installed_theme`). The source dir remains
    attacker-writable throughout, so nothing read from it is trusted twice:
    the copy enforces a hard cumulative byte ceiling, and everything after
-   this step operates on the snapshot only.
+   this step operates on the snapshot only. Version-control and licence files
+   (`_THEME_META_IGNORE`: `.git`, `.jj`, `.github`, `LICENSE`, ...) are left out.
 3. **Validate** — `_validate_theme_dir(stage, installing=True)` runs on the immutable staging
    snapshot and returns `(record | None, error)`: tier-gated category
    allowlist, filename allowlist, per-file/total size caps, symlink rejection,

@@ -87,7 +87,7 @@ _DATA_VAR = "${PLUGIN_DATA}"
 _PORTABLE_VARS = frozenset({"PLUGIN_ROOT", "PLUGIN_DATA"})
 #: Characters a §5.5 plugin name is made of.
 _NAME_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789.-")
-_SKIP_DIRS = frozenset({".git", "node_modules"})
+_SKIP_DIRS = frozenset({".git", ".jj", "node_modules"})
 
 
 class ConversionError(Exception):
@@ -276,7 +276,7 @@ ROOT_HOOKS_FILE = "hooks.json"
 def _copy_package(src: Path, dest: Path, report: ConversionReport) -> None:
     """Copy the regular files of *src* into *dest*; links are never followed.
 
-    A ``.git`` or ``node_modules`` folder is skipped at any depth. A root
+    A ``.git``, ``.jj`` or ``node_modules`` folder is skipped at any depth. A root
     ``hooks.json``, file or folder, is left out and noted: the output targets
     1.0.0, which has no hooks, and Agent Plugins 1.1.0 gives that name to hooks,
     so KAS rejects a 1.0.0 plugin that holds one. Hooks are not converted (they

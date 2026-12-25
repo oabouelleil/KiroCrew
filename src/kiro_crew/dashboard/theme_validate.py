@@ -274,7 +274,7 @@ _THEME_VARIABLES_REL = ("variables.json", "styles/variables.json")
 # VCS/meta files tolerated (not counted, not rejected, not copied into the store)
 # so a cloned repo or a folder carrying LICENSE validates cleanly.
 _THEME_META_IGNORE = frozenset(
-    {".git", ".github", ".gitignore", ".ds_store", "license", "license.md", "license.txt"}
+    {".git", ".jj", ".github", ".gitignore", ".ds_store", "license", "license.md", "license.txt"}
 )
 _THEME_MAX_FILE_BYTES = 64 * 1024  # generic JSON cap (theme.json / variables.json)
 # GitHub install: https-only, host allowlist, argv (no shell), bounded time.

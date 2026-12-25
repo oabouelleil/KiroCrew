@@ -339,9 +339,9 @@ class TestValidateThemeDir:
         d = _make_theme(tmp_path)
         (d / ".gitignore").write_text("x", encoding="utf-8")
         (d / "LICENSE").write_text("MIT", encoding="utf-8")
-        gitdir = d / ".git"
-        gitdir.mkdir()
-        (gitdir / "config").write_text("[core]", encoding="utf-8")
+        for folder in (".git", ".jj"):
+            (d / folder).mkdir()
+            (d / folder / "config").write_text("[core]", encoding="utf-8")
         summary, err = _validate_theme_dir(d)
         assert err is None, err
         assert summary is not None and summary["slug"] == "lcars"
@@ -544,11 +544,12 @@ class TestCopyInstalledTheme:
     def test_copies_only_recognized_files(self, tmp_path: Path) -> None:
         d = _make_theme(tmp_path)
         (d / "LICENSE").write_text("MIT", encoding="utf-8")
+        for folder in (".git", ".jj"):
+            (d / folder).mkdir()
+            (d / folder / "config").write_text("[core]", encoding="utf-8")
         dst = tmp_path / "dst"
         _copy_installed_theme(d, dst)
-        assert (dst / "theme.json").is_file()
-        assert (dst / "variables.json").is_file()
-        assert not (dst / "LICENSE").exists()
+        assert sorted(p.name for p in dst.iterdir()) == ["theme.json", "variables.json"]
 
     def test_preserves_styles_location(self, tmp_path: Path) -> None:
         dst = tmp_path / "dst"

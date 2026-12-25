@@ -160,7 +160,7 @@ caller uses it yet; the install flow (RFC Phase 4) will. Tests:
   no link and must resolve inside the source; a manifest behind a linked folder
   is never chosen.
 - **Output.** A copy of every regular file of the package (symbolic links and
-  Windows directory junctions are neither followed nor copied, `.git` and
+  Windows directory junctions are neither followed nor copied, `.git`, `.jj` and
   `node_modules` are skipped, 20,000 files and 200 MiB at most), plus a generated
   `plugin.json`, `mcp.json` and `skills/`. Generated JSON is indented when it fits
   the loader's 256 KiB component limit and compact otherwise; a component that

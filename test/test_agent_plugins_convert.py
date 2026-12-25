@@ -109,6 +109,12 @@ class TestClaudePackage:
         assert (tmp_path / "out/.claude-plugin/plugin.json").is_file()
         assert (tmp_path / "out/commands/run.md").is_file()
 
+    @pytest.mark.parametrize("folder", [".git", ".jj", "node_modules"])
+    def test_a_folder_that_is_not_the_plugins_own_is_left_out(self, tmp_path, folder):
+        files = {**CLAUDE, f"{folder}/x": "x", f"skills/lint/{folder}/x": "x"}
+        convert_plugin(_write(tmp_path / "src", files), tmp_path / "out")
+        assert not list((tmp_path / "out").rglob(folder))
+
 
 class TestOtherLayouts:
     def test_codex_skills_path_and_interface(self, tmp_path):
