@@ -795,6 +795,18 @@ async def api_file_diff(request: web.Request) -> web.Response:
                     original, head_lossy = _decoded(head.stdout)
             base = head_commit
             if not base:
+                # No commit yet, or a branch file git can't read, as after a crash:
+                # `rev-parse` is quiet about both, `symbolic-ref` fails on the second.
+                branch = platform_compat.run_killing_tree_on_timeout(
+                    [*_git, "symbolic-ref", "--quiet", "HEAD"],
+                    cwd=dirpath,
+                    capture_output=True,
+                    timeout=5,
+                    env=_env,
+                )
+                if branch.returncode not in (0, 1):  # 1: HEAD names a commit by now
+                    base = "HEAD"  # `git diff` fails on it below
+            if not base:
                 # No commit to compare with, so git's empty tree is the base: every
                 # line of an added file is new. The live ref is not asked again (a
                 # first commit could land meanwhile). Git gives the tree's id, which

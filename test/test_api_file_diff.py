@@ -502,6 +502,21 @@ async def test_a_last_commit_git_cannot_read_is_an_error(tmp_path, git_seed, dam
 
 @pytest.mark.asyncio
 @requires_git
+@pytest.mark.parametrize("damage", [b"", b"garbage\n"], ids=["empty", "garbage"])
+async def test_a_branch_file_git_cannot_read_is_an_error(tmp_path, git_seed, damage):
+    """Git is as quiet about it as about a branch with no commit, but its files are not new."""
+    f = _commit_then_write(tmp_path, git_seed, "a.txt", "old\n", "new\n")
+    head = (tmp_path / ".git" / "HEAD").read_text(encoding="utf-8")
+    (tmp_path / ".git" / head.removeprefix("ref: ").strip()).write_bytes(damage)
+
+    with patch.object(files_mod, "_sel", return_value=_mock_sel()):
+        body = json.loads((await api_file_diff(_req(str(f)))).body)
+
+    assert (body["status"], body["diff"]) == ("error", "")
+
+
+@pytest.mark.asyncio
+@requires_git
 async def test_timeout_after_preflight_reports_error_not_not_git(tmp_path, git_seed):
     """A timeout past the repository preflight must not masquerade as not_git.
 
@@ -1374,8 +1389,8 @@ async def test_no_commit_yet_never_asks_for_the_live_ref_again(tmp_path, git_see
         body = json.loads((await api_file_diff(_req(str(f)))).body)
 
     assert body["status"] == "untracked"
-    # Once, by the lookup that finds there is no commit.
-    assert ["rev-parse" in argv for argv in named_head] == [True]
+    # By the two lookups that find there is no commit yet, and by no diff.
+    assert ["diff" in argv for argv in named_head] == [False, False]
 
 
 @pytest.mark.asyncio

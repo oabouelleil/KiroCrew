@@ -149,7 +149,10 @@ empty tree instead, the live ref is not asked again, and a file past the budget 
 `modified` only when the index lists it (`ls-files --cached`), since `status` would
 compare it with a first commit landing meanwhile. Only exit 1 of that
 probe reads as "HEAD holds no such file" (no commit yet included); any other exit, a
-commit HEAD names but git cannot read (`<commit>^{commit}` exits 1), a size git does not give, or a spawn the OS refuses is `error` and reads no HEAD body. A git probe that
+commit HEAD names but git cannot read (`<commit>^{commit}` exits 1), a size git does not give, or a spawn the OS refuses is `error` and reads no HEAD body. A branch file git cannot read
+exits 1 too, so before the empty tree is used `symbolic-ref --quiet HEAD` is asked: it
+fails there and not on a branch with no commit, and `git diff` then names `HEAD` and
+fails. A git probe that
 fails or times out costs the status only (`error`): a working file past the budget by
 itself, sized once before the first git call, still answers `too_large`. The panel
 also pages an `unsafe_repo_driver` answer, so the paged view names that reason and
