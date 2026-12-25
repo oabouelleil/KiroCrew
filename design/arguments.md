@@ -49,7 +49,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** everyone who uses the tab in a jj repository.
 - **Evidence:** in a test repository with one conflict in the parent change, 19 of 22 rows were file names that jj made up for git. With a conflict across 200 files, the tab said "500+ uncommitted" and showed no real file.
 - **Why here:** it's the screen people use to see what an agent did. If it's wrong, they approve the wrong thing.
-- **Cost:** 1,300 to 3,350 lines in three parts, a quarter of them code. It also makes the tab lighter: jj starts rarely, where git starts about 143 programs a minute.
+- **Cost:** 1,300 to 3,350 lines in three parts, a quarter of them code. It also makes the tab lighter. jj starts rarely, and with `.git` one `git status` stays on the timer. Today an open tab starts about 143 git programs a minute.
 - **Alternatives:** an app with its own jj page. That leaves the wrong tab in place. Or only correct the words for a detached HEAD. That helps git users too, but two open upstream pull requests are rewriting those lines, and the tab would still show the wrong commit.
 - **Without it:** a jj user learns to ignore the tab.
 - **Weak:** the list of operations. Few people read one, and the agent can print it. It comes last in PR 5, so it can be dropped. **It's the first thing I'd cut in this stage.** Without `.git`, the list of changed files can also be old in the middle of a long agent turn, so the tab shows when it last looked.
@@ -84,7 +84,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Why here:** no other place can fix the updater.
 - **Cost:** 800 to 2,100 lines. The updater is delicate, and a mistake leaves someone without a running Kiro Crew.
 - **Alternatives:** make the update refuse in a jj checkout and name the jj commands to use. That's about 60 lines and removes the danger. **It goes up early, as the first part of PR 21.** If maintainers don't want the rest, it stops there.
-- **Without it:** the danger stays, for few people.
+- **Without it:** with only the early part, the danger is gone, and people update with jj by hand. Without that too, an update can still delete work.
 - **Weak:** the number of people.
 
 ## What agents are told
@@ -154,5 +154,5 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Why here:** Kiro Crew runs the code on the other side.
 - **Cost:** 650 to 1,900 lines, and a pinned jj in each image.
 - **Alternatives:** say "this is a jj repository" and stop there. About 40 lines, and it removes the harmful offer. **It goes up early, as the first part of PR 23.** The rest goes upstream only when someone asks.
-- **Without it:** the harmful offer stays.
+- **Without it:** with only the early part, the harmful offer is gone, but a jj repository on a remote machine still shows no changes.
 - **Weak:** the fewest users, and the least tested.

@@ -104,7 +104,7 @@ flowchart LR
   look --> show["Show the change and its files,<br/>and the time of the look"]
 ```
 
-In words: the page looks when something happened, and at no other time. A timer checks a few small files and starts jj only when one of them changed. For comparison, one open Git tab in a git repository starts about 143 git programs a minute today.
+In words: the page looks when something happened, and at no other time. A timer checks a few small files and starts jj only when one of them changed. With `.git` it also runs one `git status`, so that the list is as fresh as today. For comparison, one open Git tab starts about 143 git programs a minute now.
 
 ## Decisions
 
@@ -126,7 +126,7 @@ In words: the page looks when something happened, and at no other time. A timer 
 ## Least sure of
 
 1. **How much of this the maintainers want.** Upstream has no stated position on jj, and nobody has asked for it. It merged [a fix that helps jj users](https://github.com/kirodotdev/KiroCrew/pull/47410), and [one pull request about jj](https://github.com/kirodotdev/KiroCrew/pull/52949) is open.
-2. **Whether a look is good enough.** It works in every case I tried. But each look leaves a few small leftovers in jj's own store until jj's next clean-up, and one jj tool [took it back](https://github.com/idursun/jjui/issues/694) after using it every two seconds. Nobody has used it in Kiro Crew yet. Without `.git`, the list can be old during a long agent turn, so the page shows the time of the last look.
+2. **Whether a look is good enough.** It works in every case I tried. But after an edit, each look leaves a copy of the changed files in jj's own store, as any jj command does, until someone runs `jj util gc`. One jj tool [took it back](https://github.com/idursun/jjui/issues/694) after using it every two seconds. Nobody has used it in Kiro Crew yet. Without `.git`, the list can be old during a long agent turn, so the page shows the time of the last look.
 3. **Which settings to pass to jj.** The list was right in every test. A setting nobody thought of could still change an answer.
 4. **"Did git move last?"** The rule was right in all six cases I tried, on two jj versions. A false alarm would show git's view to a jj user until their next jj command.
 5. **The order of stages 1 and 3.** Separate copies are where work goes missing, so one could argue they come first. They need an RFC, and those are slow: most of the recent ones from forks are still open.

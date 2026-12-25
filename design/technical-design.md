@@ -112,7 +112,7 @@ jj learns about an edit when someone runs a jj command, and that command also re
 | A new file that's too large to record | jj names it in a warning, so the page can say so |
 | `git commit` was typed last | The right parent |
 | The workspace is stale | An error. The page then shows what is recorded, and says so |
-| What stays behind | A few small objects in jj's own store, with a copy of each edited or new file, as after any jj command. They aren't in your history and aren't pushed, but `git log --all` shows them. `jj util gc` removes the old ones |
+| What stays behind | A few small objects in jj's own store, with a copy of each edited or new file, as after any jj command. They aren't in your history, and an ordinary push leaves them out, but `git log --all` shows them. `jj util gc` removes those older than two weeks. jj doesn't run it by itself |
 
 **When the page looks**
 
@@ -158,7 +158,7 @@ jj learns about an edit when someone runs a jj command, and that command also re
 
 - **Never with `--ignore-working-copy`.** With it, jj doesn't see edits on disk, and it doesn't list files that are too large to record.
 - **Always with `-m`.** Without it, jj opens an editor and waits.
-- **No name, no commit.** jj doesn't read git's name and email. Without its own, it commits with no author, and [refuses to push that later](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/cli/src/commands/git/push.rs#L874-L883). So Kiro Crew checks first. If jj knows neither, it writes nothing and shows the command that sets them.
+- **No name, no commit.** jj doesn't read git's name and email. Without its own, it commits with no author, and [refuses to push that later](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/cli/src/commands/git/push.rs#L874-L883). So Kiro Crew checks first. If one of the two is missing, it writes nothing and shows the command that sets it.
 - **Check, decide and write under one lock,** so that two chats can't act on the same old state. The lock covers one Kiro Crew. A pod has its own lock and its own record of folders. Between the two, only jj's own handling of parallel commands helps.
 - **Check for conflicts after every write.** jj doesn't stop at a conflict. It exits with 0 and records it.
 - **After a failure, read again.** Don't assume that nothing happened.
