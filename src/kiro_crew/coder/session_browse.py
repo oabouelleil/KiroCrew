@@ -514,14 +514,17 @@ async def session_health(session_key: str) -> dict[str, Any]:
 _AHEAD_RE = re.compile(r"\[(?:[^\]]*\b)?ahead (\d+)")
 
 
-def summarize_unsaved(status_output: str, *, truncated: bool = False) -> str | None:
+def summarize_unsaved(
+    status_output: str, *, truncated: bool = False, detached_unpushed: int | None = None
+) -> str | None:
     """What ``git status --porcelain=v1 -z --branch`` says would be lost, or None.
 
     Counts changed and untracked paths, commits ahead of the upstream, and a
     branch with no upstream at all (every commit on it exists only here).
     ``truncated`` marks output cut at the guest's read cap: the record after
     the last separator may be partial, so it is dropped and the file count is
-    worded as a lower bound.
+    worded as a lower bound. ``detached_unpushed`` is the guest's count of the
+    commits only a detached HEAD holds, or None when it sent none.
     """
     # Accept newline records from workers without NUL status support as well.
     nul = "\0" in status_output
@@ -547,7 +550,13 @@ def summarize_unsaved(status_output: str, *, truncated: bool = False) -> str | N
     if ahead and int(ahead.group(1)) > 0:
         count = int(ahead.group(1))
         parts.append(f"{count} unpushed commit{'s' if count != 1 else ''}")
-    elif head and "..." not in head and not head.startswith(("## No commits yet", "## HEAD")):
+    elif head == "## HEAD (no branch)":
+        if detached_unpushed is None:
+            parts.append("possibly unpushed commits on a detached HEAD")
+        elif detached_unpushed > 0:
+            count = detached_unpushed
+            parts.append(f"{count} unpushed commit{'s' if count != 1 else ''} on a detached HEAD")
+    elif head and "..." not in head and not head.startswith("## No commits yet"):
         parts.append(f"branch {head[3:].strip()} was never pushed")
     return ", ".join(parts) or None
 
@@ -563,8 +572,11 @@ async def unsaved_work(session_key: str) -> str | None:
         return None
     if not isinstance(result, dict) or not result.get("git"):
         return None
+    unpushed = result.get("detached_unpushed")
     return summarize_unsaved(
-        str(result.get("output") or ""), truncated=bool(result.get("truncated"))
+        str(result.get("output") or ""),
+        truncated=bool(result.get("truncated")),
+        detached_unpushed=unpushed if isinstance(unpushed, int) else None,
     )
 
 

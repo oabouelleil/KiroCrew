@@ -526,6 +526,25 @@ async def test_unsaved_work_passes_the_guest_cut_flag(browse_target):
     assert await session_browse.unsaved_work(SESSION) == "3 uncommitted files"
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("count", "expected"),
+    [
+        ({"detached_unpushed": 0}, None),
+        ({"detached_unpushed": 1}, "1 unpushed commit on a detached HEAD"),
+        ({"detached_unpushed": 2}, "2 unpushed commits on a detached HEAD"),
+        # Older guest files send no count, and a reply is the guest's own text.
+        ({}, "possibly unpushed commits on a detached HEAD"),
+        ({"detached_unpushed": "2"}, "possibly unpushed commits on a detached HEAD"),
+    ],
+)
+async def test_unsaved_work_names_the_commits_of_a_detached_head(browse_target, count, expected):
+    _config, _record, _runner, guest = browse_target
+    reply = {"git": True, "output": "## HEAD (no branch)\0", **count}
+    guest.return_value = json.dumps(reply).encode()
+    assert await session_browse.unsaved_work(SESSION) == expected
+
+
 @pytest.mark.parametrize("side", ["old", "new"])
 @pytest.mark.parametrize("label", ["RSA PRIVATE KEY", "CUSTOM-LABEL"])
 def test_unclosed_pem_is_withheld_in_a_complete_body(side, label):

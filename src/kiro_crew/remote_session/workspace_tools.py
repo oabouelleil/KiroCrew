@@ -1704,12 +1704,23 @@ def _git_read(ws: Workspace, op: str, path: str, source: Optional[str] = None) -
         if proc.returncode == 128 and err.startswith("fatal: not a git repository"):
             return {"root": ws.root, "git": False}
         return failure(err[-300:] or f"git exited with status {proc.returncode}")
-    return {
+    reply: Dict[str, Any] = {
         "root": ws.root,
         "git": True,
         "output": out,
         "truncated": len(proc.stdout) > MAX_READ_BYTES,
     }
+    if op == "git_status" and out.startswith("## HEAD (no branch)\0"):
+        # Status counts no commits without a branch. Tags count as pushed, since a
+        # shallow clone of one has no remote branch. The limit is short so that a
+        # slow count never costs the archive check the status itself.
+        argv = base + ["rev-list", "--count", "HEAD", "--not", "--remotes", "--tags", "--"]
+        try:
+            count = _run_grouped(argv, cwd=ws.root, env=env, timeout=5, stderr=subprocess.DEVNULL)
+            reply["detached_unpushed"] = int(count.stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass  # No count: the archive warning then says "possibly".
+    return reply
 
 
 def write_request(ws: Workspace, request: Any) -> Dict[str, Any]:

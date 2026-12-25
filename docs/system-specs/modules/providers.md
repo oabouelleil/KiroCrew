@@ -1194,8 +1194,12 @@ Archiving a session (tab close, session control's close, the idle sweep) calls
 fails the close. `warn_unsaved_work` first reads `git status` in each running
 workspace within `UNSAVED_CHECK_SECS` and publishes one `system.agent` notice
 naming unsaved work. A status the guest cut at its read cap (`truncated`) has
-its partial last record dropped and its file count worded "at least N". The
-workspace is then stopped and stamped
+its partial last record dropped and its file count worded "at least N". Git status
+counts no commits on a detached HEAD, so there the guest also sends
+`detached_unpushed`, the commits HEAD reaches that no remote-tracking branch or tag
+does: the notice gives that number, or says "possibly unpushed commits" when the
+guest sent none. Only HEAD is counted, and a commit that a local tag holds is left
+out. The workspace is then stopped and stamped
 `deletion_due_at` = now + `ARCHIVED_RETENTION_DAYS` (7, fixed: a stopped workspace
 still holds its disk). Reopening before
 the deadline clears the stamp: a History resume awaits `retention.keep_reopened`

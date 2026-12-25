@@ -658,6 +658,7 @@ def test_diff_paths_leaving_the_workspace_stay_refused(git_workdir, tmp_path_fac
             "2 uncommitted files, 2 unpushed commits",
         ),
         ("## feature\0", "branch feature was never pushed"),
+        ("## HEADER-redesign\0", "branch HEADER-redesign was never pushed"),
         ("## No commits yet on main\0?? new.txt\0", "1 uncommitted file"),
         ("## main...origin/main\0R  dest\nname\0src\nname\0?? a -> b\0", "2 uncommitted files"),
         ("## main...origin/main\0 C copy\0source\0 M tracked\0", "2 uncommitted files"),
@@ -667,6 +668,30 @@ def test_unsaved_warning_understands_nul_status(status, expected):
     from kiro_crew.coder.session_browse import summarize_unsaved
 
     assert summarize_unsaved(status) == expected
+
+
+def test_status_counts_the_commits_only_a_detached_head_holds(git_workdir):
+    from kiro_crew.remote_session import workspace_tools
+
+    ws, git = git_workdir
+
+    def commit(name):
+        Path(ws.root, name).write_text("work\n", encoding="utf-8")
+        git("add", name)
+        git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-m", name)
+
+    def unpushed():
+        return workspace_tools.browse(ws, {"op": "git_status"}).get("detached_unpushed")
+
+    assert unpushed() is None  # a branch: git counts its own unpushed commits
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git("checkout", "--detach")
+    assert unpushed() == 0
+    commit("a.txt")
+    commit("HEAD")  # a file git could take the revision for
+    assert unpushed() == 2
+    git("tag", "v1.0")
+    assert unpushed() == 0
 
 
 def test_guest_shell_case_declares_windows_prerequisite():
