@@ -851,8 +851,9 @@ export function AboutPanel() {
 
   // Gateway-stamped build chips. Hoisted because they render in one of two
   // places: beside the license chip when the lanes agree, or on the gateway's
-  // own version line when they do not (see `versionLanesDiffer`).
-  const branchChip = buildBranch && (
+  // own version line when they do not (see `versionLanesDiffer`). git reports a
+  // detached HEAD as `HEAD`, which is no branch to name or link to.
+  const branchChip = buildBranch && buildBranch !== 'HEAD' && (
     <a href={codeBrowserBranchUrl(buildBranch)} target="_blank" rel="noopener noreferrer"
        title={i18nT('pages.settings.aboutPanel.browse_this_branch_on_github')}
        className="inline-flex items-center gap-1.5 text-[12px] font-mono text-accent border rounded-lg px-2.5 py-1 no-underline hover:underline" style={ACCENT_TINT}>

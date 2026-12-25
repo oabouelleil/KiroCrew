@@ -180,4 +180,13 @@ describe('AboutPanel version lanes', () => {
     expect(screen.queryByTestId('about-gateway-lane')).toBeNull()
     expect(screen.getAllByText('main')).toHaveLength(1)
   })
+
+  it('shows only the commit of a detached HEAD, which has no branch to link to', async () => {
+    store.dispatch(sseStatus({ ...GATEWAY_080, branch: 'HEAD' } as never))
+    stubDesktop(null)
+    mount()
+
+    expect(await screen.findByText('2ed1f603d')).toBeTruthy()
+    expect(screen.queryByText('HEAD')).toBeNull()
+  })
 })

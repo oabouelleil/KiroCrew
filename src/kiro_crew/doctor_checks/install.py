@@ -659,8 +659,9 @@ def _doctor_source_checkout(repo: Path) -> None:
 
     An editable install (``pip install -e``) runs whatever the checkout is at
     process start, so one parked on a stale feature branch silently lacks every fix
-    merged since, security gates included. Doctor names the branch and how far
-    behind the default branch it is.
+    merged since, security gates included. Doctor names the branch, or the release
+    tag or commit of a checkout on no branch, and how far behind the default branch
+    it is.
 
     Advisory only (never appended to ``issues``): a feature branch is a legitimate
     developer state. Offline by design (no ``git fetch``), so "behind" means behind
@@ -688,16 +689,36 @@ def _doctor_source_checkout(repo: Path) -> None:
         else None
     )
 
-    if default_branch is None:
-        # Fresh clones always have origin/HEAD; only manual remote surgery
-        # loses it. Report the branch we ARE on and stop — guessing "main"
-        # could mislabel a repo whose default genuinely differs.
-        print(f"  branch:      ⚠️  {branch} (could not determine default branch)")
-        return
-
-    behind = cli_doctor._git_line(
+    behind = default_branch and cli_doctor._git_line(
         repo, "rev-list", "--count", f"HEAD..refs/remotes/origin/{default_branch}"
     )
+    detail = (
+        f", {behind} commit(s) behind origin/{default_branch}"
+        if behind and behind.isdigit() and int(behind) > 0
+        else ""
+    )
+
+    if branch == "HEAD":
+        tag = cli_doctor._git_line(
+            repo, "describe", "--tags", "--exact-match", "--match", "v[0-9]*"
+        )
+        if tag:
+            print(f"  branch:      ℹ️  on no branch, at {tag}{detail}")
+            print("               To move to a newer release, run")
+            print("               `kirocrew update --release VERSION`.")
+            return
+        commit = cli_doctor._git_line(repo, "rev-parse", "--short", "HEAD")
+        print(f"  branch:      ⚠️  on no branch, at {commit}{detail}")
+        print("               The gateway runs this checkout as-is. `kirocrew update` moves")
+        print("               it to origin's main branch, unless it has commits of its own.")
+        return
+
+    if default_branch is None:
+        # A single-branch clone of another branch has no origin/HEAD. Report the
+        # branch we ARE on and stop — guessing "main" could mislabel a repo whose
+        # default genuinely differs.
+        print(f"  branch:      ⚠️  {branch} (could not determine default branch)")
+        return
 
     if branch == default_branch:
         if behind is None or not behind.isdigit():
@@ -715,11 +736,6 @@ def _doctor_source_checkout(repo: Path) -> None:
             print(f"  branch:      ✅ {default_branch} (up to date as of last fetch)")
         return
 
-    detail = (
-        f", {behind} commit(s) behind origin/{default_branch}"
-        if behind and behind.isdigit() and int(behind) > 0
-        else ""
-    )
     print(f"  branch:      ⚠️  on '{branch}' — not the default branch{detail}")
     print("               The gateway runs this checkout as-is: fixes merged to")
     print(f"               {default_branch} since divergence are NOT active, and update")

@@ -729,6 +729,53 @@ class TestSourceCheckout:
         assert "could not determine default branch" in out
         assert "main" not in out
 
+    def test_a_release_tag_points_to_the_release_update(
+        self, monkeypatch, tmp_path, capsys
+    ) -> None:
+        # A depth-1 clone of a tag has no origin/HEAD. The bare update refuses it as
+        # diverged from main, so the row names the command that works.
+        monkeypatch.setattr(
+            cli_doctor,
+            "_git_line",
+            self._fake_git(
+                {
+                    ("rev-parse", "--abbrev-ref", "HEAD"): "HEAD",
+                    ("describe", "--tags", "--exact-match", "--match", "v[0-9]*"): "v0.17.0",
+                }
+            ),
+        )
+        cli_doctor._doctor_source_checkout(self._repo(tmp_path))
+        out = capsys.readouterr().out
+        assert "ℹ️  on no branch, at v0.17.0\n" in out
+        assert "`kirocrew update --release VERSION`" in out
+        assert "default branch" not in out
+
+    def test_a_commit_on_no_branch_is_named_with_its_distance(
+        self, monkeypatch, tmp_path, capsys
+    ) -> None:
+        monkeypatch.setattr(
+            cli_doctor,
+            "_git_line",
+            self._fake_git(
+                {
+                    ("rev-parse", "--abbrev-ref", "HEAD"): "HEAD",
+                    (
+                        "symbolic-ref",
+                        "--quiet",
+                        "refs/remotes/origin/HEAD",
+                    ): "refs/remotes/origin/main",
+                    ("rev-list", "--count", "HEAD..refs/remotes/origin/main"): "42",
+                    ("rev-parse", "--short", "HEAD"): "abc1234",
+                }
+            ),
+        )
+        cli_doctor._doctor_source_checkout(self._repo(tmp_path))
+        out = capsys.readouterr().out
+        assert "⚠️  on no branch, at abc1234, 42 commit(s) behind origin/main" in out
+        assert "`kirocrew update` moves" in out
+        assert "'HEAD'" not in out
+        assert "pulls this branch" not in out
+
     def test_a_local_branch_named_origin_main_does_not_hide_the_distance(
         self, monkeypatch, tmp_path, capsys
     ) -> None:
