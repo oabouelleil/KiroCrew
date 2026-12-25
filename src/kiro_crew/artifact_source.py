@@ -69,7 +69,7 @@ PROJECT_ROOT_WALK_LIMIT = 40
 PROJECT_ROOT_MARKERS: frozenset[str] = frozenset(
     {
         # version control
-        ".git", ".hg", ".svn", ".bzr",
+        ".git", ".jj", ".hg", ".svn", ".bzr",
         # language / build manifests
         "package.json", "pyproject.toml", "setup.py", "setup.cfg",
         "Cargo.toml", "go.mod", "pom.xml", "build.gradle", "build.gradle.kts",
@@ -241,7 +241,8 @@ def classify_source(path: str) -> tuple[str, str]:
        a monorepo links to the package rather than the whole tree. Not every
        project is a git repository, which is why the marker set is broader than
        ``.git`` — see :data:`PROJECT_ROOT_MARKERS` for why every marker must live
-       inside the directory it authorizes.
+       inside the directory it authorizes. The walk stops at a ``.jj`` folder:
+       the files in it are jj's own records, so they are never linked.
     3. **Otherwise → copy.** No project marker anywhere above it: treat the
        artifact as owning a snapshot of the bytes.
 
@@ -290,7 +291,7 @@ def classify_source(path: str) -> tuple[str, str]:
         if project_root_marker(cur) is not None:
             return LINK, cur
         parent = os.path.dirname(cur)
-        if parent == cur:
+        if parent == cur or os.path.basename(cur).lower() == ".jj":
             break
         cur = parent
 

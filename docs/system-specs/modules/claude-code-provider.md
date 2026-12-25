@@ -1908,7 +1908,8 @@ so a Turn on saved during a chat does not drop the file from that chat's compact
 its steering panel; with no record yet the folder's hold decides. A member or named-agent session, whose own steering arrives
 another way, gets those files alone (`steering_resource_documents(claude_memory_only=True)`).
 The same files in each folder above the work dir up to its
-repository root ride too (`_parent_claude_memory`; none outside a repository, none above the root,
+repository root ride too (`_parent_claude_memory`; the nearest folder with a `.git` or `.jj`
+entry is the root; none outside a repository, none above the root,
 never at or above home; folder names are glob-escaped). A linked memory file is
 followed wherever it leads, as Claude Code follows it (a dotfiles `CLAUDE.md`, a
 monorepo sibling's), and read through the same size-bounded reader; only a target the

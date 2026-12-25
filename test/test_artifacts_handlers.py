@@ -960,6 +960,58 @@ class TestPromoteVerdict:
         assert body["source_missing"] is False
 
     @pytest.mark.asyncio
+    async def test_a_jj_project_file_is_live_both_ways(
+        self, isolated_store, patch_restricted, linkable_project
+    ) -> None:
+        (linkable_project / ".git").rename(linkable_project / ".jj")
+        src = linkable_project / "spec.md"
+        src.write_text("# live", encoding="utf-8")
+        created = await api_artifacts_create(
+            _request(body={"name": "spec", "content": "# live", "source_path": str(src)})
+        )
+        slug = _json_body(created)["slug"]
+        src.write_text("# changed on disk", encoding="utf-8")
+        assert isolated_store.get(slug).content == "# changed on disk"
+        isolated_store.update(slug, content="# edited in the library")
+        assert src.read_text(encoding="utf-8") == "# edited in the library"
+
+    @pytest.mark.asyncio
+    async def test_a_saved_copy_stays_a_copy_once_its_folder_is_a_project(
+        self, isolated_store, patch_restricted, linkable_project
+    ) -> None:
+        """Neither saving the file again nor editing the artifact turns a copy into a link."""
+        (linkable_project / ".git").rmdir()
+        src = linkable_project / "spec.md"
+        src.write_text("# v1", encoding="utf-8")
+        body = {"name": "spec", "content": "# v1", "source_path": str(src)}
+        slug = _json_body(await api_artifacts_create(_request(body=dict(body))))["slug"]
+        (linkable_project / ".jj").mkdir()
+        again = await api_artifacts_create(_request(body=dict(body)))
+        assert (again.status, _json_body(again)["slug"]) == (200, slug)
+        isolated_store.update(slug, content="# edited in the library")
+        assert src.read_text(encoding="utf-8") == "# v1"
+        assert isolated_store.get(slug).source_copy_only is True
+
+    @pytest.mark.asyncio
+    async def test_jjs_own_records_are_never_written_or_read_outside_the_roots(
+        self, isolated_store, patch_restricted, linkable_project, monkeypatch
+    ) -> None:
+        record = linkable_project / ".jj" / "repo"
+        record.parent.mkdir()
+        record.write_text("../../main/.jj/repo", encoding="utf-8")
+        body = {"name": "repo", "content": "x", "source_path": str(record)}
+        slug = _json_body(await api_artifacts_create(_request(body=dict(body))))["slug"]
+        isolated_store.update(slug, content="edited")
+        assert record.read_text(encoding="utf-8") == "../../main/.jj/repo"
+        monkeypatch.setattr(
+            type(isolated_store),
+            "allowed_source_roots",
+            lambda self, source_root="": [Path(isolated_store.root)],
+        )
+        resp = await api_artifacts_create(_request(body=dict(body)))
+        assert resp.status == 400
+
+    @pytest.mark.asyncio
     async def test_disposable_file_keeps_path_as_dedup_identity(
         self, isolated_store, patch_restricted, disposable_file
     ) -> None:

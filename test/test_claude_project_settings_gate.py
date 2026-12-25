@@ -1429,6 +1429,22 @@ def test_a_held_sub_folder_start_gets_the_parent_claude_md(tmp_path, monkeypatch
     assert {"Root rule.", "Sub rule."} <= bodies
 
 
+@pytest.mark.parametrize("entry", [".git", ".jj"])
+def test_the_parent_claude_md_walk_ends_at_the_repository_root(tmp_path, entry):
+    from kiro_crew.context_assembly.agent_spec import _CLAUDE_MEMORY_NAMES, _parent_claude_memory
+
+    outer = _repo(tmp_path)
+    (outer / ".git").mkdir()
+    root = outer / "workspace"
+    (root / entry).mkdir(parents=True)
+    work = root / "pkg"
+    work.mkdir()
+
+    folder = root.resolve().as_posix()
+    assert _parent_claude_memory(work) == [f"file://{folder}/{n}" for n in _CLAUDE_MEMORY_NAMES]
+    assert _parent_claude_memory(root) == []
+
+
 # --- review 22 follow-ups -----------------------------------------------------------
 
 

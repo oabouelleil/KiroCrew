@@ -2498,6 +2498,13 @@ free ends is a plain line or arrow. `jsonCanvas.ts` reads and writes the format:
   allowed root (a `..` guard runs first, and the `is_sensitive_path` denylist
   still applies inside every root). The `is_relative_to` barrier is also the
   sanitizer CodeQL's path-injection tracker requires.
+- **Linked project files** — a saved file is linked when a folder above it holds a
+  project marker (`artifact_source.PROJECT_ROOT_MARKERS`: `.git`, `.jj`,
+  `package.json` and others). Its artifact then reads the file live, and an edit in
+  the library writes to the file. The nearest marked folder is the one root this adds
+  for that artifact, checked again on every read and write. Any other file is copied,
+  or refused when it is outside the roots above. Files in the temp folder,
+  `~/Downloads` and `~/Desktop`, and jj's own records inside `.jj`, are never linked.
 - **Restricted sessions** — POST/PATCH/DELETE are denied when the dashboard
   classifies the session as restricted (`_is_restricted_session`).
 - **SEL audit** — every mutation emits a `log_tool_invocation` event from the

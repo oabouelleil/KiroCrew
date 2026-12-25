@@ -210,9 +210,14 @@ def claude_loaded_user_files(
     return frozenset(path for stamp, path in now.items() if stamp in user_memory_loaded)
 
 
+def _is_repository_root(folder: Path) -> bool:
+    return any((folder / entry).exists() for entry in (".git", ".jj"))
+
+
 def _parent_claude_memory(project_root: Path | None) -> list[str]:
     """``file://`` entries for the ``CLAUDE.md`` files of each folder above *project_root*,
-    up to and including its repository root (the nearest folder with a ``.git`` entry).
+    up to and including its repository root (the nearest folder with a ``.git`` or ``.jj``
+    entry).
 
     Claude Code loads those parent files with the ``project`` setting source too. Outside
     a repository, and at the home folder, none are added.
@@ -230,10 +235,10 @@ def _parent_claude_memory(project_root: Path | None) -> list[str]:
         # Never at or above home: its .claude is the user tier, already loaded.
         if home in parents:
             parents = parents[: parents.index(home)]
-        root = next((p for p in parents if (p / ".git").exists()), None)
+        root = next((p for p in parents if _is_repository_root(p)), None)
     except (OSError, RuntimeError):
         return []
-    if root is None or (start / ".git").exists():
+    if root is None or _is_repository_root(start):
         return []
     entries: list[str] = []
     for folder in parents[: parents.index(root) + 1]:

@@ -321,6 +321,56 @@ class TestNonGitProjectsLink:
         assert classify_source(_file(proj / "doc.md")) == (COPY, "")
 
 
+def _jj_main(root: Path) -> Path:
+    """A folder as ``jj git init`` leaves it: ``.jj/repo`` is a directory."""
+    _file(root / ".jj" / "repo" / "store" / "type")
+    return root
+
+
+def _jj_workspace(root: Path) -> Path:
+    """A folder as ``jj workspace add`` leaves it: ``.jj/repo`` is a file."""
+    _file(root / ".jj" / "repo", "../../main/.jj/repo")
+    return root
+
+
+class TestJjProjects:
+    """A jj repository is a project, with or without a ``.git`` beside its ``.jj``."""
+
+    @pytest.mark.parametrize("make", [_jj_main, _jj_workspace])
+    def test_a_file_links_to_its_workspace(self, narrow_tempdir, tmp_path: Path, make) -> None:
+        project = make(tmp_path / "project")
+        assert classify_source(_file(project / "docs" / "spec.md")) == (LINK, str(project))
+        assert is_verifiable_root(str(project)) is True
+
+    @pytest.mark.parametrize("make", [_jj_main, _jj_workspace])
+    @pytest.mark.parametrize("with_git", [False, True])
+    def test_jjs_own_records_are_copied(
+        self, narrow_tempdir, tmp_path: Path, make, with_git: bool
+    ) -> None:
+        project = make(tmp_path / "project")
+        if with_git:
+            (project / ".git").mkdir()
+        records = [p for p in (project / ".jj").rglob("*") if p.is_file()]
+        assert [classify_source(str(p)) for p in records] == [(COPY, "")]
+
+    @pytest.mark.parametrize("marker", [".git", ".jj"])
+    def test_an_empty_marker_folder_opens_its_own_folder_only(
+        self, narrow_tempdir, fake_home: Path, tmp_path: Path, marker: str, monkeypatch
+    ) -> None:
+        project = tmp_path / "project"
+        for folder in (project, fake_home):
+            (folder / marker).mkdir(parents=True)
+        secret = _file(project / "creds")
+        monkeypatch.setattr(
+            artifact_source, "is_sensitive_path", lambda p: p == os.path.realpath(secret)
+        )
+        assert classify_source(_file(project / "doc.md")) == (LINK, str(project))
+        beside = _file(tmp_path / "beside" / "doc.md")
+        for path in (secret, beside, _file(fake_home / "notes.md")):
+            assert classify_source(path) == (COPY, "")
+        assert is_verifiable_root(str(fake_home)) is False
+
+
 class TestClassifySourceProjectWalk:
     """Branch 3 — bounded walk up to a git repository root."""
 
