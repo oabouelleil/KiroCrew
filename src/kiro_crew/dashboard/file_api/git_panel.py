@@ -1142,7 +1142,8 @@ def _branch_diff(git_cmd: list[str], base: str, env: dict) -> dict:
 
     The base is the first of ``_BRANCH_DIFF_BASE_REFS`` that exists and shares
     history with HEAD: the remote's default branch, the remote's ``main``, then a
-    local ``main``, with the older default name after each ``main``. The diff
+    local ``main``, with the older default name after each ``main``. The remote's
+    ``main`` alone is no base for a branch with no commit yet. The diff
     runs from the merge base to HEAD, so commits the base gained since are not
     shown and uncommitted work (the Changes list) is not part of it. Up to
     ``_BRANCH_DIFF_MAX_FILES`` files are shown within one blob byte budget; a
@@ -1169,6 +1170,18 @@ def _branch_diff(git_cmd: list[str], base: str, env: dict) -> dict:
         # on Windows exits 1 too, and that is a failure.
         if mb_rc != 1 or mb_cut:
             break
+    if mb_rc == 128 and not any(r.startswith("refs/heads/") or r.endswith("/HEAD") for r in found):
+        # The remote's main alone is no base for a branch with no commit yet.
+        # rev-parse exits 1 for such a branch and for one git cannot read;
+        # symbolic-ref fails only on the unreadable one.
+        sym_rc, _, _ = _run_git_bounded(
+            [*git_cmd, "symbolic-ref", "--quiet", "HEAD"], cwd=base, env=env, timeout=5
+        )
+        head_rc, _, head_cut = _run_git_bounded(
+            [*git_cmd, "rev-parse", "--verify", "--quiet", "HEAD"], cwd=base, env=env, timeout=5
+        )
+        if sym_rc == 0 and head_rc == 1 and not head_cut:
+            return {"repo": True, "base": None, "diff": "", "omitted": 0}
     label = ref.removeprefix("refs/remotes/").removeprefix("refs/heads/")
     root_rc, root_out, _ = _run_git_bounded(
         [*git_cmd, "rev-parse", "--show-toplevel"], cwd=base, env=env, timeout=5

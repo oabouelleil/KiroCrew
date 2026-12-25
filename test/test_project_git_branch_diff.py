@@ -262,6 +262,92 @@ async def test_a_failed_merge_base_does_not_move_on_to_the_next_base(
     assert (status, data.get("code")) == (503, "git_branch_diff_unavailable")
 
 
+def _leave_only_the_remotes_main(repo: Path) -> None:
+    """No ``origin/HEAD`` and no local ``main``: ``origin/main`` is the one base left."""
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "branch", "-qD", "main")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["new-repository", "orphan-branch", "worktree"])
+async def test_the_remotes_main_is_no_base_for_a_branch_with_no_commit_yet(
+    repo: Path, tmp_path: Path, kind: str
+) -> None:
+    _leave_only_the_remotes_main(repo)
+    root = repo if kind == "orphan-branch" else tmp_path / kind
+    if kind == "new-repository":
+        root.mkdir()
+        _git(root, "init", "-q", "-b", "main")
+        _git(root, "fetch", "-q", str(repo), "feature:refs/remotes/origin/main")
+    elif kind == "worktree":
+        _git(repo, "worktree", "add", "-q", "--detach", str(root))
+    if kind != "new-repository":
+        _git(root, "switch", "-q", "--orphan", "fresh")
+
+    status, data = await _get(root)
+
+    assert (status, data) == (200, {"repo": True, "base": None, "diff": "", "omitted": 0})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("known", ["local-main", "origin-head"])
+async def test_no_commit_yet_beside_a_known_default_branch_is_unavailable(
+    repo: Path, known: str
+) -> None:
+    if known == "origin-head":
+        _leave_only_the_remotes_main(repo)
+        _git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    _git(repo, "switch", "-q", "--orphan", "fresh")
+
+    status, data = await _get(repo)
+
+    assert (status, data.get("code")) == (503, "git_branch_diff_unavailable")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("branch_file", ["1" * 40 + "\n", ""], ids=["missing-commit", "empty"])
+async def test_a_last_commit_git_cannot_read_is_unavailable(repo: Path, branch_file: str) -> None:
+    """A crash can leave the branch's file empty; that is not a branch with no commit yet."""
+    _leave_only_the_remotes_main(repo)
+    (repo / ".git" / "refs" / "heads" / "feature").write_text(branch_file)
+
+    status, data = await _get(repo)
+
+    assert (status, data.get("code")) == (503, "git_branch_diff_unavailable")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("command", "failure"),
+    [
+        pytest.param("merge-base", (1, "", True), id="merge-base-killed"),
+        pytest.param("symbolic-ref", (1, "", True), id="symbolic-ref-killed"),
+        pytest.param("rev-parse", (1, "", True), id="rev-parse-killed"),
+        pytest.param("rev-parse", (128, "", False), id="rev-parse-fatal"),
+    ],
+)
+async def test_a_failed_git_on_a_branch_with_no_commit_yet_is_unavailable(
+    repo: Path, monkeypatch, command: str, failure: tuple[int, str, bool]
+) -> None:
+    _leave_only_the_remotes_main(repo)
+    _git(repo, "switch", "-q", "--orphan", "fresh")
+    real_run = files_mod._run_git_bounded
+    failed = []
+
+    def run(args, *rest, **kw):
+        if command in args and args[-1] == "HEAD":
+            failed.append(command)
+            return failure
+        return real_run(args, *rest, **kw)
+
+    monkeypatch.setattr(files_mod, "_run_git_bounded", run)
+
+    status, data = await _get(repo)
+
+    assert failed == [command]
+    assert (status, data.get("code")) == (503, "git_branch_diff_unavailable")
+
+
 @pytest.mark.asyncio
 async def test_masks_each_whole_body_before_diffing(repo: Path) -> None:
     """A hunk shows key lines without the PEM frame the redactor reads them by."""
