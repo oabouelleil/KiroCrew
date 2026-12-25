@@ -1,4 +1,4 @@
-"""Do steps 3 to 9 of "Removing a workspace" keep every folder that holds work, and does jj clean up after itself?
+"""What do steps 3 to 9 of "Removing a workspace" keep, what can still be lost, and does jj clean up after itself?
 
     python3 removing_a_workspace.py <jj program> <new empty folder>
 
