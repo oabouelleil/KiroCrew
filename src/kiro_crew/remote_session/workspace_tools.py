@@ -1593,6 +1593,7 @@ def _git_read(ws: Workspace, op: str, path: str, source: Optional[str] = None) -
     def failure(message: str) -> Dict[str, Any]:
         return {"root": ws.root, "git": False, "code": "git_failed", "error_text": message}
 
+    started = time.monotonic()
     unguarded_partial = False
     try:
         # Config reads need no objects, so they can safely probe flag support.
@@ -1710,10 +1711,11 @@ def _git_read(ws: Workspace, op: str, path: str, source: Optional[str] = None) -
         "output": out,
         "truncated": len(proc.stdout) > MAX_READ_BYTES,
     }
-    if op == "git_status" and out.startswith("## HEAD (no branch)\0"):
+    elapsed = time.monotonic() - started
+    if op == "git_status" and out.startswith("## HEAD (no branch)\0") and elapsed < 5:
         # Status counts no commits without a branch. Tags count as pushed, since a
-        # shallow clone of one has no remote branch. The limit is short so that a
-        # slow count never costs the archive check the status itself.
+        # shallow clone of one has no remote branch. The archive check gives up after
+        # 20 seconds, so a slow status gets no count, and a slow count is stopped.
         argv = base + ["rev-list", "--count", "HEAD", "--not", "--remotes", "--tags", "--"]
         try:
             count = _run_grouped(argv, cwd=ws.root, env=env, timeout=5, stderr=subprocess.DEVNULL)

@@ -1198,8 +1198,10 @@ its partial last record dropped and its file count worded "at least N". Git stat
 counts no commits on a detached HEAD, so there the guest also sends
 `detached_unpushed`, the commits HEAD reaches that no remote-tracking branch or tag
 does: the notice gives that number, or says "possibly unpushed commits" when the
-guest sent none. Only HEAD is counted, and a commit that a local tag holds is left
-out. The workspace is then stopped and stamped
+guest sent none. It sends none when git needed 5 seconds or more for the status, or
+needs more than 5 for the count, so a slow count never costs the check its status.
+Only HEAD is counted, and a commit that a local tag holds is left out. The workspace
+is then stopped and stamped
 `deletion_due_at` = now + `ARCHIVED_RETENTION_DAYS` (7, fixed: a stopped workspace
 still holds its disk). Reopening before
 the deadline clears the stamp: a History resume awaits `retention.keep_reopened`

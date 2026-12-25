@@ -694,6 +694,32 @@ def test_status_counts_the_commits_only_a_detached_head_holds(git_workdir):
     assert unpushed() == 0
 
 
+@pytest.mark.parametrize("status_secs", [4, 6, 16])
+def test_a_slow_count_never_costs_the_archive_check_its_status(tmp_path, monkeypatch, status_secs):
+    from kiro_crew.coder.retention import UNSAVED_CHECK_SECS
+    from kiro_crew.remote_session import workspace_tools
+
+    status = "## HEAD (no branch)\0 M a.txt\0"
+    now = 0.0
+
+    def run(argv, *, timeout, **_kwargs):
+        nonlocal now
+        if "rev-list" in argv:  # a count that never ends
+            now += timeout
+            raise subprocess.TimeoutExpired(argv, timeout)
+        if "status" in argv:
+            now += status_secs
+            return SimpleNamespace(returncode=0, stdout=status.encode(), stderr=b"")
+        return SimpleNamespace(returncode=1, stdout=b"", stderr=b"")  # no filter configured
+
+    monkeypatch.setattr(workspace_tools, "_run_grouped", run)
+    monkeypatch.setattr(workspace_tools, "time", SimpleNamespace(monotonic=lambda: now))
+    reply = workspace_tools.browse(workspace_tools.Workspace(str(tmp_path)), {"op": "git_status"})
+    assert reply["output"] == status and "detached_unpushed" not in reply
+    # The other half of the check's time is for reaching the machine.
+    assert now == status_secs or now <= UNSAVED_CHECK_SECS / 2
+
+
 def test_guest_shell_case_declares_windows_prerequisite():
     import sys
 
