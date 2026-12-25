@@ -2,7 +2,7 @@
 
 > Working notes on a personal fork. This is not an official Kiro Crew document, and the maintainers have not agreed to anything here.
 
-**Status on 25 December 2026:** second version of the design. None of its 34 pull requests is built yet. Of the 21 small fixes that come first, 20 are, and [the list](pr-plan.md#before-pr-1-one-list) links the 19 that are on the fork. Critics read this next, and their objections and the answers will be added to this page.
+**Status on 25 December 2026:** second version of the design. None of its 34 pull requests is built yet. The 21 small fixes that come first are, and [the list](pr-plan.md#before-pr-1-one-list) links the 20 that are on the fork. Critics read this next, and their objections and the answers will be added to this page.
 
 [Kiro Crew](https://github.com/kirodotdev/KiroCrew) runs agents that work on your code, and shows you in a web page what they did. [Jujutsu](https://github.com/jj-vcs/jj), or jj, is a version control tool that keeps its history in a git repository. A jj repository has a `.jj` folder. Often it has a `.git` folder beside it, so that git tools still work. jj calls that *colocated*.
 
@@ -36,13 +36,13 @@ With four edited files, people see this:
 - **The plan.** In a jj repository, the places that show or change your work ask jj. For people who use git, that changes a few texts, and the answer in [two rare cases](pr-plan.md#pr-3-recognise-a-jj-repository-everywhere). 12 of the 21 small fixes help them too.
 - **git stays in 26 places,** such as downloads from GitHub. [The table](version-control-table.md) gives the reason for each. Where jj can't answer, Kiro Crew shows git's view and says so. On Windows that's the normal case: a default install has no sandbox, and Kiro Crew runs its own jj only in one.
 - **How many people this helps.** jj is on [3% of the Arch Linux systems that report their packages](https://pkgstats.archlinux.de/api/packages/jujutsu), and git on 95%. That is enough to say "don't harm jj repositories". It's weak support for full jj screens, which are a bet on a small group. No issue in Kiro Crew asks for jj. The only two pull requests about it come from one contributor.
-- **The size.** Between 10,000 and 37,000 lines, and about a third of that is code. The rest is tests, translations and docs. The range is wide because nothing of it is built yet. The small fixes took 1.4 times the code that was guessed, so the upper end leaves room for that. [Each pull request has a range and says what it rests on](pr-plan.md#how-big-and-what-depends-on-what).
+- **The size.** Between 10,000 and 37,000 lines, and about a third of that is code. The rest is tests, translations and docs. The range is wide because nothing of it is built yet. The small fixes came out at 1.8 times the lines that were guessed, and the upper end leaves room for that. [Each pull request has a range and says what it rests on](pr-plan.md#how-big-and-what-depends-on-what).
 
 **What there is to decide: how far to go.** The owner of this fork decides what gets built, and asked for the third size below. Kiro Crew's maintainers decide what they take. The order is made so that stopping after the first or the second size still leaves something whole.
 
 | | Size | What people who use jj get | What stays as it is |
 |---|---|---|---|
-| **1. Only the small fixes** | About 1,700 lines, nearly all of them built | Kiro Crew protects a jj repository as it does a git one, and several false sentences are gone | The chip and the Git tab still describe the commit below yours. Without `.git` there's no Git tab and no separate copy |
+| **1. Only the small fixes** | About 2,000 lines, all of them built | Kiro Crew protects a jj repository as it does a git one, and several false sentences are gone | The chip and the Git tab still describe the commit below yours. Without `.git` there's no Git tab and no separate copy |
 | **2. Also #52949, and PR 1 to 4 and 9** | 1,900 to 6,700 lines more, in 9 pull requests | The chip, the project list, the chat labels, and the Git tab's top line and list of changed files are right, with and without `.git` | The Git tab's history and "Branch changes", file diffs, what agents are told, and separate copies |
 | **3. All of it** | 10,150 to 37,450 lines, in 34 pull requests. The small fixes and #52949 come on top | Everything in the table that git doesn't have to do | Tab completion for jj in the terminal |
 

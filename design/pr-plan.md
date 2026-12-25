@@ -64,7 +64,7 @@ None of them adds an approval card, because only [the upstream owner adds those]
 
 ## Before PR 1: one list
 
-The small fixes are bugs found on the way. They need none of this design, and 12 of the 21 help git users too. The 19 with a link and number 21 are built. Together they change about 1,700 lines: 549 of code, 962 of tests, 147 of docs and 16 of texts. This is the order for them and for PR 3 and 9.
+The small fixes are bugs found on the way. They need none of this design, and 12 of the 21 help git users too. All 21 are built. On 25 December 2026 they changed about 2,000 lines together: 637 of code, 1,228 of tests, 163 of docs and 16 of texts. This is the order for them and for PR 3 and 9.
 
 - **Two can be open at a time,** because one person can [hold two issues](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md?plain=1#L36-L58).
 - **Never two that edit the same file.** The last column names them. If the next one clashes with one that's open, the one after it goes first.
@@ -74,11 +74,11 @@ The small fixes are bugs found on the way. They need none of this design, and 12
 |---|---|---|---|---|
 | | **First: what deletes work** | | | |
 | 1 | Installing an app refuses when that would delete a git checkout, or the folder it installs from | git and jj | [`fix/app-install-keeps-checkout`](https://github.com/oabouelleil/KiroCrew/tree/fix/app-install-keeps-checkout) | 4 |
-| 2 | The hourly clean-up of agents' scratch folders keeps a jj workspace. An open upstream pull request, [#59124](https://github.com/kirodotdev/KiroCrew/pull/59124), reworks the same check, so this one goes early | jj | [`fix/scratch-keeps-jj-workspaces`](https://github.com/oabouelleil/KiroCrew/tree/fix/scratch-keeps-jj-workspaces) | 7 |
+| 2 | The hourly clean-up of agents' scratch folders keeps a jj workspace. An open upstream pull request, [#59124](https://github.com/kirodotdev/KiroCrew/pull/59124), reworks the same check, so this one goes early | jj | [`fix/scratch-keeps-jj-workspaces`](https://github.com/oabouelleil/KiroCrew/tree/fix/scratch-keeps-jj-workspaces) | 5, 7, 14 |
 | 3 | The warning before a remote machine is deleted counts commits on a detached HEAD | git and jj | [`fix/archive-warns-detached-head`](https://github.com/oabouelleil/KiroCrew/tree/fix/archive-warns-detached-head) | 6, 12, 17, 19 |
 | 4 | Installing or updating an app refuses when its folder is a jj repository, and doesn't copy a `.jj` folder along. Today the folder is replaced | jj | [`fix/app-update-keeps-jj-repo`](https://github.com/oabouelleil/KiroCrew/tree/fix/app-update-keeps-jj-repo) | 1 |
 | | **Now [the issue about jj](#what-the-issue-asks) opens** | | | |
-| 5 | `kirocrew update` in a jj checkout names jj's commands. Today it asks before it discards your edits, and then advises `git stash`. Without `.git` it says that this is a jj checkout, where today it gives advice for a pip install | jj | Being built | |
+| 5 | `kirocrew update` in a jj checkout names jj's commands. With `.git`, today it asks before it discards your edits, and advises `git stash`, which fails once jj has recorded a new file. Without `.git`, today it says that you're up to date, or gives advice for a pip install | jj | [`fix/update-prints-jj-commands`](https://github.com/oabouelleil/KiroCrew/tree/fix/update-prints-jj-commands) | 2, 14 |
 | 6 | The Git view of a remote session names the jj repository. Today it offers to create a second one on top | jj | [`fix/remote-git-view-names-jj`](https://github.com/oabouelleil/KiroCrew/tree/fix/remote-git-view-names-jj) | 3, 12, 17, 19 |
 | 7 | A Bot is told when it has no copy of its own, so it doesn't commit in yours | git and jj | [`fix/bot-told-when-no-own-copy`](https://github.com/oabouelleil/KiroCrew/tree/fix/bot-told-when-no-own-copy) | 2 |
 | 8 | An empty commit no longer passes the work ledger's check | git and jj | [`fix/goal-conductor-empty-commit`](https://github.com/oabouelleil/KiroCrew/tree/fix/goal-conductor-empty-commit) | |
@@ -87,7 +87,7 @@ The small fixes are bugs found on the way. They need none of this design, and 12
 | 11 | A folder without a repository says so. Today it says "clean", or marks every line as new | git and jj | [`fix/folder-with-no-repository`](https://github.com/oabouelleil/KiroCrew/tree/fix/folder-with-no-repository) | 9, 13, 15, 17 |
 | 12 | Two of Kiro Crew's own files stay out of your changes | jj | [`fix/jj-ignores-crew-settings`](https://github.com/oabouelleil/KiroCrew/tree/fix/jj-ignores-crew-settings) | 3, 6, 17, 19 |
 | 13 | "Branch changes" compares with the remote's `main` when `origin/HEAD` is missing | git and jj | [`fix/branch-changes-remote-main`](https://github.com/oabouelleil/KiroCrew/tree/fix/branch-changes-remote-main) | 9, 11, 15, 17 |
-| 14 | A second jj workspace can't take over the `kirocrew` command | jj | [`fix/launcher-in-second-jj-workspace`](https://github.com/oabouelleil/KiroCrew/tree/fix/launcher-in-second-jj-workspace) | |
+| 14 | A second jj workspace can't take over the `kirocrew` command | jj | [`fix/launcher-in-second-jj-workspace`](https://github.com/oabouelleil/KiroCrew/tree/fix/launcher-in-second-jj-workspace) | 2, 5 |
 | 15 | The diff works for a file that was just added to a new repository | git and jj | [`fix/diff-before-first-commit`](https://github.com/oabouelleil/KiroCrew/tree/fix/diff-before-first-commit) | 9, 11, 13, 17 |
 | 16 | A jj repository without `.git` counts as a project for saved files and for instructions in parent folders | jj | [`fix/jj-project-root`](https://github.com/oabouelleil/KiroCrew/tree/fix/jj-project-root) | |
 | 17 | File lists, `@` mentions and search skip `.jj` | jj | [`fix/leave-jj-out-of-file-lists`](https://github.com/oabouelleil/KiroCrew/tree/fix/leave-jj-out-of-file-lists) | 3, 6, 9, 11 to 13, 15, 19 |
@@ -131,9 +131,9 @@ The ranges are wide because nothing is built yet. They rest on five things that 
 - **Its four additions** take 127 lines of code and 211 of tests.
 - **The October prototype** took 93 lines of code and 224 of tests for the Git tab, without any UI, and 895 lines for Dev Fleet.
 - **A new text on screen costs about 15 lines,** because every language file needs it.
-- **The small fixes that are built** have 1.75 lines of tests for each line of code. Eight of them had a guess first, 415 lines together, and came out at 571.
+- **The small fixes** have 1.9 lines of tests for each line of code. Nine of them, with the one for Dev Fleet, had a guess first. All their lines came out at 1.8 times that guess, 820 instead of 445. Their code alone came out at 2.3 times, partly because reviews found more cases.
 
-So each guess is: lines of code, plus 1.5 to 2.5 lines of tests for each of them, plus 15 lines for each new text, plus docs. Because the small fixes came out larger than guessed, the upper end of the code is raised by half. **After PR 1 is built, all of it is counted again.**
+So each guess is: lines of code, plus 1.5 to 2.5 lines of tests for each of them, plus 15 lines for each new text, plus docs. Because the small fixes came out larger than guessed, the upper end of the code is raised by half. With that, an upper end is about twice the middle of its guess. That would have been enough for all lines of the small fixes, and a little short for their code. **After PR 1 is built, all of it is counted again.**
 
 **What depends on what**
 
