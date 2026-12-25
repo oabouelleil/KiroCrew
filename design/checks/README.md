@@ -2,17 +2,20 @@
 
 [Back to the technical design](../technical-design.md)
 
-Three small scripts that show what jj does in the cases the design depends on. They use throwaway repositories, need only Python, git and jj, and start no part of Kiro Crew.
+Six small scripts that show what jj does in the cases the design depends on. They use throwaway repositories, need only Python, git and jj, and start no part of Kiro Crew.
 
 | Script | What it answers | Results |
 |---|---|---|
-| [`looking_without_recording.py`](looking_without_recording.py) | Can jj show your newest edits without recording them? What stays behind, and how long does it take? | [0.47.1](looking-0.47.1.txt) · [0.48.0](looking-0.48.0.txt) |
-| [`repositories.py`](repositories.py) | Did git move last? When does the name of jj's newest operation change? Which bookmark is near after a fetch? Where should a separate copy start? What does `jj workspace remove` delete? | [0.47.1](results-0.47.1.txt) · [0.48.0](results-0.48.0.txt) |
+| [`looking_without_recording.py`](looking_without_recording.py) | Can jj show your newest edits without recording them? What stays behind? What happens after a `git commit`? | [0.47.1](looking-0.47.1.txt) · [0.48.0](looking-0.48.0.txt) |
+| [`who_moved_last.py`](who_moved_last.py) | In a folder with both `.jj` and `.git`, [which tool moved last](../technical-design.md#did-git-move-last)? It compares three rules in 39 states | [0.47.1](last-0.47.1.txt) · [0.48.0](last-0.48.0.txt) |
+| [`starting_a_copy.py`](starting_a_copy.py) | [Where does a separate copy start](../technical-design.md#making-a-workspace), with and without a remote? | [0.47.1](start-0.47.1.txt) · [0.48.0](start-0.48.0.txt) |
+| [`how_long_a_look_takes.py`](how_long_a_look_takes.py) | How long does a look take with thousands of files? What if it's stopped and tried again? | [0.47.1](time-0.47.1.txt) · [0.48.0](time-0.48.0.txt) |
+| [`repositories.py`](repositories.py) | When does the name of jj's newest operation change? Which bookmark is near after a fetch? When does a copy break? What does `jj workspace remove` delete? | [0.47.1](results-0.47.1.txt) · [0.48.0](results-0.48.0.txt) |
 | [`removing_a_workspace.py`](removing_a_workspace.py) | What do steps 3 to 9 of [Removing a workspace](../technical-design.md#removing-a-workspace) keep, and what can still be lost? | In the same two files |
 
 All of them ran on 25 December 2026 on Linux, with git 2.47.3. The two jj versions gave the same answers, with one difference. After another workspace rewrites the parent change, 0.48.0 also moves git's `HEAD` with the next jj command, and 0.47.1 doesn't.
 
-**To run one,** give it a jj program. The last two also want a folder that doesn't exist yet, and everything goes in there. Delete it afterwards. The first one makes its own folder and removes it.
+**To run one,** give it a jj program. The last two also want a folder that doesn't exist yet, and everything goes in there. Delete it afterwards. The others make their own folder and remove it.
 
 ```bash
 python3 looking_without_recording.py /path/to/jj
@@ -25,9 +28,15 @@ Your own settings and repositories aren't touched.
 
 - "a read" shows only what jj has recorded. "a look" also sees the files on disk.
 - "changed: jj's own refs in the git store (5 -> 6), files in jj's own store (9 -> 11)" is what a look leaves behind. History, branches and files stayed the same.
-- "newest operations: 1" after a look is its one side effect. When there were two newest operations, it joined them, as any jj command does. That's why Kiro Crew counts them first.
+- "in git log --all: 21 -> 31" are ten looks after ten edits, one commit each. `git log` and an ordinary push don't have them.
+- "newest operations: 1" after a look means that it joined two newest operations, as any jj command does. That's why Kiro Crew counts them first.
+- "last | parent | file times | last line": which tool did move last, and what each of the three rules says. The design uses the third.
+- "stale" under "a look" means that jj refused, because git had changed the files. An ordinary jj command then works.
+- "a copy from trunk(): exit 0, no files" is what goes wrong without a remote.
 - "kept at step 5" means that the check said no, and the folder stayed.
 - "work is in `uokp`" is the change that holds the file. It was found again after the folder was gone.
 - "that file is lost: True" is the one gap: an ignored file that arrives between the last check and the removal.
 
-**What they don't show:** steps 1 and 2 of the removal, a Kiro Crew that stops half way, jj inside the sandbox, macOS, Windows, a real remote server and repositories with more than 5,000 files.
+`repositories.py` is from the first version of this design. It asks "did git move last?" with the older rule, called "parent" in the newer script.
+
+**What they don't show:** steps 1 and 2 of the removal, a Kiro Crew that stops half way, jj inside the sandbox, macOS, Windows, a real remote server, network disks and repositories with more than about 25,000 files.

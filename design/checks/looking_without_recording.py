@@ -6,7 +6,6 @@ Everything happens in a temporary folder with its own home, jj settings and git 
 """
 
 import hashlib
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -98,10 +97,37 @@ def main(top):
 
     print("\n## git moved last")
     repo = top / "colocate"
-    run(["git", "commit", "-q", "--allow-empty", "-m", "typed in git"], repo)
     parent = ("log", "--no-graph", "-r", "@-", "-T", "description.first_line()")
-    show("the parent of your change. A read", repo, READ, *parent)
+    run(["git", "commit", "-q", "--allow-empty", "-m", "typed in git, no edits"], repo)
+    show("git commit without a change. A read of the parent", repo, READ, *parent)
     show("a look", repo, LOOK, *parent)
+    jj(repo, "status")
+    (repo / "a.txt").write_text("an edit that jj has not recorded\n")
+    run(["git", "commit", "-q", "-a", "-m", "typed in git, with an edit"], repo)
+    show("git commit with an edit that jj has not recorded. A read of the parent", repo, READ, *parent)
+    show("a look", repo, LOOK, *parent)
+    show("then an ordinary jj command", repo, *parent)
+
+    print("\n## What git shows of the looks: 10 edits, a look after each")
+    repo = top / "colocate"
+    (repo / "gone.txt").write_text("deleted again below\n")
+    jj(repo, LOOK, *FILES)
+    (repo / "gone.txt").unlink()
+
+    def commits(*words):
+        return int(run(["git", "rev-list", "--count", *words], repo).stdout)
+
+    all_before, head_before = commits("--all"), commits("HEAD")
+    for n in range(10):
+        (repo / "a.txt").write_text(f"edit {n}\n")
+        jj(repo, LOOK, *FILES)
+    print(f"   commits in git log: {head_before} -> {commits('HEAD')}, in git log --all: {all_before} -> {commits('--all')}")
+    kept = run(["git", "log", "--all", "--format=%h", "--", "gone.txt"], repo).stdout.split()
+    print(f"   a new file that was there for one look and then deleted: in {len(kept)} of them")
+    bare = top / "remote.git"
+    run(["git", "init", "-q", "--bare", str(bare)], top)
+    run(["git", "push", "-q", str(bare), "HEAD:refs/heads/main"], repo)
+    print(f"   commits that git push HEAD sent: {run(['git', f'--git-dir={bare}', 'rev-list', '--count', '--all'], top).stdout.strip()}")
 
     print("\n## Two newest operations, as after two commands at the same moment")
     repo = top / "no-colocate"
@@ -131,23 +157,6 @@ def main(top):
     jj(repo, "util", "gc", "--expire=now")
     left = state(repo)
     print(f"   after jj util gc --expire=now: {', '.join(f'{left[name]} {name}' for name in COUNTED)}")
-
-    print("\n## Time with 5,000 files and one edit, the middle of 7, outside a sandbox")
-    many = top / "many"
-    jj(top, "git", "init", "--no-colocate", str(many))
-    for d in range(50):
-        (many / f"d{d}").mkdir()
-        for f in range(100):
-            (many / f"d{d}" / f"{f}.txt").write_text(f"{d} {f}\n")
-    jj(many, "commit", "-m", "many")
-    (many / "d0" / "0.txt").write_text("edited\n")
-    for name, word in (("a read", READ), ("a look", LOOK)):
-        times = []
-        for _ in range(7):
-            start = time.perf_counter()
-            jj(many, word, *FILES)
-            times.append(time.perf_counter() - start)
-        print(f"   {name}: {statistics.median(times) * 1000:.0f} ms")
 
 
 with tempfile.TemporaryDirectory(prefix="jj-look-") as folder:

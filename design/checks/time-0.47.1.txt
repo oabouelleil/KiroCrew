@@ -1,0 +1,15 @@
+jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
+
+## 5,000 files. A read takes 16 to 18 ms. A look, when on disk
+   nothing changed                                      the first    27 ms, then   27 to   40 ms
+   one file changed                                     the first    61 ms, then   60 to   88 ms
+   every file has a new time and the same content       the first   228 ms, then  227 to  336 ms
+   every file has new content                           the first  1783 ms, then  319 to  523 ms
+   10,000 new files that nobody ignored                 the first  5127 ms, then  307 to  390 ms
+
+## A look that is stopped after 1.5 seconds, and tried again. 10,000 more new files
+   look 1: stopped
+   look 2: stopped
+   look 3: stopped
+   look 4: done in 1.25 s
+   jj status after it: exit 0

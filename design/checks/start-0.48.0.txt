@@ -1,0 +1,38 @@
+jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
+start: coalesce(trunk() ~ root(), present(main), @- ~ root())
+
+## jj git init, nothing committed yet
+   1 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, no files
+   the first of trunk(), the local main and your parent change: none of them
+   nothing to start from
+
+## the same after two commits, no bookmark
+   3 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, no files
+   the first of trunk(), the local main and your parent change: two
+   a copy from there: exit 0, one.txt, two.txt
+
+## the same with a main bookmark on the first one
+   3 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, no files
+   the first of trunk(), the local main and your parent change: one
+   a copy from there: exit 0, one.txt
+
+## a git repository on main, jj added later, no remote
+   3 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, no files
+   the first of trunk(), the local main and your parent change: two.txt
+   a copy from there: exit 0, one.txt, two.txt
+
+## a clone whose main branch is main, one commit ahead
+   2 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, one.txt
+   the first of trunk(), the local main and your parent change: one.txt
+   a copy from there: exit 0, one.txt
+
+## a clone whose main branch is develop, one commit ahead
+   2 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, one.txt
+   the first of trunk(), the local main and your parent change: one.txt
+   a copy from there: exit 0, one.txt

@@ -1,0 +1,54 @@
+jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
+
+## Someone tried jj once, left .jj there, and uses only git
+                                                            last | parent       | file times   | last line    | a look
+   jj was just added                                        jj   | jj           | jj           | jj           | works
+   git switch -c feature                                    git  | jj (wrong)   | git          | git          | works
+   a new file there, staged                                 git  | jj (wrong)   | git          | git          | works
+      the same, copied with cp -r                           git  | jj (wrong)   | jj (wrong)   | jj (wrong)   | works
+      the same, copied with cp -a                           git  | jj (wrong)   | git          | git          | works
+   git commit                                               git  | git          | git          | git          | stale
+   git switch main                                          git  | jj (wrong)   | git          | git          | works
+   an edit, then git stash                                  git  | jj (wrong)   | git          | git          | works
+   git switch -c second-branch                              git  | jj (wrong)   | git          | git          | works
+   git gc                                                   git  | jj (wrong)   | git          | git          | works
+   git pull with one new commit                             git  | git          | git          | git          | stale
+   an edit                                                  git  | git          | git          | git          | stale
+   git commit --amend                                       git  | git          | git          | git          | stale
+
+## Someone uses jj, and types a git command now and then
+                                                            last | parent       | file times   | last line    | a look
+   jj status after an edit                                  jj   | jj           | jj           | jj           | works
+   jj describe                                              jj   | jj           | jj           | jj           | works
+   jj new                                                   jj   | jj           | jj           | jj           | works
+   jj bookmark create                                       jj   | jj           | jj           | jj           | works
+   jj edit @-                                               jj   | jj           | jj           | jj           | works
+   jj new -A @                                              jj   | jj           | jj           | jj           | works
+   jj undo                                                  jj   | jj           | jj           | jj           | works
+   jj git fetch                                             jj   | jj           | jj           | jj           | works
+   jj commit after an edit                                  jj   | jj           | jj           | jj           | works
+   git status, git fetch and git gc                         jj   | jj           | git (wrong)  | jj           | works
+      the same, copied with cp -r                           jj   | jj           | jj           | jj           | works
+      the same, copied with cp -a                           jj   | jj           | git (wrong)  | jj           | works
+   git switch main                                          git  | git          | git          | git          | stale
+   then jj status                                           jj   | jj           | jj           | jj           | works
+   then git gc                                              jj   | jj           | git (wrong)  | jj           | works
+   git commit with an edit jj has not recorded              git  | git          | git          | git          | stale
+   then jj status                                           jj   | jj           | jj           | jj           | works
+   git commit without a change                              git  | git          | git          | git          | works
+   jj new with two parents                                  jj   | jj           | jj           | jj           | works
+   jj new root()                                            jj   | jj           | jj           | jj           | works
+   a new repository, before its first commit                jj   | jj           | jj           | jj           | works
+   then the first commit, made with git                     git  | git          | git          | git          | stale
+
+## A second workspace of the same repository
+                                                            last | parent       | file times   | last line    | a look
+   jj workspace add                                         jj   | jj           | jj           | jj           | works
+   jj commit there                                          jj   | jj           | jj           | jj           | works
+   its parent is reworded from the first workspace          jj   | jj           | jj           | jj           | other parent
+   git commit there                                         git  | git          | git          | git          | stale
+
+## Right, of 39 states
+   parent     31
+   file times 35
+   last line  38
