@@ -17,6 +17,7 @@ For each part: the problem, who has it, the evidence, why it belongs in Kiro Cre
 | [Pods, "make live" and Dev Fleet](#pods-make-live-and-dev-fleet) | 18 to 20 | Medium. Only for people who develop Kiro Crew |
 | [Contributor tools](#contributor-tools) | 22 | Medium, for the same people |
 | [Remote sessions and cloud crews](#remote-sessions-and-cloud-crews) | 23, 24 | Weak today |
+| [Tab completion](#tab-completion) | 25 | Weak, but small and cheap |
 
 ## Who uses jj
 
@@ -28,7 +29,7 @@ No number is strong, and they all say the same: a small, real group.
 - **It has stopped growing by that count.** It was 131 in November 2024, 417 in November 2025, 486 in May 2026 and 402 in November 2026.
 - **Other tools:** [Workmux](https://workmux.dev/guide/jj/), [Sculptor](https://github.com/imbue-ai/sculptor/blob/5752f4a2d47f71bd2452b76af0065c1ac10ca199/docs/development/jujutsu.md) and [Moontors](https://moontors.com/docs/worktrees/) make jj workspaces for agents. The request for jj in [Zed](https://github.com/zed-industries/zed/issues/21538) has 593 votes, in [Orca](https://github.com/stablyai/orca/issues/1082) 72 and in [Codex](https://github.com/openai/codex/issues/26648) 39.
 - **Nobody has asked for it in Kiro Crew.** No upstream issue mentions jj. The only two pull requests that do come from one author.
-- **A warning:** T3 Code [closed a jj pull request](https://github.com/pingdotgg/t3code/pull/16380) of 14,048 lines. This plan can come out at more than twice that, in 34 pull requests.
+- **A warning:** T3 Code [closed a jj pull request](https://github.com/pingdotgg/t3code/pull/16380) of 14,048 lines. This plan can come out at more than twice that, in 35 pull requests.
 
 So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 
@@ -39,7 +40,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Evidence:** seen on the page in eight test repositories.
 - **Why here:** no app or prompt can change what the chip says or which folder counts as a project.
 - **Cost to maintainers:** 950 to 3,250 lines on top of #52949, one more program to find and check, and a look at each monthly jj release.
-- **Alternatives:** read everything from jj's own files, without the jj program. They're internal and change between versions, so this design reads only [three small ones](technical-design.md#five-kinds-of-checkout) and tests them on both versions. Or show nothing in a jj repository, which is honest but useless.
+- **Alternatives:** read everything from jj's own files, without the jj program. They're internal and change between versions. So to know what kind of repository it is, this design reads only [three small ones](technical-design.md#five-kinds-of-checkout), and tests them on both versions. Or show nothing in a jj repository, which is honest but useless.
 - **Without it:** most other parts have nothing to stand on.
 - **Weak:** the chip in #52949 is still under review, so its shape may change.
 
@@ -159,3 +160,14 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Alternatives:** say "this is a jj repository" and stop there. That's a [small fix](pr-plan.md#before-pr-1-one-list), and it goes first. It removes the harmful offer.
 - **Without it:** the offer is gone, but a jj repository on a remote machine still shows no changes, and deleting its folder gives no warning about unpushed work.
 - **Weak:** the fewest users, and the least tested. Ask before sending it upstream.
+
+## Tab completion
+
+- **Problem:** in Kiro Crew's terminal, a popup offers git's subcommands while you type. For jj there is none.
+- **Who has it:** people who type jj commands in that terminal.
+- **Evidence:** read in the code. The list of commands was counted on both jj versions.
+- **Why here:** the popup is Kiro Crew's own, and it knows only the programs on its list.
+- **Cost:** 100 to 500 lines, and one more entry in the list each time a new jj brings a command.
+- **Alternatives:** ask jj itself, as its own completion does. That speaks a protocol of its own, and it would start jj on key presses.
+- **Without it:** Tab goes to your own shell, as today. That knows jj once you have set it up.
+- **Weak:** your own shell can do more, such as completing bookmarks. So the popup stays closed there.

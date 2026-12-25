@@ -13,6 +13,7 @@ from pathlib import Path
 JJ = str(Path(sys.argv[1]).resolve())
 READ = ("--ignore-working-copy", "--at-operation=@")
 START = 'coalesce(trunk() ~ root(), present(main), @- ~ root())'
+FINISHED = '@- ~ root()'
 
 
 def main(top):
@@ -33,8 +34,8 @@ def main(top):
     def jj(cwd, *words, ok=True):
         return run([JJ, "--no-pager", "--color=never", *words], cwd, ok)
 
-    def write(repo, name):
-        (repo / name).write_text(name)
+    def write(repo, name, text=None):
+        (repo / name).write_text(text or name)
 
     def git_commit(repo, name):
         write(repo, name)
@@ -48,17 +49,26 @@ def main(top):
         copies += 1
         folder = top / f"copy-{copies}"
         done = jj(repo, "workspace", "add", "--name", f"copy-{copies}", "-r", start, str(folder), ok=False)
-        files = sorted(p.name for p in folder.iterdir() if not p.name.startswith(".")) if folder.exists() else []
-        return f"exit {done.returncode}, {', '.join(files) or 'no files'}"
+        if done.returncode:
+            return f"exit {done.returncode}, {done.stderr.strip().splitlines()[0]}"
+        files = sorted(p for p in folder.iterdir() if not p.name.startswith("."))
+        marks = " with conflict markers" if any("<<<<<<<" in p.read_text() for p in files) else ""
+        return f"exit 0, {', '.join(p.name for p in files) or 'no files'}{marks}"
+
+    def found(repo, start):
+        return jj(repo, *READ, "log", "--no-graph", "-r", start, "-T", 'description.first_line() ++ " "').stdout.strip()
 
     def show(label, repo):
         ahead, behind = (jj(repo, *READ, "log", "--count", "-r", r).stdout.strip() for r in ("trunk()..@", "@..trunk()"))
-        found = jj(repo, *READ, "log", "--no-graph", "-r", START, "-T", 'description.first_line() ++ " "').stdout.strip()
+        first = found(repo, START)
         print(f"\n## {label}")
         print(f"   {ahead} ahead of trunk() and {behind} behind")
         print(f"   a copy from trunk(): {copy(repo, 'trunk()')}")
-        print(f"   the first of trunk(), the local main and your parent change: {found or 'none of them'}")
-        print(f"   a copy from there: {copy(repo, START)}" if found else "   nothing to start from")
+        print(f"   the first of trunk(), the local main and your parent change: {first or 'none of them'}")
+        print(f"   a copy from there: {copy(repo, START)}" if first else "   nothing to start from")
+        print(f"   a sub-agent's copy, from your parent change: {copy(repo, '@-')}")
+        if not found(repo, FINISHED):
+            print("   that is the empty first commit, so there is nothing to start from")
 
     print(jj(top, "--version").stdout.strip())
     print(f"start: {START}")
@@ -92,6 +102,40 @@ def main(top):
         write(clone, "mine.txt")
         jj(clone, "commit", "-m", "mine")
         show(f"a clone whose main branch is {branch}, one commit ahead", clone)
+
+    def without_remote(name):
+        repo = top / name
+        jj(top, "git", "init", str(repo))
+        write(repo, "one.txt")
+        jj(repo, "commit", "-m", "one")
+        return repo
+
+    named = without_remote("named")
+    jj(named, "bookmark", "create", "trunk", "-r", "@-")
+    write(named, "mine.txt")
+    jj(named, "commit", "-m", "mine")
+    show("no remote, and the local main branch is called trunk", named)
+
+    twice = without_remote("twice")
+    jj(twice, "bookmark", "create", "main", "-r", "@-")
+    for side in ("left", "right"):
+        jj(twice, "new", 'description("one\\n")', "-m", side)
+        write(twice, f"{side}.txt")
+    jj(twice, "new")
+    before = jj(twice, *READ, "op", "log", "-n", "1", "--no-graph", "-T", "id").stdout.strip()
+    jj(twice, "bookmark", "set", "main", "-r", 'description("left\\n")')
+    jj(twice, "--at-operation", before, "bookmark", "set", "main", "-r", 'description("right\\n")')
+    jj(twice, "status")
+    print("\n## no remote, and two jj commands moved the local main at the same time")
+    print(f"   a copy from the first of the three: {copy(twice, START)}")
+
+    clash = without_remote("clash")
+    for side in ("left", "right"):
+        jj(clash, "new", 'description("one\\n")', "-m", side)
+        write(clash, "one.txt", f"{side}\n")
+    jj(clash, "new", 'description("left\\n")', 'description("right\\n")', "-m", "both")
+    jj(clash, "new")
+    show("your last finished change has a conflict", clash)
 
 
 with tempfile.TemporaryDirectory(prefix="jj-start-") as folder:

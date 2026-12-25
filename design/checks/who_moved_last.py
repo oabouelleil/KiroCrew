@@ -25,8 +25,8 @@ def main(top):
            "GIT_AUTHOR_NAME": "Lab", "GIT_AUTHOR_EMAIL": "lab@example.invalid",
            "GIT_COMMITTER_NAME": "Lab", "GIT_COMMITTER_EMAIL": "lab@example.invalid"}
 
-    def run(argv, cwd, ok=True):
-        done = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=120)
+    def run(argv, cwd, ok=True, **more):
+        done = subprocess.run(argv, cwd=cwd, env={**env, **more}, capture_output=True, text=True, timeout=120)
         if ok and done.returncode:
             raise SystemExit(f"{argv} in {cwd} failed: {done.stderr}")
         return done
@@ -34,8 +34,8 @@ def main(top):
     def jj(cwd, *words, ok=True):
         return run([JJ, "--no-pager", "--color=never", *words], cwd, ok)
 
-    def git(cwd, *words):
-        return run(["git", *words], cwd)
+    def git(cwd, *words, **more):
+        return run(["git", *words], cwd, **more)
 
     def write(repo, name, text):
         (repo / name).write_text(text)
@@ -44,11 +44,20 @@ def main(top):
         dot = repo / ".git"
         return dot if dot.is_dir() else Path(dot.read_text().split("gitdir: ")[1].strip())
 
+    def jj_folder(repo):
+        """jj's folder for the whole repository. In a second workspace, .jj/repo is a file with its path."""
+        folder = repo / ".jj" / "repo"
+        return (repo / ".jj" / folder.read_text().strip()).resolve() if folder.is_file() else folder
+
+    def is_the_one_jj_uses(repo):
+        """Someone can type git init in a jj repository. jj knows nothing of that .git, so it doesn't count."""
+        store = jj_folder(repo) / "store"
+        folder = git_folder(repo)
+        shared = folder / "commondir"
+        return (folder / shared.read_text().strip() if shared.exists() else folder).resolve() == (store / (store / "git_target").read_text().strip()).resolve()
+
     def newest_operation(repo):
-        store = repo / ".jj" / "repo"
-        if store.is_file():
-            store = (repo / ".jj" / store.read_text().strip()).resolve()
-        return max(p.stat().st_mtime for p in (store / "op_heads" / "heads").iterdir())
+        return max(p.stat().st_mtime for p in (jj_folder(repo) / "op_heads" / "heads").iterdir())
 
     def by_parent(repo):
         """git moved last when HEAD is not a parent of the change, and jj has not replaced that commit itself."""
@@ -64,15 +73,20 @@ def main(top):
         return "git" if by_parent(repo) == "git" or max(times) > newest_operation(repo) else "jj"
 
     def by_last_line(repo):
-        """The last line of git's log of HEAD: jj's, or newer than jj's newest operation? Only if neither, by_parent, which starts jj."""
+        """The last line of git's log of HEAD: jj's, and about the commit HEAD is at? Or newer than jj's newest operation?
+        Only if neither, by_parent, which starts jj."""
         nonlocal without_jj
+        without_jj += 1
+        if not is_the_one_jj_uses(repo):
+            return "jj"
         log = git_folder(repo) / "logs" / "HEAD"
         lines = log.read_text().splitlines() if log.exists() else []
-        without_jj += 1
-        if lines and lines[-1].endswith("\texport from jj"):
-            return "jj"
-        if lines and int(lines[-1].split("\t")[0].split()[-2]) > int(newest_operation(repo)):
-            return "git"
+        if lines:
+            facts, _, message = lines[-1].partition("\t")
+            if message == "export from jj" and facts.split()[1] == (git_folder(repo) / "HEAD").read_text().strip():
+                return "jj"
+            if int(facts.split()[-2]) > int(newest_operation(repo)):
+                return "git"
         without_jj -= 1
         return by_parent(repo)
 
@@ -95,6 +109,15 @@ def main(top):
     def head(title):
         print(f"\n## {title}")
         print(f"   {'':56} {'last':4} | {'parent':12} | {'file times':12} | {'last line':12} | a look")
+
+    def sums():
+        nonlocal total, without_jj
+        print(f"\n## Right, of {total} states")
+        for rule, name in zip(rules, ("parent", "file times", "last line")):
+            print(f"   {name:10} {right[rule]}")
+            right[rule] = 0
+        print(f"\n## The third rule answered from files alone, without starting jj, in {without_jj} of {total}")
+        total = without_jj = 0
 
     print(jj(top, "--version").stdout.strip())
     seed = top / "seed"
@@ -210,11 +233,79 @@ def main(top):
     write(second, "s.txt", "2\n")
     git(second, "commit", "-q", "-a", "-m", "typed in git")
     state("git commit there", second, "git")
+    sums()
 
-    print(f"\n## Right, of {total} states")
-    for rule, name in zip(rules, ("parent", "file times", "last line")):
-        print(f"   {name:10} {right[rule]}")
-    print(f"\n## The third rule answered from files alone, without starting jj, in {without_jj} of {total}")
+    print("\n\nStates that nobody meets by chance often. They were looked for, because they could fool the third rule.")
+
+    def repository(name, kind="--colocate"):
+        repo = top / name
+        jj(top, "git", "init", kind, str(repo))
+        write(repo, "a.txt", "a\n")
+        jj(repo, "commit", "-m", "base")
+        jj(repo, "bookmark", "create", "main", "-r", "@-")
+        return repo
+
+    head("Someone typed git init where jj doesn't use a .git")
+    only = repository("only", "--no-colocate")
+    pause()
+    git(only, "init", "-q")
+    state("in a repository with only .jj", only, "jj")
+    write(only, "b.txt", "b\n")
+    jj(only, "commit", "-m", "more")
+    state("then jj commit", only, "jj")
+    bare = top / "bare"
+    jj(user, "workspace", "add", "--no-colocate", "--name", "bare", "-r", "main", str(bare))
+    pause()
+    git(bare, "init", "-q")
+    state("in a workspace without .git", bare, "jj")
+
+    head("jj commands that find nothing to record")
+    same = repository("same")
+    pause()
+    git(same, "switch", "-q", "main")
+    state("git switch main, with main at the same commit", same, "git")
+    for words in (("status",), ("log",), ("bookmark", "list")):
+        jj(same, *words)
+        state(f"then jj {' '.join(words)}, which changes nothing", same, "git")
+    jj(same, "describe", "-m", "named")
+    state("then jj describe", same, "jj")
+    pause()
+    write(same, "a.txt", "edited\n")
+    jj(same, "status")
+    pause()
+    git(same, "stash")
+    git(same, "stash", "pop", "-q")
+    pause()
+    jj(same, "status")
+    state("git stash, git stash pop, then jj status", same, "git")
+
+    head("A log that says something else")
+    words = repository("words")
+    write(words, "a.txt", "edited\n")
+    git(words, "commit", "-q", "-a", "-m", "Hide the export from jj")
+    state("a git commit with jj's words in its message", words, "git")
+    days = repository("days")
+    write(days, "a.txt", "edited\n")
+    git(days, "commit", "-q", "-a", "-m", "typed in git", GIT_COMMITTER_DATE=f"{int(time.time()) - 40 * 86400} +0000")
+    git(days, "gc", "-q")
+    state("git commit 40 days ago, git gc dropped its line", days, "git")
+    off = repository("off")
+    git(off, "config", "core.logAllRefUpdates", "false")
+    (off / ".git" / "logs" / "HEAD").unlink(missing_ok=True)
+    pause()
+    git(off, "switch", "-q", "-c", "new-branch")
+    state("no log at all, then git switch -c", off, "git")
+    dated = repository("dated")
+    pause()
+    git(dated, "switch", "-q", "-c", "new-branch", GIT_COMMITTER_DATE="2020-01-01T00:00:00Z")
+    state("git switch -c with a made-up date", dated, "git")
+    second_wrong = repository("quick")
+    while time.time() % 1 > 0.3:
+        time.sleep(0.05)
+    jj(second_wrong, "describe", "-m", "quick")
+    git(second_wrong, "switch", "-q", "-c", "new-branch")
+    state("jj describe and git switch -c in the same second", second_wrong, "git")
+    sums()
 
 
 with tempfile.TemporaryDirectory(prefix="jj-last-") as folder:

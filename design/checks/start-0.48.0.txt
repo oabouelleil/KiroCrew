@@ -6,33 +6,57 @@ start: coalesce(trunk() ~ root(), present(main), @- ~ root())
    a copy from trunk(): exit 0, no files
    the first of trunk(), the local main and your parent change: none of them
    nothing to start from
+   a sub-agent's copy, from your parent change: exit 0, no files
+   that is the empty first commit, so there is nothing to start from
 
 ## the same after two commits, no bookmark
    3 ahead of trunk() and 0 behind
    a copy from trunk(): exit 0, no files
    the first of trunk(), the local main and your parent change: two
    a copy from there: exit 0, one.txt, two.txt
+   a sub-agent's copy, from your parent change: exit 0, one.txt, two.txt
 
 ## the same with a main bookmark on the first one
    3 ahead of trunk() and 0 behind
    a copy from trunk(): exit 0, no files
    the first of trunk(), the local main and your parent change: one
    a copy from there: exit 0, one.txt
+   a sub-agent's copy, from your parent change: exit 0, one.txt, two.txt
 
 ## a git repository on main, jj added later, no remote
    3 ahead of trunk() and 0 behind
    a copy from trunk(): exit 0, no files
    the first of trunk(), the local main and your parent change: two.txt
    a copy from there: exit 0, one.txt, two.txt
+   a sub-agent's copy, from your parent change: exit 0, one.txt, two.txt
 
 ## a clone whose main branch is main, one commit ahead
    2 ahead of trunk() and 0 behind
    a copy from trunk(): exit 0, one.txt
    the first of trunk(), the local main and your parent change: one.txt
    a copy from there: exit 0, one.txt
+   a sub-agent's copy, from your parent change: exit 0, mine.txt, one.txt
 
 ## a clone whose main branch is develop, one commit ahead
    2 ahead of trunk() and 0 behind
    a copy from trunk(): exit 0, one.txt
    the first of trunk(), the local main and your parent change: one.txt
    a copy from there: exit 0, one.txt
+   a sub-agent's copy, from your parent change: exit 0, mine.txt, one.txt
+
+## no remote, and the local main branch is called trunk
+   3 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, no files
+   the first of trunk(), the local main and your parent change: mine
+   a copy from there: exit 0, mine.txt, one.txt
+   a sub-agent's copy, from your parent change: exit 0, mine.txt, one.txt
+
+## no remote, and two jj commands moved the local main at the same time
+   a copy from the first of the three: exit 1, Error: Name `main` is conflicted
+
+## your last finished change has a conflict
+   5 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, no files
+   the first of trunk(), the local main and your parent change: both
+   a copy from there: exit 0, one.txt with conflict markers
+   a sub-agent's copy, from your parent change: exit 0, one.txt with conflict markers

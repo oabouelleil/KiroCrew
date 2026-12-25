@@ -54,3 +54,36 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
    last line  38
 
 ## The third rule answered from files alone, without starting jj, in 31 of 39
+
+
+States that nobody meets by chance often. They were looked for, because they could fool the third rule.
+
+## Someone typed git init where jj doesn't use a .git
+                                                            last | parent       | file times   | last line    | a look
+   in a repository with only .jj                            jj   | git (wrong)  | git (wrong)  | jj           | other parent
+   then jj commit                                           jj   | git (wrong)  | git (wrong)  | jj           | other parent
+   in a workspace without .git                              jj   | git (wrong)  | git (wrong)  | jj           | other parent
+
+## jj commands that find nothing to record
+                                                            last | parent       | file times   | last line    | a look
+   git switch main, with main at the same commit            git  | jj (wrong)   | git          | git          | works
+   then jj status, which changes nothing                    git  | jj (wrong)   | git          | git          | works
+   then jj log, which changes nothing                       git  | jj (wrong)   | git          | git          | works
+   then jj bookmark list, which changes nothing             git  | jj (wrong)   | git          | git          | works
+   then jj describe                                         jj   | jj           | jj           | jj           | works
+   git stash, git stash pop, then jj status                 git  | jj (wrong)   | git          | git          | works
+
+## A log that says something else
+                                                            last | parent       | file times   | last line    | a look
+   a git commit with jj's words in its message              git  | git          | git          | git          | stale
+   git commit 40 days ago, git gc dropped its line          git  | git          | git          | git          | stale
+   no log at all, then git switch -c                        git  | jj (wrong)   | git          | jj (wrong)   | works
+   git switch -c with a made-up date                        git  | jj (wrong)   | git          | jj (wrong)   | works
+   jj describe and git switch -c in the same second         git  | jj (wrong)   | git          | jj (wrong)   | works
+
+## Right, of 14 states
+   parent     3
+   file times 11
+   last line  11
+
+## The third rule answered from files alone, without starting jj, in 8 of 14

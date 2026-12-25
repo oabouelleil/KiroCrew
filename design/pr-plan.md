@@ -2,13 +2,13 @@
 
 [Back to the summary](README.md)
 
-The work has 24 numbered parts on top of an open pull request. Eight of them are split from the start, so that's 34 pull requests. In front of them goes a list of separate small fixes. Each one is useful if the next never comes. The sizes are [guesses with a stated basis](#how-big-and-what-depends-on-what).
+The work has 25 numbered parts on top of an open pull request. Eight of them are split from the start, so that's 35 pull requests. In front of them goes a list of separate small fixes. Each one is useful if the next never comes. The sizes are [guesses with a stated basis](#how-big-and-what-depends-on-what).
 
 - [How they go upstream](#how-they-go-upstream)
 - [Before PR 1: one list](#before-pr-1-one-list)
 - [How big, and what depends on what](#how-big-and-what-depends-on-what)
-- [The base](#the-base-pull-request-52949)
-- [Stage 1: show the truth](#stage-1-show-the-truth) · [Stage 2: tell the agents](#stage-2-tell-the-agents) · [Stage 3: separate copies](#stage-3-separate-copies) · [Stage 4: Kiro Crew's own checkout](#stage-4-kiro-crews-own-checkout) · [Stage 5: other machines](#stage-5-other-machines)
+- [The base](#the-base-pull-request-52949) · [October's commits](#octobers-commits)
+- [Stage 1: show the truth](#stage-1-show-the-truth) · [Stage 2: tell the agents](#stage-2-tell-the-agents) · [Stage 3: separate copies](#stage-3-separate-copies) · [Stage 4: Kiro Crew's own checkout](#stage-4-kiro-crews-own-checkout) · [Stage 5: other machines](#stage-5-other-machines) · [Last: the terminal](#last-the-terminal)
 - [What the issue asks](#what-the-issue-asks) · [What the RFC has to settle](#what-the-rfc-has-to-settle)
 - [Overlap with other work](#overlap-with-other-work)
 
@@ -18,29 +18,29 @@ The work has 24 numbered parts on top of an open pull request. Eight of them are
 
 1. **The list [before PR 1](#before-pr-1-one-list):** the small fixes, PR 3 and PR 9. PR 3 and 9 don't start jj, so they can go before [#52949](#the-base-pull-request-52949).
 2. **One issue about jj support.** It opens after the first four fixes, and before any code for it. [Three questions](#what-the-issue-asks) in it decide whether stage 1 can go ahead.
-3. **The proposal (RFC) for everything that writes.** On this page, to write means that jj records something: a change, a bookmark, a workspace or an operation. The RFC is a pull request with only text. It opens early, so that the answer can be there when stage 2 ends. RFCs from forks are slow: the ones that merged took 2 to 34 days, and most are still open. **Before it opens, one test has to pass:** in the strict sandbox, jj makes a commit, and makes and removes a workspace. Nobody has tried that yet, and if it fails, stage 3 needs another way to run jj.
+3. **The proposal (RFC) for everything that writes.** On this page, to write means that jj records something: a change, a bookmark, a workspace or an operation. The RFC is a pull request with only text. It opens early, so that the answer can be there when stage 2 ends. RFCs from forks are slow: the ones that merged took 2 to 34 days, and most are still open. **Before it opens, one test has to pass:** in the strict sandbox, jj makes a commit, and makes and removes a workspace. Nobody has tried that yet, and if it fails, [everything that writes](technical-design.md#not-proven-yet) needs another way to run jj.
 4. **The pull requests that don't write.** They don't wait for the RFC, but they wait for #52949 and for the issue's answers.
 5. **The ones that write,** once the RFC is accepted.
 
 **The rules**
 
-- **After the list, one at a time,** in the order of their numbers. Upstream [doesn't review a fork's pull request](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/ci/ci-and-reviews.md?plain=1#L6585-L6588) that is based on anything but `main`. So the branches are stacked on the fork, and each one opens upstream only after the one below it has merged.
+- **After the list, one at a time,** in the order of their numbers. A part that waits for something else is skipped, and the next one moves onto `main`. Upstream [doesn't review a fork's pull request](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/ci/ci-and-reviews.md?plain=1#L6585-L6588) that is based on anything but `main`. So the branches are stacked on the fork, and each one opens upstream only after the one below it has merged.
 - **As small as they can be while still complete.** Of the pull requests from forks that were closed since 30 October, upstream merged 84% of those with 100 to 499 lines, 68% of those with 1,000 to 1,999, and 26% of those with 5,000 or more ([how that was counted](#merge-rates)). Every one that could pass 1,000 lines has a line below that says how to split it further.
 - **Complete.** Each one carries:
   - its tests, its spec change, its help page and all 12 translations. A new view also joins the test that every view masks secrets.
-  - **a check of every changed screen in a real browser,** in light, in dark and in a narrow window, with a screenshot of each.
+  - **a check of every flow and every changed screen in a real browser,** against an isolated instance of Kiro Crew: in light, in dark and in a narrow window, with a screenshot of each.
   - **the text of its issue and of its pull request,** ready to post, from upstream's templates. Both have real evidence: the same command on a real machine, [before and after](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md?plain=1#L273-L280), with what it printed.
-- **Each names an issue.** PR 1 to 12 and 22 are part of the issue about jj. PR 13 to 21, 23 and 24 are part of a second one, which opens with the RFC. A line `Part of #N` [keeps an issue open](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md?plain=1#L266-L269) for the next one.
+- **Each names an issue.** PR 1 to 12, 22 and 25 are part of the issue about jj. PR 13 to 21, 23 and 24 are part of a second one, which opens with the RFC. A line `Part of #N` [keeps an issue open](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md?plain=1#L266-L269) for the next one.
 - **Tested here first.** Upstream's CI [starts for its own `main` and for pull requests into it](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/.github/workflows/ci.yml#L11-L14), so a branch on the fork gets no CI run. Before a branch counts as ready, it passes [upstream's gate for a commit](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/AGENTS.md?plain=1#L389-L404) on one Linux computer: format, lint, types, `local-gate.py` with the tests for the changed files, and for the website a build and its tests. That happens on top of all the branches below it. macOS and Windows are first tried by upstream's CI.
 - **Nobody signs off their own work.** Someone who didn't write a branch reviews it before it goes up.
 - **Answered quickly.** When an author has been quiet for a few days, a maintainer often [carries the work on](https://github.com/kirodotdev/KiroCrew/pull/31662#issuecomment-6798769041). Quiet drafts are [closed after 14 days](https://github.com/kirodotdev/KiroCrew/pull/17094#issuecomment-6452414461).
-- **All of it is built and tested on the owner's forks,** with one branch for each pull request. After stage 2 there's a pause in what is sent upstream, and the maintainers decide about the rest. What would speak for it: someone other than this fork's owner and the author of #52949 uses what is there, or asks for more. If they turn it down, stages 3 to 5, between 6,000 and 22,700 lines, stay on the forks. Then their owner has to fit them to every new version of Kiro Crew.
+- **All of it is built and tested on the owner's forks,** with one branch for each pull request. After stage 2 there's a pause in what is sent upstream, and the maintainers decide about the rest. What would speak for it: someone other than this fork's owner and the author of #52949 uses what is there, or asks for more. If they turn it down, PR 13 to 25, between 6,100 and 23,200 lines, stay on the forks. Then their owner has to fit them to every new version of Kiro Crew.
 
 **Who has to agree**
 
 | What it takes | Which |
 |---|---|
-| An issue and a normal review | The small fixes, and everything that doesn't write: PR 1 to 12, 13a, 18, 21a and 22 |
+| An issue and a normal review | The small fixes, and everything that doesn't write: PR 1 to 12, 13a, 18, 21a, 22 and 25 |
 | A maintainer agrees to [where it goes on screen](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/builtin_skills/kirocrew-dev/kirocrew-prepare-pr/references/preflight-checks.md?plain=1#L6) | PR 1 and 4 to 8 |
 | A maintainer's [label for workflow files](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/.github/workflows/fork-workflow-guard.yml#L222), again after each push | PR 2 |
 | An [accepted RFC](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md?plain=1#L302-L322) | PR 13b to 17, 19, 20 and 21b |
@@ -53,12 +53,13 @@ The work has 24 numbered parts on top of an open pull request. Eight of them are
 | Which | Waits for | If the answer is no |
 |---|---|---|
 | All of them | The maintainers want more, after stage 2 | All of it stays on the forks |
-| 13a, 18, 21a and 22 | Nothing else | |
+| 13a, 21a, 22 and 25 | Nothing else | |
+| 18 | The answer about [looks](#what-the-issue-asks), because the build stamp needs one | It waits for the RFC too |
 | 13b to 16 | The RFC, and the new decision | In a jj repository, Kiro Crew refuses a separate copy and says why |
 | 17 | The same, and someone who asks for it | Nothing gets worse than today |
 | 19 and 20 | The RFC's answer about two functions for apps | "Make live" goes up without them. Dev Fleet keeps its small fix |
 | 21b | The RFC's answer about the update | The small fix stays: the update names jj's commands |
-| 23 and 24 | Someone who asks for it | The small fixes stay |
+| 23 and 24 | Someone who asks for it, and for 24 the answer about looks | The small fixes stay |
 
 None of them adds an approval card, because only [the upstream owner adds those](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/decisions/2026-12-22-only-the-owner-adds-an-approval-card.md?plain=1#L8). None of them edits the sandbox's own files, which are [closed to forks](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/ci/ci-and-reviews.md?plain=1#L5829-L5831).
 
@@ -120,7 +121,8 @@ The small fixes are bugs found on the way. They need none of this design, and 12
 | 3. Separate copies | 3,050 to 11,900 | 1,100 to 3,250 |
 | 4. Own checkout | 2,200 to 7,750 | 900 to 2,450 |
 | 5. Other machines | 750 to 3,050 | 300 to 850 |
-| **All of it** | **10,150 to 37,450** | **3,600 to 10,650** |
+| Last: the terminal | 100 to 500 | 40 to 140 |
+| **All of it** | **10,250 to 37,950** | **3,650 to 10,750** |
 <!-- /sums -->
 
 The sums are added up first and rounded after, so they can differ a little from the rows below.
@@ -141,47 +143,50 @@ So each guess is: lines of code, plus 1.5 to 2.5 lines of tests for each of them
 |---|---|
 | Every one that starts jj needs it | 1a |
 | Others need them too | 1b, 3, 4a, 13, 14, 18 and 19, and the first parts of 16, 17, 20 and 21 |
-| No other one needs them | 2, 4b, 5 to 12, 15, 22 to 24, and the last parts of 16, 17, 20 and 21 |
+| No other one needs them | 2, 4b, 5 to 12, 15, 22 to 25, and the last parts of 16, 17, 20 and 21 |
 
-That says only what would stop working. It doesn't say what is wanted: the owner of this fork asked for all of it, and by name for a tested minimum version (2), the Git tab (4), the operation log and undo (5), diffs (6 and 8), About and updates (10 and 21), what agents are told and their tools (11), skills (12), copies for sub-agents (13 and 14), code channels (17), pods (18), Dev Fleet (20) and remote sessions (23). So nothing here goes without the owner's word. **One thing is put off:** tab completion for jj in the terminal. jj's own completion speaks a protocol of its own, and it would run jj on key presses.
+That says only what would stop working. It doesn't say what is wanted: the owner of this fork asked for all of it, and by name for a tested minimum version (2), the Git tab (4), the operation log and undo (5), diffs (6 and 8), About and updates (10 and 21), what agents are told and their tools (11), skills (12), copies for sub-agents (13 and 14), code channels (17), pods (18), Dev Fleet (20) and remote sessions (23). So nothing here goes without the owner's word.
+
+**The branches** have the names in the table below. PR 9 has three, because it's three small pull requests. The ones of PR 20 are in the app's repository.
 
 **The smallest useful set** is #52949, the [small fixes](#before-pr-1-one-list), and PR 1 to 4 and 9: 1,900 to 6,700 lines for those nine pull requests. It makes the chip, the project list, the chat labels, and the Git tab's header and list of changed files right. The small fixes take out what is false in Files.
 
 <!-- sizes -->
-| PR | Lines | Of which code | What the guess rests on | Who needs it | Without it |
+| PR, and its branch | Lines | Of which code | What the guess rests on | Who needs it | Without it |
 |---|---|---|---|---|---|
-| 1a. Run jj from one place, and say why it can't | 450 to 1,400 | 120 to 350 | Two of the four additions, the settings folder, and a text for each reason | Every one that starts jj | The chip stays silent when jj can't answer |
-| 1b. Project chip: conflicts, distance, and "git moved last" | 300 to 1,000 | 90 to 250 | One mark, two counts, one rule and one timer | PR 4 | The chip shows a git user's old commit, and starts jj too often |
-| 2. Test with the oldest and the newest jj | 30 to 120 | 30 to 100 | The CI step in #52949 has 31 lines | – | A new jj release can break things unnoticed |
-| 3. Recognise a jj repository everywhere | 160 to 700 | 60 to 200 | Five places with 10 to 25 lines each | PR 4, 7, 11, 13, 18, 22, 24 | Projects without `.git` stay invisible |
-| 4a. Git tab: header and changed files | 500 to 1,700 | 150 to 450 | October had 93 lines for this on the server, 224 of tests and no UI | PR 4b to 8, 23 | The Git tab keeps naming the wrong commit |
-| 4b. Git tab: conflicts and rare states | 300 to 1,000 | 90 to 250 | One row per conflict, and the states of the table in the design | – | A conflict shows as one plain row |
-| 5. Git tab: history and operations | 400 to 1,550 | 120 to 400 | Two lists and one button, each like the list of commits today | – | Git's list stays, one change too low |
-| 6. Git tab: changes since trunk | 200 to 750 | 60 to 200 | One jj command behind a panel that exists | – | "Branch changes" stays without your current change |
-| 7. Files: the tree and "Changed" | 250 to 1,050 | 80 to 250 | Reuses the changed files from PR 4 | – | Files shows none of your edits without `.git` |
-| 8. File diffs and "Compare with" | 350 to 1,400 | 110 to 350 | Two diff routes and one picker | – | An open file has nothing to compare with, without `.git` |
-| 9. Chat labels, waiting hints and commit counts | 180 to 800 | 70 to 200 | Three small ones: entries in three tables, two of which exist twice | – | Labels stay raw, and jj work counts as zero commits |
-| 10. About, doctor and the start warning | 190 to 700 | 50 to 160 | October's About fix took 61 lines. This adds doctor and one warning | – | About and doctor name the commit below yours. Few people see it |
-| 11. Prompts, tool texts and help | 400 to 1,050 | 120 to 350 | Ten texts, 13 schedule templates in every language, one help page | – | Agents keep getting git commands |
-| 12. The pull request skill and conductors' checks | 450 to 1,600 | 180 to 550 | Six scripts that call git, their instructions, and one small `kirocrew` command | – | The skill keeps stopping in a jj repository |
-| 13a. Your yes to a project counts in every jj workspace | 250 to 950 | 90 to 250 | Two lookups that know git worktrees today | PR 13b | Each new copy asks again, and uses the default AWS profile |
-| 13b. Follow-up card: "Start in a separate copy" | 650 to 2,350 | 250 to 650 | Brings the shared code for workspaces. Today's git version is one file of 1,590 lines, with 1,715 of tests | PR 14, 20b | None of this stage is possible |
-| 14. Sub-agents with their own copy | 400 to 1,450 | 130 to 400 | Mostly the checks before a removal. The git version has 127 lines and about 1,000 of tests | PR 15 to 17, 20c | Isolated sub-agents fail or can't use jj |
-| 15. Bots | 450 to 1,850 | 170 to 500 | The git version has 767 lines of checks. Most of its questions don't exist in jj | – | Bots share your checkout without `.git` |
-| 16a. Task runs: a workspace, and one change for each step | 400 to 1,600 | 150 to 450 | Three of six functions in one file. The git version has 1,237 lines | PR 16b | Task runs edit your own files without `.git` |
-| 16b. Task runs: undo a step, and start again | 300 to 1,150 | 110 to 300 | The other three | – | A step that failed stays in the run |
-| 17a. Slack code channels: a workspace for each | 350 to 1,400 | 130 to 400 | Five of eleven places, about 3,400 lines of git code around them | PR 17b | Nothing gets worse than today |
-| 17b. Slack code channels: the Code tab and the notices | 300 to 1,150 | 110 to 300 | The other six | – | Helpers that use jj are missing from the Code tab |
-| 18. Pods and the build stamp | 300 to 1,100 | 100 to 300 | One lookup and one stamp, each in two places | PR 19, 20 | Contributors need `.git` in every workspace |
-| 19. "Make live", and two functions for apps | 300 to 1,200 | 100 to 300 | Two new functions, each with a reference entry and level bookkeeping | PR 20 | "Make live" keeps refusing |
-| 20a. Dev Fleet: the list | 300 to 900 | 150 to 350 | October's version of all three was 895 lines, and it lost work in four ways | PR 20b | The app stays empty without `.git` |
-| 20b. Dev Fleet: making and updating | 350 to 950 | 160 to 400 | As above | PR 20c | Workspaces are made by hand |
-| 20c. Dev Fleet: removing | 300 to 850 | 140 to 350 | As above, with the checks of PR 14 | – | Workspaces are removed by hand |
-| 21a. The update check knows a jj checkout | 200 to 750 | 60 to 200 | Four places that ask git how far behind you are | PR 21b | The check fails every time |
-| 21b. `kirocrew update` with jj | 350 to 1,400 | 120 to 400 | One new path through the updater, and its failures | – | The small fix stays: the update names jj's commands |
-| 22. Contributor checks | 170 to 600 | 60 to 200 | One helper used by about ten scripts | – | Contributors use a colocated checkout |
-| 23. Remote sessions | 500 to 2,100 | 190 to 550 | Status, history and diff once more, on the remote side, with checks of its own | – | The small fix stays: a sentence instead of the offer |
-| 24. Cloud crews and images | 200 to 950 | 90 to 300 | One list of files, and one download in each image | – | Launching stays refused without `.git` |
+| 1a. Run jj from one place, and say why it can't<br>`feat/jj-runner` | 450 to 1,400 | 120 to 350 | Two of the four additions, the settings folder, and a text for each reason | Every one that starts jj | The chip stays silent when jj can't answer |
+| 1b. Project chip: conflicts, distance, and "git moved last"<br>`feat/jj-chip` | 300 to 1,000 | 90 to 250 | One mark, two counts, one rule and one timer | PR 4, 13b, 21b | The chip shows a git user's old commit, and starts jj too often |
+| 2. Test with the oldest and the newest jj<br>`feat/jj-ci-versions` | 30 to 120 | 30 to 100 | The CI step in #52949 has 31 lines | – | A new jj release can break things unnoticed |
+| 3. Recognise a jj repository everywhere<br>`feat/jj-find-repositories` | 160 to 700 | 60 to 200 | Five places with 10 to 25 lines each | PR 4, 7, 11, 13, 18, 22, 24 | Projects without `.git` stay invisible |
+| 4a. Git tab: header and changed files<br>`feat/jj-git-tab` | 500 to 1,700 | 150 to 450 | October had 93 lines for this on the server, 224 of tests and no UI | PR 4b to 8, 18, 23, 24 | The Git tab keeps naming the wrong commit |
+| 4b. Git tab: conflicts and rare states<br>`feat/jj-git-tab-conflicts` | 300 to 1,000 | 90 to 250 | One row per conflict, and the states of the table in the design | – | A conflict shows as one plain row |
+| 5. Git tab: history and operations<br>`feat/jj-history` | 400 to 1,550 | 120 to 400 | Two lists and one button, each like the list of commits today | – | Git's list stays, one change too low |
+| 6. Git tab: changes since trunk<br>`feat/jj-since-trunk` | 200 to 750 | 60 to 200 | One jj command behind a panel that exists | – | "Branch changes" stays without your current change |
+| 7. Files: the tree and "Changed"<br>`feat/jj-files` | 250 to 1,050 | 80 to 250 | Reuses the changed files from PR 4 | – | Files shows none of your edits without `.git` |
+| 8. File diffs and "Compare with"<br>`feat/jj-file-diffs` | 350 to 1,400 | 110 to 350 | Two diff routes and one picker | – | An open file has nothing to compare with, without `.git` |
+| 9. Chat labels, waiting hints and commit counts<br>`feat/jj-chat-labels` `feat/jj-editor-hint` `feat/jj-commit-count` | 180 to 800 | 70 to 200 | Three small ones: entries in three tables, two of which exist twice | – | Labels stay raw, and jj work counts as zero commits |
+| 10. About, doctor and the start warning<br>`feat/jj-about` | 190 to 700 | 50 to 160 | October's About fix took 61 lines. This adds doctor and one warning | – | About and doctor name the commit below yours. Few people see it |
+| 11. Prompts, tool texts and help<br>`feat/jj-prompts` | 400 to 1,050 | 120 to 350 | Ten texts, 13 schedule templates in every language, one help page | – | Agents keep getting git commands |
+| 12. The pull request skill and conductors' checks<br>`feat/jj-pr-skill` | 450 to 1,600 | 180 to 550 | Six scripts that call git, their instructions, and one small `kirocrew` command | – | The skill keeps stopping in a jj repository |
+| 13a. Your yes to a project counts in every jj workspace<br>`feat/jj-project-consent` | 250 to 950 | 90 to 250 | Two lookups that know git worktrees today | PR 13b | Each new copy asks again, and uses the default AWS profile |
+| 13b. Follow-up card: "Start in a separate copy"<br>`feat/jj-follow-up-copy` | 650 to 2,350 | 250 to 650 | Brings the shared code for workspaces. Today's git version is one file of 1,590 lines, with 1,715 of tests | PR 14, 20b | None of this stage is possible |
+| 14. Sub-agents with their own copy<br>`feat/jj-sub-agent-copy` | 400 to 1,450 | 130 to 400 | Mostly the checks before a removal. The git version has 127 lines and about 1,000 of tests | PR 15 to 17, 20c | Isolated sub-agents fail or can't use jj |
+| 15. Bots<br>`feat/jj-bots` | 450 to 1,850 | 170 to 500 | The git version has 767 lines of checks. Most of its questions don't exist in jj | – | Bots share your checkout without `.git` |
+| 16a. Task runs: a workspace, and one change for each step<br>`feat/jj-task-runs` | 400 to 1,600 | 150 to 450 | Three of six functions in one file. The git version has 1,237 lines | PR 16b | Task runs edit your own files without `.git` |
+| 16b. Task runs: undo a step, and start again<br>`feat/jj-task-run-undo` | 300 to 1,150 | 110 to 300 | The other three | – | A step that failed stays in the run |
+| 17a. Slack code channels: a workspace for each<br>`feat/jj-code-channels` | 350 to 1,400 | 130 to 400 | Five of eleven places, about 3,400 lines of git code around them | PR 17b | Nothing gets worse than today |
+| 17b. Slack code channels: the Code tab and the notices<br>`feat/jj-code-tab` | 300 to 1,150 | 110 to 300 | The other six | – | Helpers that use jj are missing from the Code tab |
+| 18. Pods and the build stamp<br>`feat/jj-pods` | 300 to 1,100 | 100 to 300 | One lookup and one stamp, each in two places | PR 19, 20 | Contributors need `.git` in every workspace |
+| 19. "Make live", and two functions for apps<br>`feat/jj-make-live` | 300 to 1,200 | 100 to 300 | Two new functions, each with a reference entry and level bookkeeping | PR 20 | "Make live" keeps refusing |
+| 20a. Dev Fleet: the list<br>`feat/jj-list` | 300 to 900 | 150 to 350 | October's version of all three was 895 lines, and it lost work in four ways | PR 20b | The app stays empty without `.git` |
+| 20b. Dev Fleet: making and updating<br>`feat/jj-make-and-update` | 350 to 950 | 160 to 400 | As above | PR 20c | Workspaces are made by hand |
+| 20c. Dev Fleet: removing<br>`feat/jj-remove` | 300 to 850 | 140 to 350 | As above, with the checks of PR 14 | – | Workspaces are removed by hand |
+| 21a. The update check knows a jj checkout<br>`feat/jj-update-check` | 200 to 750 | 60 to 200 | Four places that ask git how far behind you are | PR 21b | The check fails every time |
+| 21b. `kirocrew update` with jj<br>`feat/jj-update` | 350 to 1,400 | 120 to 400 | One new path through the updater, and its failures | – | The small fix stays: the update names jj's commands |
+| 22. Contributor checks<br>`feat/jj-contributor-checks` | 170 to 600 | 60 to 200 | One helper used by about ten scripts | – | Contributors use a colocated checkout |
+| 23. Remote sessions<br>`feat/jj-remote-sessions` | 500 to 2,100 | 190 to 550 | Status, history and diff once more, on the remote side, with checks of its own | – | The small fix stays: a sentence instead of the offer |
+| 24. Cloud crews and images<br>`feat/jj-cloud-crews` | 200 to 950 | 90 to 300 | One list of files, and one download in each image | – | Launching stays refused without `.git` |
+| 25. Tab completion for jj in the terminal<br>`feat/jj-tab-completion` | 100 to 500 | 40 to 140 | A list of 46 commands and 77 below them, and one more source beside the two that exist | – | No popup after `jj`, as today |
 <!-- /sizes -->
 
 ### Merge rates
@@ -222,6 +227,18 @@ Until then this stack sits on top of it, on the owner's forks only. Upstream ask
 
 What its reviewers asked for is a [checklist in the technical design](technical-design.md#what-reviewers-asked-for). Five notes are still open, and none of them blocks it. PR 1 closes four. The fifth is a second copy of git's search. PR 3 removes it, or PR 1a if #52949 merges after PR 3.
 
+## October's commits
+
+Three changes for jj were written on this fork in October, before this plan. None of them can go up as it is.
+
+| Change | Is it still needed? | Where it goes |
+|---|---|---|
+| jj workspaces in Dev Fleet and in pods | Only the part about pods. Dev Fleet has moved to a repository of its own since then | PR 18. The rest is a source of tests for PR 20 |
+| The Git tab uses jj | Yes, but written again on the one runner. One piece [is on `main`](https://github.com/kirodotdev/KiroCrew/pull/47410) already. The old code merges without a conflict, and then the tab fails in every plain git repository | PR 4 to 6 |
+| About shows the bookmark | Yes. The old code shows nothing without `.git`, and changes what git users see | PR 10 |
+
+Two things are kept: how that code reads jj's output, and its tests on real jj repositories. The other commits on those branches are notes, a merge, or have nothing to do with jj.
+
 ## Stage 1: show the truth
 
 I think this stage needs no RFC. Upstream asks for one when a change [is large in its sense](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md?plain=1#L302-L322): it alters a contract that others depend on, moves a security, data or trust boundary, can't simply be undone, or decides what the product is. Nothing here records anything in your repository. But a [look](technical-design.md#when-kiro-crew-reads) leaves copies of edited files in jj's store, so the [issue](#what-the-issue-asks) asks about that first.
@@ -233,7 +250,7 @@ In all stages, "today" means upstream's `main` without any of the [small fixes](
 ### PR 1. Run jj from one place, and the project chip
 
 - **Today:** when jj can't answer, the chip shows nothing, or git's view, and never says why. After a fetch the bookmark disappears from it. The code that runs jj sits beside the Git tab's code, where nothing outside the dashboard can use it.
-- **After 1a, the runner:** the chip says why jj can't answer, with one text for each reason. Behind it is the [one runner](technical-design.md#finding-and-starting-jj) that every later pull request uses: in a shared place from the start, with [jj's own settings folder](technical-design.md#settings) and all the checks before jj starts.
+- **After 1a, the runner:** the chip says why jj can't answer, with one text for each reason. Behind it is the [one runner](technical-design.md#finding-and-starting-jj) that every later pull request uses, except PR 23: in a shared place from the start, with [jj's own settings folder](technical-design.md#settings) and all the checks before jj starts.
 - **After 1b, the chip:** a mark for a conflict, and how far you are from `trunk()` when no bookmark is near. It notices when [git moved last](technical-design.md#did-git-move-last). The change ID and the bookmark are two fields that look different, and a timer starts jj only when something changed.
 - **What the tests for 1a have to show:** a file that only your global ignore file names stays out of a look and out of your change, also when a separate copy is made. Each setting that is passed in gives the answer that your own jj gives. And every setting that `jj util config-schema` prints has a decision.
 - **Size:** 1a: 450 to 1,400 and 1b: 300 to 1,000 lines. **Needs:** the base for 1a, and 1a for 1b.
@@ -319,7 +336,7 @@ No RFC needed.
 ### PR 11. Prompts, tool texts and help
 
 - **Today:** agents are told to use `git worktree`, `git stash` and `git rebase`. Without `.git` these fail. With it, they work behind jj's back.
-- **After:** the text names the tool the project uses, and says what never to do in a repository that others share: rewrite a change that isn't yours, or restore or undo someone else's operation. That includes the descriptions of the [MCP tools that take a repository or make a copy](version-control-table.md#what-agents-are-told). One new help page: "Using Kiro Crew with jj".
+- **After:** the text names the tool the project uses, and says what never to do in a repository that others share: rewrite a change that isn't yours, or restore or undo someone else's operation. That includes the descriptions of the [MCP tools that take a repository or make a copy](version-control-table.md#what-agents-are-told). Where [git moved last](technical-design.md#did-git-move-last), the text names git. One new help page: "Using Kiro Crew with jj". It also says when to run `jj util gc`, because [looks add up](technical-design.md#when-kiro-crew-reads).
 - **Size:** 400 to 1,050 lines. **Needs:** 3.
 - **Risk:** every line in a prompt costs tokens in every chat, also for everyone who doesn't use jj. So the jj text is added only in a jj repository.
 - **If it gets too large:** first the prompts and tool texts. Then the schedule templates and the help page.
@@ -340,15 +357,15 @@ No RFC needed.
 
 - **Today:** with `.git` it makes a git worktree where jj doesn't work, and leaves an extra bookmark. Without `.git` it's refused, and both chats share one folder.
 - **After 13a, your yes:** what you agreed to for a project, and its AWS profile, count in all of the repository's jj workspaces. Today your yes counts in every git worktree, and the profile only in those that Kiro Crew made.
-- **After 13b, the card:** a jj workspace that starts from `trunk()`. Without a remote it starts from your local `main`, or else from your last finished change, and [the card says which](technical-design.md#making-a-workspace). If jj doesn't know your name and email yet, the card says so first, and what to run.
-- **Size:** 13a: 250 to 950 and 13b: 650 to 2,350 lines. 13b brings the shared code that makes and checks a workspace. **Needs:** 1a and 3 for 13a, and 13a and the RFC for 13b.
+- **After 13b, the card:** a jj workspace that starts from `trunk()`. Without a remote it starts from your local `main`, or else from your last finished change, and [the card says which](technical-design.md#making-a-workspace). If jj doesn't know your name and email yet, the card says so first, and what to run. Two rules hold here and for the rest of the stage. Where [jj doesn't answer](technical-design.md#writing), the copy is a git worktree, as today, and the card says so. And if nothing is finished yet, no copy is made, and the card says why.
+- **Size:** 13a: 250 to 950 and 13b: 650 to 2,350 lines. 13b brings the shared code that makes and checks a workspace. **Needs:** 1a and 3 for 13a. For 13b: 1b, because a copy has to know which tool moved last, 13a and the RFC.
 - **Why first in this stage:** it's the simplest writer. It never deletes a folder that has anything in it.
 - **If 13b gets too large:** first the shared code with its tests. Then the card.
 
 ### PR 14. Sub-agents with their own copy
 
 - **Today:** without `.git` the run fails. With it, the copy has no jj.
-- **After:** one jj workspace per run, starting from your last finished change. The note at the end names the workspace and its changes.
+- **After:** one jj workspace per run, starting from your last finished change. The note at the end names the workspace and [every change that was made in it](technical-design.md#removing-a-workspace).
 - **Size:** 400 to 1,450 lines. **Needs:** 1a and 13.
 - **Risk:** the first one that deletes folders. It follows the [order of checks](technical-design.md#removing-a-workspace), and any doubt keeps the folder.
 - **If it gets too large:** first make the workspace, write the note and remove nothing. Then the removal.
@@ -364,7 +381,7 @@ No RFC needed.
 ### PR 16. Task runs
 
 - **Today:** without `.git` nothing is saved, undone or reviewed between steps, and the run edits your own files. With it, finished steps can be lost if you rewrite a change while it runs.
-- **After 16a:** the run has its own workspace, and one change for each step. It says at the start that a git pre-commit hook won't run, because jj has none.
+- **After 16a:** the run has its own workspace, and one change for each step. It says at the start that a git pre-commit hook won't run, because jj has none. The changes have no `Signed-off-by` line, also if your own jj adds one, and they [aren't signed](technical-design.md#settings).
 - **After 16b:** a step that failed is taken back with `jj abandon`, and a stopped run goes on where it was.
 - **Size:** 16a: 400 to 1,600 and 16b: 300 to 1,150 lines. **Needs:** 1a and 14 for 16a, and 16a for 16b.
 - **Risk:** the most code and the most states. A team that relies on a pre-commit hook loses that check on each step.
@@ -387,7 +404,7 @@ For people who run Kiro Crew from its source in a jj repository. PR 18, 21a and 
 
 - **Today:** without `.git`, pods find no checkout, and their check says "current" when the build is old.
 - **After:** jj workspaces are found by name. The build stamp stays a git tree ID. jj [gives the commit](technical-design.md#what-each-screen-reads) with your newest edits, and git reads its tree from the store inside `.jj`. The skill for working on Kiro Crew's own source can then name jj workspaces.
-- **Size:** 300 to 1,100 lines. **Needs:** 1a and 3.
+- **Size:** 300 to 1,100 lines. **Needs:** 1a, 3 and 4a. If 4a stays on the fork, this one brings the look.
 - **Risk:** a change with a conflict gives an ID that looks normal, so conflicts are checked first.
 - **If it gets too large:** first finding a checkout. Then the stamp.
 
@@ -395,7 +412,7 @@ For people who run Kiro Crew from its source in a jj repository. PR 18, 21a and 
 
 - **Today:** without `.git`, a checkout is refused. Apps can't ask what kind of repository a folder is.
 - **After:** a workspace is accepted when the repository's own list names it. Apps get [two functions](technical-design.md#what-apps-can-call): `repository_kind` says what a folder is, and `run_jj_isolated` runs one jj command with all the checks. Apps that run in a Python of their own get the first one only.
-- **Size:** 300 to 1,200 lines. **Needs:** 1a and 18, and the RFC's answer about the two functions.
+- **Size:** 300 to 1,200 lines. **Needs:** 1a and 18, and the RFC's answer about the two functions. Making a workspace joins what apps can run with 13b, and removing one with 14.
 - **Risk:** what apps can call has to be kept working for years. The first app that uses them is in another repository, so this goes to review together with a draft of PR 20a, to show that they fit.
 - **If it gets too large, or if the RFC takes long:** "make live" goes alone. Then the two functions.
 
@@ -420,8 +437,8 @@ The app must still start on an older Kiro Crew. So it checks which calls exist w
 
 - **Today:** with `.git` it works when you have no edits. With edits, it lists them, asks before it discards them, and advises `git stash`. The check that says how far behind you are fails every time. Without `.git`, a source checkout is taken for a pip install. A small fix gives jj's commands in place of `git stash`, and says what the checkout is.
 - **After 21a, the check:** Kiro Crew knows how far a jj checkout is behind, and tells you about a new version.
-- **After 21b, the update:** git fetches as it does today. Then jj [takes the result over](technical-design.md#finding-and-starting-jj) and starts a new change on the remote bookmark. Your work stays as its own change, so there's nothing to discard and nothing to ask. The update skill says how to go back with jj: it finds the update's own operations by [their mark](technical-design.md#writing).
-- **Size:** 21a: 200 to 750 and 21b: 350 to 1,400 lines. **Needs:** 1a for 21a, and 21a and the RFC for 21b, because it moves your working copy.
+- **After 21b, the update:** git fetches as it does today. Then jj [takes the result over](technical-design.md#finding-and-starting-jj) and starts a new change on the remote bookmark. Your work stays as its own change, so there's nothing to discard and nothing to ask. The update skill says how to go back with jj: it finds the update's own operations by [their mark](technical-design.md#writing). Where [jj doesn't answer](technical-design.md#writing), the update stays git's, as today.
+- **Size:** 21a: 200 to 750 and 21b: 350 to 1,400 lines. **Needs:** 1a for 21a. For 21b: 1b, 21a, and the RFC, because it moves your working copy.
 - **Risk:** an update that fails half way must leave a running Kiro Crew.
 - **If 21b gets too large:** first the update. Then the way back, with the skill's text.
 - **If the maintainers don't want it:** the small fix stays, and people update as they do today.
@@ -451,16 +468,26 @@ Ask before sending these upstream. They have the fewest users, and I couldn't tr
 
 - **Today:** without `.git`, launching from a checkout is always refused. With it, a new file can be missing, or a conflict packed, without a word. Agents in the cloud have no jj.
 - **After:** the files to pack come from jj, and a conflict or a missing file stops the launch. The images carry one pinned jj.
-- **Size:** 200 to 950 lines. **Needs:** 1a and 3.
+- **Size:** 200 to 950 lines. **Needs:** 1a, 3 and 4a. If 4a stays on the fork, this one brings the look.
 - **Risk:** one more program to keep up to date in every image.
+
+## Last: the terminal
+
+### PR 25. Tab completion for jj in the terminal
+
+- **Today:** while you type after `git`, a popup in Kiro Crew's terminal offers git's subcommands, and Tab takes one. After `jj` there's no popup. Tab then goes to your own shell, which knows jj only if you have set that up.
+- **After:** the popup offers jj's subcommands, and after `jj git` or `jj bookmark` the ones below it. They come from a fixed list in Kiro Crew: 46 commands, and 77 below 13 of them. No jj starts on a key press. For options, bookmarks and changes the popup stays closed, so Tab still reaches your shell. It doesn't offer git's options either, because [asking git for them could run an alias](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/dashboard/terminal_commands.py#L118-L121). A test compares the list with `jj help` on the oldest and the newest jj. Today both have the same commands.
+- **Size:** 100 to 500 lines. **Needs:** nothing. It doesn't start jj, so it could also go early, as PR 3 and 9 do.
+- **Why last:** it's a convenience. Nothing false is shown without it, and you can run jj in the terminal today.
+- **Risk:** a new jj can bring a subcommand that the list doesn't have. Then the popup doesn't offer it, and the test says so. It doesn't know your own aliases either.
 
 ## What the issue asks
 
 One issue opens before any code of stage 1. It asks the maintainers three things:
 
-1. **Does jj belong in the core Git tab?** Upstream's rule is that ["everything is an app"](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/TENETS.md?plain=1#L19). My answer: correcting what the tab says is core work, and new jj pages aren't. If they say no, PR 4 to 8 stay on the forks.
-2. **May Kiro Crew run a jj from your home folder** for more than the chip? A ruling exists [for `gh`, `glab` and `az` only](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/decisions/2026-12-03-pull-request-monitors-run-a-user-owned-gh-glab-or-az-by-default.md?plain=1#L8). If they say no, only a jj in a system folder counts, such as the one from Debian 14.
-3. **May looks go in without an RFC?** A [look](technical-design.md#when-kiro-crew-reads) records nothing, but it leaves copies of edited files in jj's store. If they want an RFC for that, PR 4 to 8 wait for it. PR 1 to 3, 9 and 10 only read, so they go ahead.
+1. **Does jj belong in the core Git tab?** Upstream's rule is that ["everything is an app"](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/TENETS.md?plain=1#L19). My answer: correcting what the tab says is core work, and new jj pages aren't. If they say no, PR 4 to 8 stay on the forks. PR 18 and 24 then bring the look themselves.
+2. **May Kiro Crew run a jj from your home folder** for more than the chip? Most people have it there, but other programs can write there too. A ruling exists [for `gh`, `glab` and `az` only](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/decisions/2026-12-03-pull-request-monitors-run-a-user-owned-gh-glab-or-az-by-default.md?plain=1#L8). If they say no, only a jj in a system folder counts, such as the one from Debian 14.
+3. **May looks go in without an RFC?** A [look](technical-design.md#when-kiro-crew-reads) records nothing, but it leaves copies of edited files in jj's store: about ten small files for each look after an edit. If they want an RFC for that, PR 4 to 8, 18 and 24 wait for it. PR 1 to 3, 9 and 10 only read, so they go ahead.
 
 If upstream sorts it as design work, [nobody can claim it](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md?plain=1#L55-L56). Then stage 1 waits for a maintainer's answer there, and the small fixes go on.
 
