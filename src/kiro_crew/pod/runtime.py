@@ -460,9 +460,12 @@ def _git_worktrees(ref: Path) -> dict[str, Path]:
     of the repo *ref* belongs to. Empty on any git error (not a repo / git absent).
     ``git worktree list`` from ANY linked worktree lists them all.
     """
+    git = platform_compat.trusted_git_bin()
+    if git is None:
+        return {}
     try:
         cp = subprocess.run(
-            ["git", "-C", str(ref), "worktree", "list", "--porcelain"],
+            [git, "-C", str(ref), "worktree", "list", "--porcelain"],
             capture_output=True,
             timeout=10,
             **UTF8_TEXT,

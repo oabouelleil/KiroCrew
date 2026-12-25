@@ -76,7 +76,6 @@ from kiro_crew.sandbox import (  # noqa: F401 -- app_backend_secret_mask_targets
 from kiro_crew.sel import _TRUST_SUBDIR as _SEL_TRUST_SUBDIR
 from kiro_crew.sel import sel
 from kiro_crew.sel import sel_hmac_key_path as _sel_hmac_key_path
-from kiro_crew.subprocess_utf8 import UTF8_TEXT
 
 # ``importlib.reload`` of this module re-executes it in its existing namespace, and the
 # one-module backend re-evaluated every module-level value when that happened. The
@@ -160,69 +159,45 @@ _BACKEND_LOG_MAX_BYTES = 1_048_576  # 1 MiB
 # ---------------------------------------------------------------------------
 
 def _resolve_nvm_path(binary_name: str) -> str | None:
-    """Resolve a binary via nvm, returning its full path or None.
+    """On a host with nvm, *binary_name* beside the ``node`` on PATH, or None.
 
-    Sources ``nvm.sh`` to find the nvm-managed node path, then resolves the
-    requested binary relative to that directory. ``nvm.sh`` is read from
-    ``$NVM_DIR`` when it is set and non-empty, and only from there. Otherwise
-    it is read from the first of :func:`kiro_crew.env.nvm_dirs` that holds one:
-    ``~/.nvm``, then the XDG root nvm's installer picks when ``XDG_CONFIG_HOME``
-    is set.
+    Beside it, so npm comes from the same Node install. This is what
+    ``nvm which current`` answers, read without sourcing ``nvm.sh``: that would
+    run a file from the home folder in the gateway, outside the sandbox.
 
-    POSIX only. nvm (nvm-sh) is a POSIX-shell tool, so on Windows this returns
-    None before touching the filesystem or spawning anything: the bare name
-    ``bash`` there resolves through ``CreateProcess`` to
-    ``C:\\Windows\\System32\\bash.exe`` -- the WSL launcher -- which cannot
-    source a Windows path and stalls the backend start for up to the 10 s
-    timeout (or opens WSL's distribution-install prompt on a host with no
-    distro). nvm-windows puts its ``node``/``npm`` shims on PATH, which the
+    ``nvm.sh`` is looked for in ``$NVM_DIR`` when it is set and non-empty, and
+    only there. Otherwise in each of :func:`kiro_crew.env.nvm_dirs`: ``~/.nvm``,
+    then the XDG root nvm's installer picks when ``XDG_CONFIG_HOME`` is set.
+
+    POSIX only. nvm-windows puts its ``node``/``npm`` shims on PATH, which the
     callers already fall through to via ``shutil.which``.
     """
     if platform_compat.IS_WINDOWS:
         return None
     explicit = os.environ.get("NVM_DIR")
     candidates = [os.path.join(d, "nvm.sh") for d in ((explicit,) if explicit else _nvm_dirs())]
-    nvm_sh = next((path for path in candidates if os.path.isfile(path)), None)
-    # Only POSIX reaches this point: Windows returned above. Each outcome below
-    # logs which arm it took, so a debug log shows whether nvm was found and used.
-    if nvm_sh is None:
+    # Each outcome logs which arm it took, so a debug log shows whether nvm was
+    # found and used.
+    if not any(os.path.isfile(path) for path in candidates):
         logger.debug("nvm resolver: no nvm.sh at %r; skipping nvm branch", candidates)
         return None
-    try:
-        result = subprocess.run(
-            # The path travels as "$1", never inside the script text: a root
-            # holding `$(...)`, a backtick or `$HOME` (NVM_DIR, HOME and
-            # XDG_CONFIG_HOME are all inputs) reaches `source` as a literal.
-            # `--` ends option parsing, so a relative NVM_DIR such as `-x`
-            # (path `-x/nvm.sh`) is a file, not a `source` option.
-            ["bash", "-c", 'source -- "$1" --no-use && nvm which current', "bash", nvm_sh],
-            capture_output=True,
-            timeout=10,
-            **UTF8_TEXT,
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            nvm_node = result.stdout.strip()
-            target = os.path.join(os.path.dirname(nvm_node), binary_name)
-            if os.path.isfile(target):
-                logger.debug("nvm resolver: resolved %r to %r", binary_name, target)
-                return target
-            logger.debug("nvm resolver: nvm node at %r has no sibling %r", nvm_node, binary_name)
-            return None
-        logger.debug(
-            "nvm resolver: `nvm which current` returned no path (exit %s)",
-            result.returncode,
-        )
+    node = shutil.which("node")
+    if node is None:
+        logger.debug("nvm resolver: no node on PATH")
         return None
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        logger.debug("nvm resolver: shell invocation failed: %s", type(exc).__name__)
-        return None
+    target = os.path.join(os.path.dirname(node), binary_name)
+    if os.path.isfile(target):
+        logger.debug("nvm resolver: resolved %r to %r", binary_name, target)
+        return target
+    logger.debug("nvm resolver: node at %r has no sibling %r", node, binary_name)
+    return None
 
 
 def _find_node_tool(name: str) -> str | None:
     """Find *name* (``node`` or ``npm``) for an app backend.
 
     Search order:
-    1. nvm-managed node (via nvm.sh, :func:`_resolve_nvm_path`)
+    1. On a host with nvm, beside the ``node`` on PATH (:func:`_resolve_nvm_path`)
     2. System PATH
     3. The Node.js install directories the MCP and build lookups already search
        (:func:`kiro_crew.env.augmented_path`: Homebrew, ``/usr/local/bin``, mise,

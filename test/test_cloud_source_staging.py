@@ -109,7 +109,7 @@ class TestTarballStagingDirectory:
         real_run = subprocess.run
 
         def _fake_run(argv, **kw):
-            if argv[:1] == ["git"] and "archive" in argv:
+            if "archive" in argv:
                 # The real command writes to stdout, which is the caller's held handle.
                 kw["stdout"].write(payload.read_bytes())
                 kw["stdout"].flush()

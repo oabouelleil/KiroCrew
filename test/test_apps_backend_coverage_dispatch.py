@@ -45,7 +45,7 @@ class TestNvmResolution:
 
         The resolver is POSIX-only: on Windows it returns None before the
         ``nvm.sh`` probe (``test_apps_backend_nvm_windows.py`` covers that
-        arm). These tests exercise the shell lookup, so they pin the platform
+        arm). These tests exercise the lookup after it, so they pin the platform
         flag rather than letting the Windows runner skip the code under test.
         """
         monkeypatch.setattr(bmod.platform_compat, "IS_WINDOWS", False)
@@ -55,7 +55,7 @@ class TestNvmResolution:
         monkeypatch.setenv("NVM_DIR", str(nvm))
         return nvm
 
-    def test_resolves_sibling_binary_of_the_nvm_node(
+    def test_resolves_sibling_binary_of_the_node_on_path(
         self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         self._nvm_dir(tmp_path, monkeypatch)
@@ -63,10 +63,7 @@ class TestNvmResolution:
         bin_dir.mkdir(parents=True)
         (bin_dir / "node").write_text("")
         (bin_dir / "npm").write_text("")
-        _record_runs(
-            monkeypatch,
-            result=SimpleNamespace(returncode=0, stdout=f"{bin_dir / 'node'}\n"),
-        )
+        monkeypatch.setattr(bmod.shutil, "which", lambda _name: str(bin_dir / "node"))
         assert bmod._resolve_nvm_path("npm") == str(bin_dir / "npm")
 
     def test_missing_sibling_binary_returns_none(
@@ -76,24 +73,14 @@ class TestNvmResolution:
         bin_dir = tmp_path / "versions" / "bin"
         bin_dir.mkdir(parents=True)
         (bin_dir / "node").write_text("")
-        _record_runs(
-            monkeypatch,
-            result=SimpleNamespace(returncode=0, stdout=f"{bin_dir / 'node'}\n"),
-        )
+        monkeypatch.setattr(bmod.shutil, "which", lambda _name: str(bin_dir / "node"))
         assert bmod._resolve_nvm_path("npm") is None
 
-    def test_nonzero_nvm_exit_returns_none(
+    def test_no_node_on_path_returns_none(
         self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         self._nvm_dir(tmp_path, monkeypatch)
-        _record_runs(monkeypatch, result=SimpleNamespace(returncode=1, stdout=""))
-        assert bmod._resolve_nvm_path("node") is None
-
-    def test_nvm_probe_failure_returns_none(
-        self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        self._nvm_dir(tmp_path, monkeypatch)
-        _record_runs(monkeypatch, exc=OSError("no bash"))
+        monkeypatch.setattr(bmod.shutil, "which", lambda _name: None)
         assert bmod._resolve_nvm_path("node") is None
 
     # Branch-outcome logging: each exit of the POSIX/nvm branch
@@ -119,22 +106,10 @@ class TestNvmResolution:
         bin_dir.mkdir(parents=True)
         (bin_dir / "node").write_text("")
         (bin_dir / "npm").write_text("")
-        _record_runs(
-            monkeypatch,
-            result=SimpleNamespace(returncode=0, stdout=f"{bin_dir / 'node'}\n"),
-        )
+        monkeypatch.setattr(bmod.shutil, "which", lambda _name: str(bin_dir / "node"))
         with caplog.at_level("DEBUG", logger=bmod.logger.name):
             assert bmod._resolve_nvm_path("npm") == str(bin_dir / "npm")
         assert any("resolved 'npm'" in r.getMessage() for r in caplog.records)
-
-    def test_probe_failure_branch_is_logged(
-        self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-    ) -> None:
-        self._nvm_dir(tmp_path, monkeypatch)
-        _record_runs(monkeypatch, exc=OSError("no bash"))
-        with caplog.at_level("DEBUG", logger=bmod.logger.name):
-            assert bmod._resolve_nvm_path("node") is None
-        assert any("shell invocation failed" in r.getMessage() for r in caplog.records)
 
     def test_node_and_npm_prefer_nvm_over_path(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(bmod, "_resolve_nvm_path", lambda name: f"/nvm/{name}")

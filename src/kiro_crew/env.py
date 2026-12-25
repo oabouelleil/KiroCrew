@@ -442,7 +442,7 @@ def nvm_dirs() -> tuple[str, ...]:
     """nvm's candidate root dirs (:data:`_NVM_ROOTS`), ``~/.nvm`` first.
 
     For a caller that needs nvm's ROOT rather than a version's ``bin`` -- the
-    app backend sources ``<root>/nvm.sh`` when ``NVM_DIR`` is unset. Neither dir
+    app backend looks for ``<root>/nvm.sh`` when ``NVM_DIR`` is unset. Neither dir
     is checked for existence: the caller probes for the file it needs.
     """
     home = os.path.expanduser("~")
@@ -903,11 +903,14 @@ def git_build_info() -> tuple[str, str]:
     proj = os.environ.get("KIROCREW_PROJECT_DIR", "")
     if not proj or not (Path(proj) / ".git").exists():
         return ("", "")
+    git = platform_compat.trusted_git_bin()
+    if git is None:
+        return ("", "")
 
     def _run(*args: str) -> str:
         try:
             result = subprocess.run(
-                ["git", *args],
+                [git, *args],
                 cwd=proj,
                 capture_output=True,
                 timeout=5,

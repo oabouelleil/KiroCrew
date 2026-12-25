@@ -772,9 +772,13 @@ def _head_commit_time() -> float | None:
 
     try:
         from kiro_crew.code_fingerprint import _PACKAGE_ROOT
+        from kiro_crew.platform_compat import trusted_git_bin
 
+        git = trusted_git_bin()
+        if git is None:
+            return None
         done = subprocess.run(
-            ["git", "log", "-1", "--no-show-signature", "--format=%ct"],
+            [git, "log", "-1", "--no-show-signature", "--format=%ct"],
             cwd=str(_PACKAGE_ROOT),
             capture_output=True,
             text=True,

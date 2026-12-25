@@ -329,7 +329,6 @@ BENIGN_OTHER_SPAWNS: frozenset[str] = frozenset(
         # value is a pid the gateway itself recorded, rendered through ``str()``.
         # Nothing here is agent-influenced.
         "platform_compat_identity.py::_process_lstart",
-        "apps/backend.py::_resolve_nvm_path",
         # py-spy attach for `kirocrew perf sample --pid`: fixed list-argv (no
         # shell=True), binary resolved via shutil.which rather than from input,
         # and every value is either a range-validated int (pid/seconds/rate) or a

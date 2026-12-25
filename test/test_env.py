@@ -1399,6 +1399,7 @@ class TestGitBuildInfo:
             out = "beta-braveheart\n" if "--abbrev-ref" in argv else "abc1234\n"
             return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
 
+        monkeypatch.setattr(env.platform_compat, "trusted_git_bin", lambda: "/usr/bin/git")
         monkeypatch.setattr("kiro_crew.env.subprocess.run", _run)
         assert env.git_build_info() == ("beta-braveheart", "abc1234")
         env.git_build_info.cache_clear()
@@ -1416,6 +1417,7 @@ class TestGitBuildInfo:
             out = "wt-branch\n" if "--abbrev-ref" in argv else "def5678\n"
             return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
 
+        monkeypatch.setattr(env.platform_compat, "trusted_git_bin", lambda: "/usr/bin/git")
         monkeypatch.setattr("kiro_crew.env.subprocess.run", _run)
         assert env.git_build_info() == ("wt-branch", "def5678")
         env.git_build_info.cache_clear()

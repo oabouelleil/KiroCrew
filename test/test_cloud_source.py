@@ -560,7 +560,7 @@ class TestSourceChecksumPin:
         real_run = subprocess.run
 
         def _git_archive_writes_a_corrupt_tarball(argv, **kw):
-            if argv[:1] == ["git"] and "archive" in argv:
+            if "archive" in argv:
                 # The real command writes to stdout, which is the caller's held handle.
                 kw["stdout"].write(b"not a gzip stream")
                 kw["stdout"].flush()

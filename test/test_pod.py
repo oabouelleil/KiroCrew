@@ -1123,6 +1123,7 @@ class TestWorktreeResolution:
             "worktree /repo/main\nHEAD aaa\nbranch refs/heads/main\n\n"
             "worktree /repo/kirocrew-wt-foo\nHEAD bbb\nbranch refs/heads/feat/foo\n\n"
         )
+        monkeypatch.setattr(rt.platform_compat, "trusted_git_bin", lambda: "/usr/bin/git")
         monkeypatch.setattr(rt.subprocess, "run", lambda *a, **k: _cp(stdout=out))
         wts = rt._git_worktrees(Path("/repo/main"))
         assert wts["main"] == Path("/repo/main")

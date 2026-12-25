@@ -721,6 +721,12 @@ class TestPinnedEnvBin:
 
 
 class TestSshSupportsAcceptNew:
+    @pytest.fixture(autouse=True)
+    def _system_ssh(self, monkeypatch):
+        monkeypatch.setattr(
+            "kiro_crew.platform_compat.trusted_system_bin", lambda name: f"/usr/bin/{name}"
+        )
+
     def test_modern_ssh(self):
         _ssh_supports_accept_new.cache_clear()
         mock_result = MagicMock(stderr=b"OpenSSH_9.2p1 Debian-2, OpenSSL 3.0.8")

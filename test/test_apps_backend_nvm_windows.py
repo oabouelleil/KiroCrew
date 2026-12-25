@@ -1,6 +1,6 @@
 """The nvm resolver never shells out on Windows.
 
-``_resolve_nvm_path`` in ``kiro_crew.apps.backend`` sources ``nvm.sh`` through
+``_resolve_nvm_path`` in ``kiro_crew.apps.backend`` once sourced ``nvm.sh`` through
 ``bash -c`` to find an nvm-managed node. nvm (nvm-sh) is a POSIX-shell tool, and
 on Windows the bare name ``bash`` resolves through ``CreateProcess`` to
 ``C:\\Windows\\System32\\bash.exe`` -- the WSL launcher -- which cannot source a
@@ -12,8 +12,7 @@ distribution-install prompt on a host with no distro) before falling through to
 These tests simulate Windows by pointing ``platform_compat.IS_WINDOWS`` at True
 on every host, the same seam ``test_app_backend_launcher_tree_drain.py`` uses,
 and close the process boundary at ``backend.subprocess.run``. Nothing here
-spawns a process. The POSIX half pins the existing behaviour so the guard cannot
-silently widen into "never use nvm".
+spawns a process.
 """
 
 from __future__ import annotations
@@ -109,56 +108,3 @@ class TestWindowsNeverSpawnsBash:
         assert bmod._find_node_binary() is None
         assert bmod._find_npm_binary() is None
         assert calls == []
-
-
-# POSIX: unchanged -- the nvm lookup still runs, with the same argv
-
-
-class TestPosixStillUsesNvm:
-    @pytest.fixture(autouse=True)
-    def _posix(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(bmod.platform_compat, "IS_WINDOWS", False)
-
-    def test_sources_nvm_sh_with_the_same_argv(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        # Kills the mutant that returns None unconditionally (or keys the guard
-        # off the wrong flag): on POSIX the ``bash -c`` lookup must still fire.
-        # The nvm.sh path is bash's ``$1``, never part of the script text.
-        nvm = _nvm_dir(tmp_path, monkeypatch)
-        bin_dir = tmp_path / "versions" / "bin"
-        bin_dir.mkdir(parents=True)
-        (bin_dir / "node").write_text("", encoding="utf-8")
-        (bin_dir / "npm").write_text("", encoding="utf-8")
-        calls = _spy_runs(monkeypatch, stdout=f"{bin_dir / 'node'}\n")
-        assert bmod._resolve_nvm_path("npm") == str(bin_dir / "npm")
-        assert calls == [
-            [
-                "bash",
-                "-c",
-                'source -- "$1" --no-use && nvm which current',
-                "bash",
-                str(nvm / "nvm.sh"),
-            ],
-        ]
-
-    def test_missing_nvm_sh_still_returns_none_without_a_subprocess(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setenv("NVM_DIR", str(tmp_path / "absent"))
-        calls = _spy_runs(monkeypatch)
-        assert bmod._resolve_nvm_path("node") is None
-        assert calls == []
-
-    def test_nvm_hit_still_wins_over_path(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _nvm_dir(tmp_path, monkeypatch)
-        bin_dir = tmp_path / "versions" / "bin"
-        bin_dir.mkdir(parents=True)
-        (bin_dir / "node").write_text("", encoding="utf-8")
-        _spy_runs(monkeypatch, stdout=f"{bin_dir / 'node'}\n")
-        monkeypatch.setattr(
-            bmod.shutil, "which", lambda _n: pytest.fail("PATH consulted despite nvm hit")
-        )
-        assert bmod._find_node_binary() == str(bin_dir / "node")

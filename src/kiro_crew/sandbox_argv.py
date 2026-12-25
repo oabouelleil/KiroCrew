@@ -158,8 +158,11 @@ def _resolve_agent_executable(executable: str) -> str:
 @functools.lru_cache(maxsize=None)
 def _ssh_supports_accept_new() -> bool:
     """Return True if the installed ssh supports StrictHostKeyChecking=accept-new (OpenSSH >= 7.6)."""
+    ssh = platform_compat.trusted_system_bin("ssh")
+    if ssh is None:
+        return False
     try:
-        r = subprocess.run(["ssh", "-V"], capture_output=True, timeout=5)
+        r = subprocess.run([ssh, "-V"], capture_output=True, timeout=5)
         m = re.search(r"OpenSSH_(\d+)\.(\d+)", r.stderr.decode())
         if m:
             return (int(m.group(1)), int(m.group(2))) >= (7, 6)

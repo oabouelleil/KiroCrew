@@ -7947,8 +7947,7 @@ first, then `_lock` or bridges' `_mcp_lock`.
 
 The placements are constraints rather than style. The spawn stays in `backend.py`
 because repository guards read it there by path: `test_internal_python_isolation.py`
-names `apps/backend.py::_start_app_backend_body`, `test_spawn_audit.py` names
-`apps/backend.py::_resolve_nvm_path`, and `test_app_off_contract.py`,
+names `apps/backend.py::_start_app_backend_body`, and `test_app_off_contract.py`,
 `test_frontend_edition_build.py`, `test_app_bridges.py` and
 `test_app_backend_spawn_env.py` read the spawn's record constructions and environment in the
 facade's source -- including what must NOT be there, so every record construction and

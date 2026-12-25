@@ -103,7 +103,6 @@ FROZEN_NAMES: tuple[str, ...] = (
     "RLIMIT_PROFILE_BUILD",
     "RLIMIT_PROFILE_TOOL",
     "REQUIREMENTS_TXT_MAX_BYTES",
-    "UTF8_TEXT",
     "_BOOT_SPAWN_MAX_WORKERS",
     "_BackendShutdownEvent",
     "_DEPS_ABI_NAME",
@@ -335,8 +334,8 @@ FACADE_CALL_SITES: frozenset[tuple[str, str, str]] = frozenset(
 #: entry-point helpers only it uses, the STARTING reservation it and the restart
 #: publish (so every record construction stays in the facade), and ``_pid_alive``. Repository guards read the
 #: spawn in ``backend.py`` by path -- ``_start_app_backend_body`` in
-#: ``test_internal_python_isolation.py``, ``_resolve_nvm_path`` in
-#: ``test_spawn_audit.py``, ``_pid_alive`` in ``test_windows_kill_probe_audit.py``, and
+#: ``test_internal_python_isolation.py``, ``_pid_alive`` in
+#: ``test_windows_kill_probe_audit.py``, and
 #: the spawn's environment and record constructions as the facade's own text in six
 #: more -- and the single-flight wrapper and its failure cleanup are the same
 #: transaction.

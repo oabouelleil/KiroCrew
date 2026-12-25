@@ -210,7 +210,7 @@ async def _run_app_build(
         if not npm:
             # Off PATH, the backend's lookup finds both, and its node goes on npm's
             # PATH. Imported here: backend imports this module. Off the loop: the
-            # nvm step can run a shell.
+            # lookup walks PATH.
             from kiro_crew.apps.backend import _find_node_binary, _find_npm_binary, _npm_child_path
 
             npm = await asyncio.to_thread(_find_npm_binary)

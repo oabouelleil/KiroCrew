@@ -605,6 +605,9 @@ def _use_git_archive(root: Path, *, digest: Optional["hashlib._Hash"] = None) ->
     tarfile fallback: git archive only ships *tracked* files, but a force-added
     ``.pem``/``.env`` would otherwise ride along — keep both paths symmetric.
     """
+    git = platform_compat.trusted_git_bin()
+    if git is None:
+        return None
     out = None
     try:
         out = tempfile.NamedTemporaryFile(  # noqa: SIM115 - held open, never reopened by name
@@ -618,7 +621,7 @@ def _use_git_archive(root: Path, *, digest: Optional["hashlib._Hash"] = None) ->
             # Plain `tar`, compressed by _refilter_archive in Python: git runs the
             # `tar.<format>.command` compressor the repository's config names, and
             # `tar.tar.gz.command` is a repo-chosen program no env pin reaches.
-            ["git", "-C", str(root), "archive", "--format=tar", "HEAD"],
+            [git, "-C", str(root), "archive", "--format=tar", "HEAD"],
             env=git_command_env(),
             stdout=out,
             stderr=subprocess.PIPE,
@@ -710,9 +713,12 @@ def _tracked_attr_values(root: Path, names: list, attr: str) -> Optional[dict]:
 
     ``check-attr`` reads attributes only and runs no driver.
     """
+    git = platform_compat.trusted_git_bin()
+    if git is None:
+        return None
     try:
         rc = subprocess.run(  # noqa: S603 — fixed argv, no shell
-            ["git", "-C", str(root), "check-attr", "-z", "--stdin", attr],
+            [git, "-C", str(root), "check-attr", "-z", "--stdin", attr],
             env=git_command_env(),
             input=b"\0".join(n.encode("utf-8", "surrogateescape") for n in names) + b"\0",
             capture_output=True,
@@ -751,9 +757,12 @@ def _git_tracked_files(root: Path) -> Optional[list]:
     fallback match ``git archive``'s "tracked-only" guarantee rather than being a
     best-effort denylist.
     """
+    git = platform_compat.trusted_git_bin()
+    if git is None:
+        return None
     try:
         rc = subprocess.run(  # noqa: S603 — fixed argv, no shell
-            ["git", "-C", str(root), "ls-files", "-z"],
+            [git, "-C", str(root), "ls-files", "-z"],
             # Pins `core.fsmonitor`, which `ls-files` runs (measured on git 2.47).
             env=git_command_env(),
             capture_output=True,
@@ -778,9 +787,12 @@ def _tracked_tree_is_dirty(root: Path) -> bool:
     modified/staged/deleted TRACKED entries do. Fails safe to ``False`` (prefer
     the fast archive path) when git can't be queried.
     """
+    git = platform_compat.trusted_git_bin()
+    if git is None:
+        return False
     try:
         rc = subprocess.run(  # noqa: S603 — fixed argv, no shell
-            ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"],
+            [git, "-C", str(root), "status", "--porcelain", "--untracked-files=no"],
             env=git_command_env(),
             capture_output=True,
             timeout=60,
@@ -930,7 +942,7 @@ def build_source_tarball(root: Optional[Path] = None) -> StagedSource:
     # `.smudge` from the checkout's own config, which an agent can write and no
     # environment pin reaches. Such a tree skips both and is packaged by the
     # tracked-file tar path, whose only git call (`ls-files`) runs no driver.
-    refused = repo_exec_driver_reason(str(root), git="git")  # the git spawned below
+    refused = repo_exec_driver_reason(str(root))
     if refused:
         logger.warning("%s; packaging the tracked files without git archive", refused)
         guarded_digest = hashlib.sha256()
