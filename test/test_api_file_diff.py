@@ -474,6 +474,34 @@ async def test_an_ignored_file_before_the_first_commit_is_clean(tmp_path, git_se
 
 @pytest.mark.asyncio
 @requires_git
+@pytest.mark.parametrize("damage", ["missing", "empty"])
+async def test_a_last_commit_git_cannot_read_is_an_error(tmp_path, git_seed, damage):
+    """A damaged repository is not one with no commit yet: its files are not all new."""
+    f = _commit_then_write(tmp_path, git_seed, "a.txt", "old\n", "new\n")
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+        timeout=FALLBACK_TIMEOUT_SECS,
+    ).stdout.strip()
+    commit = tmp_path / ".git" / "objects" / head[:2] / head[2:]
+    commit.chmod(0o600)  # git keeps its objects read-only
+    if damage == "missing":
+        commit.unlink()
+    else:
+        commit.write_bytes(b"")
+
+    with patch.object(files_mod, "_sel", return_value=_mock_sel()):
+        body = json.loads((await api_file_diff(_req(str(f)))).body)
+
+    assert (body["status"], body["diff"]) == ("error", "")
+
+
+@pytest.mark.asyncio
+@requires_git
 async def test_timeout_after_preflight_reports_error_not_not_git(tmp_path, git_seed):
     """A timeout past the repository preflight must not masquerade as not_git.
 
@@ -1346,7 +1374,8 @@ async def test_no_commit_yet_never_asks_for_the_live_ref_again(tmp_path, git_see
         body = json.loads((await api_file_diff(_req(str(f)))).body)
 
     assert body["status"] == "untracked"
-    assert named_head == []
+    # Once, by the lookup that finds there is no commit.
+    assert ["rev-parse" in argv for argv in named_head] == [True]
 
 
 @pytest.mark.asyncio

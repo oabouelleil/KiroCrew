@@ -670,8 +670,12 @@ async def api_file_diff(request: web.Request) -> web.Response:
                     raise subprocess.CalledProcessError(named.returncode, "git rev-parse")
                 return oid
 
-            head_commit = _object("HEAD^{commit}")
+            head_commit = _object("HEAD")
             head_oid = _object(f"{head_commit}:{rel}") if head_commit else ""
+            if head_commit and not head_oid and not _object(f"{head_commit}^{{commit}}"):
+                # HEAD names a commit git can't read, as after a crash: git has
+                # failed, the file is not new.
+                raise subprocess.CalledProcessError(128, "git rev-parse")
             head_size = 0
             if head_oid:
                 size = platform_compat.run_killing_tree_on_timeout(
