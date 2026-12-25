@@ -132,7 +132,8 @@ def test_backend_looks_for_nvm_sh_in_nvms_roots(
     monkeypatch.setenv("PATH", str(node_dir))
     for name, value in settings.items():
         monkeypatch.setenv(name, value.format(tmp=tmp_path))
-    assert bmod._resolve_nvm_path("npm") == (str(node_dir / "npm") if found else None)
+    for name in ("node", "npm"):
+        assert bmod._resolve_nvm_path(name) == (str(node_dir / name) if found else None)
 
 
 def test_backend_windows_still_returns_before_any_nvm_probe(
