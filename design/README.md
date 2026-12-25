@@ -76,12 +76,14 @@ None is chosen. Each one adds to the one before it.
 
 ## What upstream has said so far
 
+If a link opens a long pull request without stopping at the comment, search the page for the words in quotes.
+
 - **A harness for each chat** is an [open request](https://github.com/kirodotdev/KiroCrew/issues/13892) with 17 thumbs-up. The project [designs features like this itself](https://github.com/kirodotdev/KiroCrew/issues/13892#issuecomment-6053869180), will not merge an outside pull request for it, and invites design proposals. In November a maintainer wrote that it is ["not on the current plan"](https://github.com/kirodotdev/KiroCrew/issues/13892#issuecomment-6656010873).
-- **A smaller shape.** In September a maintainer suggested that a person chooses the harness when the chat is created, [locked after the first message](https://github.com/kirodotdev/KiroCrew/pull/11863#issuecomment-5841239029).
+- **A smaller shape.** In September a maintainer suggested that a person chooses the harness when the chat is created, ["locked after the first message"](https://github.com/kirodotdev/KiroCrew/pull/11863#issuecomment-5841239029).
 - **A [draft proposal](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/docs/request-for-change/rfc-chat-backend-selection.md)** lets a chat change harness but start fresh. It rejects copying the conversation "for now".
-- **Who decides.** In October a maintainer wrote that sending a transcript to another provider ["is a human decision"](https://github.com/kirodotdev/KiroCrew/pull/19599#pullrequestreview-5692409208).
+- **Who decides.** In October a maintainer's review said that sending a transcript to another provider ["is a human decision"](https://github.com/kirodotdev/KiroCrew/pull/19599#pullrequestreview-5692409208). The same review would let an agent change the harness only for chats it created itself, and leave all others to a person.
 - **Usage limits.** In December a maintainer wrote that a chat staying on its harness is ["a deliberate choice of the current design"](https://github.com/kirodotdev/KiroCrew/issues/51147#issuecomment-7620433708), and that changing it needs a design sign-off. Sub-agents can already [fall back to another harness](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/docs/request-for-change/rfc-acp-backend-failover.md) if the owner turns that on.
-- **A model for each harness.** In December a maintainer tried one small model for each harness and closed it as ["not needed now"](https://github.com/kirodotdev/KiroCrew/pull/56475#issuecomment-7904593249).
+- **A model for each harness.** In December a maintainer tried one small model for each harness, then closed it as ["not needed now"](https://github.com/kirodotdev/KiroCrew/pull/56475#issuecomment-7904593249) because another setting already covers that use.
 
 Much of the earlier design and code here is by billygerhard ([#19438](https://github.com/kirodotdev/KiroCrew/pull/19438), [#19599](https://github.com/kirodotdev/KiroCrew/pull/19599)). In December, two people [offered to work on a small picker for new chats](https://github.com/kirodotdev/KiroCrew/issues/13892#issuecomment-7881469891) and asked whether it would be welcome. We found no maintainer's answer yet.
 
