@@ -438,6 +438,42 @@ async def test_empty_repo_file_is_untracked_not_error(tmp_path, git_seed):
 
 @pytest.mark.asyncio
 @requires_git
+@pytest.mark.parametrize("add", [["add"], ["add", "-N"]], ids=["staged", "intent-to-add"])
+async def test_a_file_added_before_the_first_commit_shows_every_line(tmp_path, git_seed, add):
+    """An added file is a change against no baseline, before the first commit too.
+
+    Git calls it added, not untracked, so the untracked probe cannot answer for it.
+    """
+    _git_repo(tmp_path, git_seed)
+    f = tmp_path / "first.txt"
+    f.write_text("added\n", encoding="utf-8")
+    _git(tmp_path, *add, "first.txt")
+    f.write_text("added\nand edited since\n", encoding="utf-8")
+
+    with patch.object(files_mod, "_sel", return_value=_mock_sel()):
+        body = json.loads((await api_file_diff(_req(str(f)))).body)
+
+    assert (body["status"], body["original"]) == ("modified", "")
+    assert body["diff"].endswith("@@ -0,0 +1,2 @@\n+added\n+and edited since")
+
+
+@pytest.mark.asyncio
+@requires_git
+async def test_an_ignored_file_before_the_first_commit_is_clean(tmp_path, git_seed):
+    """Git has no change to report for it, which is not git failing on it."""
+    _git_repo(tmp_path, git_seed)
+    (tmp_path / ".gitignore").write_text("*.log\n", encoding="utf-8")
+    f = tmp_path / "build.log"
+    f.write_text("ignored\n", encoding="utf-8")
+
+    with patch.object(files_mod, "_sel", return_value=_mock_sel()):
+        body = json.loads((await api_file_diff(_req(str(f)))).body)
+
+    assert (body["status"], body["diff"]) == ("clean", "")
+
+
+@pytest.mark.asyncio
+@requires_git
 async def test_timeout_after_preflight_reports_error_not_not_git(tmp_path, git_seed):
     """A timeout past the repository preflight must not masquerade as not_git.
 

@@ -789,34 +789,46 @@ async def api_file_diff(request: web.Request) -> web.Response:
                 )
                 if head.returncode == 0:
                     original, head_lossy = _decoded(head.stdout)
-            if head_commit:
-                # Literal: as a glob, a name holding `[`, `*` or `?` also matches
-                # other files, and their changes would show as this file's.
-                r = platform_compat.run_killing_tree_on_timeout(
-                    [
-                        *_git,
-                        *git_output_args(),
-                        "--literal-pathspecs",
-                        "diff",
-                        "--no-textconv",
-                        "--no-ext-diff",
-                        head_commit,
-                        "--",
-                        raw_path,
-                    ],
+            base = head_commit
+            if not base:
+                # No commit to compare with, so git's empty tree is the base: every
+                # line of an added file is new. The live ref is not asked again (a
+                # first commit could land meanwhile). Git gives the tree's id, which
+                # depends on the repository's hash.
+                base = platform_compat.run_killing_tree_on_timeout(
+                    [*_git, "hash-object", "-t", "tree", "--stdin"],
                     cwd=dirpath,
+                    input="",
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
                     errors="replace",
-                    timeout=10,
+                    timeout=5,
+                    check=True,
                     env=_env,
-                )
-            else:
-                # No commit to compare with. The live ref is not asked again (a
-                # first commit could land meanwhile): this is the failure git
-                # gives for a revision that does not exist.
-                r = subprocess.CompletedProcess([], 128, "", "")
+                ).stdout.strip()
+            # Literal: as a glob, a name holding `[`, `*` or `?` also matches
+            # other files, and their changes would show as this file's.
+            r = platform_compat.run_killing_tree_on_timeout(
+                [
+                    *_git,
+                    *git_output_args(),
+                    "--literal-pathspecs",
+                    "diff",
+                    "--no-textconv",
+                    "--no-ext-diff",
+                    base,
+                    "--",
+                    raw_path,
+                ],
+                cwd=dirpath,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=10,
+                env=_env,
+            )
             diff = r.stdout.strip() if r.returncode == 0 else ""
             if not diff:
                 # Check for untracked file
@@ -866,10 +878,7 @@ async def api_file_diff(request: web.Request) -> web.Response:
                 # the file. This must stay distinguishable from a genuinely
                 # unmodified file: falling through would report status "clean",
                 # presenting a git failure as "no changes" — a false negative on
-                # a question users act on. The probe runs FIRST because the
-                # dominant non-zero exit is `fatal: bad revision 'HEAD'` in a
-                # freshly-initialized repo with no commits, where every file is
-                # simply untracked and the all-added diff is the true answer.
+                # a question users act on.
                 # Still HTTP 200: the request succeeded, only the diff did not.
                 return {"diff": "", "original": original, "status": "error"}
             status = "modified" if diff else "clean"

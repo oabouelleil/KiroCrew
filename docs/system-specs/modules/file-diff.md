@@ -144,8 +144,8 @@ there is no HEAD to diff, so the index entry decides: an added file is `modified
 a file with no entry (an ignored one) is `clean`. HEAD is named once, by `rev-parse
 --verify --quiet HEAD^{commit}` and then `<commit>:<path>`: the blob's size and body
 are read from that object id and every `git diff` names that commit, so a commit
-landing in between changes none of them; before the first commit no revision-naming
-`git diff` runs, the live ref is not asked again, and a file past the budget is
+landing in between changes none of them; before the first commit `git diff` names git's
+empty tree instead, the live ref is not asked again, and a file past the budget is
 `modified` only when the index lists it (`ls-files --cached`), since `status` would
 compare it with a first commit landing meanwhile. Only exit 1 of that
 probe reads as "HEAD holds no such file" (no commit yet included); any other exit, a
