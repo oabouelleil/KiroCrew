@@ -131,7 +131,7 @@ In words: the page looks when something happened, and at no other time. A timer 
 4. **"Did git move last?"** The rule was right in all six cases I tried, on two jj versions. A false alarm would show git's view to a jj user until their next jj command.
 5. **The order of stages 1 and 3.** Separate copies are where work goes missing, so one could argue they come first. They need an RFC, and those are slow: most of the recent ones from forks are still open.
 6. **Speed on very large repositories, macOS and Windows.** A read took 0.26 to 0.33 seconds in the strict sandbox on one Linux computer. With 5,000 files, a look took up to 0.1 seconds more than a read, outside a sandbox. Nothing else was measured.
-7. **jj in Kiro Crew's strict sandbox.** That's where Kiro Crew runs its own jj. One read has been tried there, but no look and no write. I expect both to work, because the follow-up card makes its git worktree there today. Agents' own jj commands worry me less. In the default sandbox on Linux, commits and pushes from a jj workspace worked, with the main repository in another folder.
+7. **jj in Kiro Crew's strict sandbox.** That's where Kiro Crew runs its own jj. One read has been tried there, but no look and no write. I expect both to work, because the follow-up card makes its git worktree there today. They get tried before PR 4 is built and before the RFC opens. Agents' own jj commands worry me less. In the default sandbox on Linux, commits and pushes from a jj workspace worked, with the main repository in another folder.
 
 ## Objections and answers
 

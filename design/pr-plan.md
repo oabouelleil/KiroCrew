@@ -18,7 +18,7 @@
 
 1. **The small fixes,** two at a time. They wait for nothing.
 2. **One issue about jj support,** before any code for it. [Two questions](#what-the-issue-asks) in it decide whether stage 1 can go ahead.
-3. **The proposal (RFC) for everything that writes.** It's a pull request with only text. It opens early, so that the answer can be there when stage 2 ends. RFCs from forks are slow: the ones that merged took 2 to 34 days, and most are still open.
+3. **The proposal (RFC) for everything that writes.** It's a pull request with only text. It opens early, so that the answer can be there when stage 2 ends. RFCs from forks are slow: the ones that merged took 2 to 34 days, and most are still open. **Before it opens, one test has to pass:** in the strict sandbox, jj makes a commit, and makes and removes a workspace. Nobody has tried that yet, and if it fails, stage 3 needs another way to run jj.
 4. **The pull requests that only read jj.** They don't wait for the RFC. PR 3, 9 and 11 don't start jj at all, so they can go before [#52949](#the-base-pull-request-52949) is settled. The others wait for it.
 5. **Two refusals that stop harm,** together with stage 1: the first parts of [PR 21](#pr-21-kirocrew-update) and [PR 23](#pr-23-remote-sessions), about 100 lines for both. They only say no, so they need no RFC.
 6. **The ones that write,** once the RFC is accepted.
@@ -168,6 +168,7 @@ In all stages, "today" means upstream's `main` without any of the [small fixes](
 - **Today:** the header says "HEAD", and work that jj has already recorded is called "uncommitted". One conflict in the parent change turned 19 of 22 rows into file names that jj made up for git. Without `.git` the tab never opens.
 - **After:** the tab is called "jj" in a jj repository. It shows the change, its description, the nearest bookmark and the changed files, with conflicts first. Your newest edits are there too, without jj recording them, and so is the time of the last [look](technical-design.md#when-kiro-crew-reads). The chip uses the same look from then on.
 - **Size:** 700 to 1,750 lines. **Needs:** 1 and 3.
+- **First step:** try a look in the strict sandbox, where only a read has been tried. If it fails there, the page can show only what jj has recorded.
 - **Risk:** two open upstream pull requests [edit the same files](#overlap-with-other-work), and a third is coming.
 - **If it gets too large:** conflicts and rare states can follow in a second one.
 
