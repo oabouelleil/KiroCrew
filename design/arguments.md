@@ -10,14 +10,13 @@ For each part: the problem, who has it, the evidence, why it belongs in Kiro Cre
 | [Git tab](#git-tab) | 4 to 6 | **Strong** for the header and changed files. Weak for the list of operations |
 | [Files and diffs](#files-and-diffs) | 7, 8 | **Strong** without `.git`, medium with it |
 | [Labels, hints and counts](#labels-hints-and-counts) | 9 | Medium. Small and cheap |
-| [About, doctor and updates](#about-doctor-and-updates) | 10, 22 | Medium. Few people, but an update can lose edits |
+| [About, doctor and updates](#about-doctor-and-updates) | 10, 21 | Medium. Few people, but an update can lose edits |
 | [What agents are told](#what-agents-are-told) | 11, 12 | **Strong** and cheap |
-| [Push check](#push-check) | 13 | Held for the owner of this fork |
-| [Separate copies](#separate-copies) | 14 to 17 | **Strong** need, high risk |
-| [Slack code channels](#slack-code-channels) | 18 | Weak until someone asks |
-| [Pods, "make live" and Dev Fleet](#pods-make-live-and-dev-fleet) | 19 to 21 | Medium. Only for people who develop Kiro Crew |
-| [Contributor tools](#contributor-tools) | 23 | Medium, for the same people |
-| [Remote sessions and cloud crews](#remote-sessions-and-cloud-crews) | 24, 25 | Weak today |
+| [Separate copies](#separate-copies) | 13 to 16 | **Strong** need, high risk |
+| [Slack code channels](#slack-code-channels) | 17 | Weak until someone asks |
+| [Pods, "make live" and Dev Fleet](#pods-make-live-and-dev-fleet) | 18 to 20 | Medium. Only for people who develop Kiro Crew |
+| [Contributor tools](#contributor-tools) | 22 | Medium, for the same people |
+| [Remote sessions and cloud crews](#remote-sessions-and-cloud-crews) | 23, 24 | Weak today |
 
 ## Who uses jj
 
@@ -84,7 +83,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Evidence:** Kiro Crew's own functions, run on test checkouts.
 - **Why here:** no other place can fix the updater.
 - **Cost:** about 1,100 lines. The updater is delicate, and a mistake leaves someone without a running Kiro Crew.
-- **Alternatives:** make the update refuse in a jj checkout and name the jj commands to use. That's about 60 lines and removes the danger. **If maintainers don't want PR 22, this is the fallback.**
+- **Alternatives:** make the update refuse in a jj checkout and name the jj commands to use. That's about 60 lines and removes the danger. **If maintainers don't want PR 21, this is the fallback.**
 - **Without it:** the danger stays, for few people.
 - **Weak:** the number of people.
 
@@ -98,10 +97,6 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Alternatives:** each person writes it in their own instructions file. Many do. It doesn't reach the built-in skills.
 - **Without it:** agents repair what they broke, or don't notice.
 - **Weak:** it's hard to prove that a sentence in a prompt helps. Two or three comparison runs would show more than argument.
-
-## Push check
-
-Kiro Crew's push check already treats `jj git push` as a push. Findings about safety are held for the owner of this fork, so the case for this part isn't on a public page. It adds no rule and changes no default.
 
 ## Separate copies
 

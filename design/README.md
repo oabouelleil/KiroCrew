@@ -14,7 +14,7 @@
   - Without `.git`, the Files panel says "Working tree clean" while four edited files sit in the folder.
   - With `.git`, the project chip names the commit *below* the one you're working on.
   - "Start in a separate copy" makes a folder where jj doesn't work.
-- **The plan.** In a jj repository, each place that asks git today asks jj instead. That is 25 small pull requests, about 14,000 lines in all, sent upstream one at a time. People who use git see no change.
+- **The plan.** In a jj repository, each place that asks git today asks jj instead. That is 24 small pull requests, about 14,000 lines in all, sent upstream one at a time. People who use git see no change.
 - **git stays where it's needed:** talking to git hosts such as GitHub, and a few other places. The table gives the reason for each.
 - **How many people this helps.** jj is on [3% of the Arch Linux systems that report their packages](https://pkgstats.archlinux.de/api/packages/jujutsu), and git on 95%. That is enough to say "don't harm jj repositories". It's weak support for full jj screens, which are a bet on a small group.
 - **My recommendation.** Build stages 1 and 2 below. Then stop, and let the maintainers decide about the rest.
@@ -25,10 +25,10 @@
 |---|---|---|---|---|---|
 | Small fixes | Kiro Crew stops deleting or hiding jj work in a few places. Most help git users too | Separate, not numbered | No | Each one is a bug today | None needs this design |
 | 1. Show the truth | The chip, Git tab, Files, diffs, chat labels and About show jj's answer | [#52949](https://github.com/kirodotdev/KiroCrew/pull/52949), then 1 to 10 | No, but a maintainer agrees to what changes on screen | Today's screens say things that are false | It shows what jj last recorded, so it can lag behind your edits |
-| 2. Tell the agents | Prompts and the pull request skill know jj, and one change to the push check | 11 to 13 | No, unless a rule is added | Agents get commands that fail in a jj repository | The gain is hard to measure |
-| 3. Separate copies | Follow-ups, sub-agents, Bots, task runs and Slack channels get a jj workspace | 14 to 18 | **Yes**, and a new decision | Today such a copy has no jj and lacks your current change, or no copy is made at all | The largest and riskiest part, because it deletes folders |
-| 4. Kiro Crew's own checkout | Pods, "make live", Dev Fleet, updates and contributor checks | 19 to 23 | Ask first for 22 | `kirocrew update` can throw away edits that jj hasn't recorded | Only helps people who run Kiro Crew from a jj checkout |
-| 5. Other machines | Remote sessions and cloud crews | 24 and 25 | Ask first | A remote jj repository is offered a second repository on top | The fewest users |
+| 2. Tell the agents | Prompts and the pull request skill know jj | 11 and 12 | No | Agents get commands that fail in a jj repository | The gain is hard to measure |
+| 3. Separate copies | Follow-ups, sub-agents, Bots, task runs and Slack channels get a jj workspace | 13 to 17 | **Yes**, and a new decision | Today such a copy has no jj and lacks your current change, or no copy is made at all | The largest and riskiest part, because it deletes folders |
+| 4. Kiro Crew's own checkout | Pods, "make live", Dev Fleet, updates and contributor checks | 18 to 22 | Ask first for 21 | `kirocrew update` can throw away edits that jj hasn't recorded | Only helps people who run Kiro Crew from a jj checkout |
+| 5. Other machines | Remote sessions and cloud crews | 23 and 24 | Ask first | A remote jj repository is offered a second repository on top | The fewest users |
 
 This picture shows the same order. Solid arrows mean "must be merged first".
 
@@ -37,12 +37,12 @@ flowchart LR
   fixes["Small fixes<br/>(any time)"]
   base["#52949<br/>jj in the project chip,<br/>by its own authors"]
   s1["Stage 1<br/>Show the truth<br/>PR 1 to 10"]
-  s2["Stage 2<br/>Tell the agents<br/>PR 11 to 13"]
+  s2["Stage 2<br/>Tell the agents<br/>PR 11 and 12"]
   ask{"Maintainers<br/>decide"}
   rfc["RFC accepted,<br/>new decision written"]
-  s3["Stage 3<br/>Separate copies<br/>PR 14 to 18"]
-  s4["Stage 4<br/>Own checkout<br/>PR 19 to 23"]
-  s5["Stage 5<br/>Other machines<br/>PR 24 and 25"]
+  s3["Stage 3<br/>Separate copies<br/>PR 13 to 17"]
+  s4["Stage 4<br/>Own checkout<br/>PR 18 to 22"]
+  s5["Stage 5<br/>Other machines<br/>PR 23 and 24"]
   base --> s1 --> s2 --> ask
   ask --> rfc --> s3
   ask --> s4
@@ -54,17 +54,17 @@ flowchart LR
 | Part of Kiro Crew | Places | Pull requests | Stays on git |
 |---|---|---|---|
 | Project chip, Git tab, files and diffs | 29 | #52949, 1, 3 to 8, 11 | The text comparison behind every diff |
-| Chat, terminal and counts | 12 | 9, 13 | |
-| Finding projects and repositories | 14 | 3, 14 | Three rules that belong to Claude Code, Codex and Copilot |
-| Separate copies | 31 | 14 to 17 | |
-| Slack code channels | 11 | 18 | |
-| Kiro Crew's own checkout | 22 | 10, 19, 20, 22 | The build stamp, and Git LFS in the contributor setup |
-| Apps, App Store and the app SDK | 26 | 19 to 22 | Downloads from git hosts, and checks on git's own hooks |
-| Remote sessions and cloud crews | 17 | 24, 25 | Network traffic and sign-in for git hosts |
+| Chat, terminal and counts | 12 | 9 | |
+| Finding projects and repositories | 14 | 3, 13 | Files that Claude Code, Codex and Copilot read for themselves |
+| Separate copies | 31 | 13 to 16 | |
+| Slack code channels | 11 | 17 | |
+| Kiro Crew's own checkout | 22 | 10, 18, 19, 21 | The build stamp, and Git LFS in the contributor setup |
+| Apps, App Store and the app SDK | 26 | 18 to 21 | Downloads from git hosts |
+| Remote sessions and cloud crews | 17 | 23, 24 | Network traffic and sign-in for git hosts |
 | What agents are told | 17 | 11, 12 | Test tasks that make their own git repository |
-| Settings, help and first run | 5 | 13, and each PR's help page | |
-| Contributing to Kiro Crew | 9 | 2, 23 | CI and releases |
-| Safety findings | 11 | Held for the owner of this fork | |
+| Settings, help and first run | 5 | 11, and each PR's help page | |
+| Contributing to Kiro Crew | 9 | 2, 22 | CI and releases |
+| Safety findings held for the owner | 11 | | |
 
 ## How it works
 
@@ -130,14 +130,14 @@ In words: if nothing changed, no program starts. If something did, one read-only
 |---|---|
 | **"Only 3% of people use jj."** | True, and growth slowed in 2026. That's why stage 1 is mostly about not showing false things, and why I'd stop after stage 2 and ask. In November 2026 at least 402 people opened GitHub pull requests from branches that jj named. That count misses everyone who names their own branches |
 | **"Colocated repositories already work with git."** | They run, but the page describes the wrong commit. With one conflict in the parent change, 19 of the 22 rows were file names that jj made up for git |
-| **"25 pull requests are too many."** | They're small because small ones get in. Since 30 October, upstream merged 84% of outside pull requests with 100 to 499 lines, and 26% of those with 5,000 or more. Each one is useful if the next never comes |
+| **"24 pull requests are too many."** | They're small because small ones get in. Since 30 October, upstream merged 84% of outside pull requests with 100 to 499 lines, and 26% of those with 5,000 or more. Each one is useful if the next never comes |
 | **"A page that lags is worse than git's."** | git's page is wrong in a jj repository even when it's fresh. Ours says when it may be behind, and Refresh catches up |
 | **"Just tell agents to use jj."** | That is stage 2, and it's cheap. It fixes nothing you see on screen, and nothing that Kiro Crew does by itself, such as making or deleting copies |
 | **"It could be an app."** | Partly. A full jj page should be one. An app can't correct the project chip, the Files panel, or the code that makes separate copies |
 | **"jj changes every month and isn't at 1.0."** | True. The design reads fixed fields, never screen text, and CI runs the oldest and the newest supported version. Someone still has to look at each release |
 | **"It depends on someone else's pull request."** | Yes. If #52949 merges, the rest builds on it. If it stalls, its commits are carried over with their authors kept. If its authors keep working, we wait |
 | **"Git worktrees are fine for separate copies."** | Not in a jj repository. In a test the copy had no jj, lacked the current change, and left an extra bookmark behind |
-| **"One more program in folders we don't trust."** | True, and it's the most serious cost. Kiro Crew runs jj in its strict sandbox, with limits on time and output. Safety findings are held for the owner of this fork and aren't on these pages |
+| **"One more program in folders we don't trust."** | True, and it's the most serious cost. Kiro Crew runs jj in its strict sandbox, with limits on time and output, as #52949 does |
 
 ## How sure these pages are
 

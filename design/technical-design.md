@@ -145,7 +145,7 @@ jj reads your settings to decide what `trunk()` is, which files it leaves alone 
 
 - **Always with `-r`.** The default start changed in 0.48.0.
 - **With a `.git` file when the main folder has one.** That's jj's default, and tools that only know git keep working there.
-- **The repository's git hooks are switched off** while jj makes the folder, because jj starts git for that. Kiro Crew's own git calls already do the same.
+- **jj starts git for that,** with the same limits as Kiro Crew's own git calls.
 - **A record is written first,** with the path and the start, so that a copy cut off half way can be found and cleaned up.
 - **The person's yes** to a project's hooks and settings, and the project's AWS profile, carry over to the new folder. Today that works for git worktrees only.
 
@@ -233,7 +233,7 @@ Two rules make both versions behave the same: always pass `-r` to `jj workspace 
 | Pull requests, through `gh` | It's GitHub's tool. It gets the repository and bookmark by name |
 | Installing apps and reading store lists | Kiro Crew makes these clones for itself, and nobody works in them |
 | CI and releases | GitHub makes the checkout, and a release is a git tag |
-| The settings that Claude Code, Codex and Copilot load | Those programs look for `.git` themselves |
+| The settings files that Claude Code, Codex and Copilot load for themselves | Those programs decide |
 | The comparison behind every diff | It compares two loose files and reads no repository |
 | The build stamp | It's a git tree ID. jj's own git store has the same one |
 | Git LFS, hooks and filters | They are git's features |

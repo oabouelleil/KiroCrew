@@ -2,7 +2,7 @@
 
 [Back to the summary](README.md)
 
-25 pull requests on top of an open one, plus separate small fixes. Each is useful if the next one never comes. Line counts include tests and translations. They are guesses, because nothing is built yet. Together they come to about 14,000 lines.
+24 pull requests on top of an open one, plus separate small fixes. Each is useful if the next one never comes. Line counts include tests and translations. They are guesses, because nothing is built yet. Together they come to about 14,000 lines.
 
 - [How they go upstream](#how-they-go-upstream)
 - [The base](#the-base-pull-request-52949)
@@ -103,7 +103,7 @@ No RFC needed, because git users see no change.
 
 ## Stage 2: tell the agents
 
-No RFC needed, unless a new push rule is added.
+No RFC needed.
 
 ### PR 11. Prompts, tool texts and help
 
@@ -119,85 +119,78 @@ No RFC needed, unless a new push rule is added.
 - **Size:** about 500 lines. **Needs:** 11.
 - **Risk:** the skill's scripts are long and change often upstream.
 
-### PR 13. Push check
-
-- **Today:** Kiro Crew's push check already treats `jj git push` as a push.
-- **After:** no new rule and no new default. The details are held for the owner of this fork, with the other safety findings.
-- **Size:** about 250 lines. **Needs:** nothing.
-- **Risk:** people get annoyed when a command they need is held. New rules, if any, need the RFC and [ship switched off](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/AUTOSDE.yaml#L1346).
-
 ## Stage 3: separate copies
 
 **The RFC must be accepted first.** An accepted decision says that an isolated copy [is a git worktree](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/decisions/2026-11-13-an-isolated-spawn-run-worker-gets-a-detached-worktree-beside-the-repository.md?plain=1#L8-L9). Only a maintainer can add a new one.
 
-### PR 14. Follow-up card: "Start in a separate copy"
+### PR 13. Follow-up card: "Start in a separate copy"
 
 - **Today:** with `.git` it makes a git worktree where jj doesn't work, without your current change, and leaves an extra bookmark. Without `.git` it's refused, and both chats share one folder.
 - **After:** a jj workspace that starts from `trunk()`.
 - **Size:** about 900 lines, because it brings the shared code that makes and checks a workspace. **Needs:** 3 and the RFC.
 - **Why first in this stage:** it's the simplest writer. It never deletes a folder by itself.
 
-### PR 15. Sub-agents with their own copy
+### PR 14. Sub-agents with their own copy
 
 - **Today:** without `.git` the run fails. With it, the copy has no jj.
 - **After:** one jj workspace per run, starting from your last finished change. The note at the end names the workspace and its changes.
-- **Size:** about 600 lines. **Needs:** 14.
+- **Size:** about 600 lines. **Needs:** 13.
 - **Risk:** the first one that deletes folders. It follows the [order of checks](technical-design.md#removing-a-workspace), and any doubt keeps the folder.
 
-### PR 16. Bots
+### PR 15. Bots
 
 - **Today:** without `.git` every Bot works in your own checkout, and nobody is told. With it, a jj command of yours can move the ground under a running Bot.
 - **After:** one jj workspace per Bot, and a bookmark only when it publishes.
-- **Size:** about 700 lines. **Needs:** 15.
+- **Size:** about 700 lines. **Needs:** 14.
 - **Risk:** Bots live long, so their folders hold more that could be lost.
 
-### PR 17. Task runs
+### PR 16. Task runs
 
 - **Today:** without `.git` nothing is saved, undone or reviewed between steps, and the run edits your own files. With it, finished steps can be lost if you rewrite a change while it runs.
 - **After:** one change per step. A step is taken back with `jj abandon`, and the run says at the start that a git pre-commit hook won't run, because jj has none.
-- **Size:** about 900 lines. **Needs:** 15.
+- **Size:** about 900 lines. **Needs:** 14.
 - **Risk:** the most code and the most states. A team that relies on a pre-commit hook loses that check on each step.
 
-### PR 18. Slack code channels
+### PR 17. Slack code channels
 
 - **Today:** without `.git` every channel shares your checkout. With it, helpers that use jj are missing from the Code tab.
 - **After:** one jj workspace per channel, and one diff for each helper.
-- **Size:** about 900 lines. **Needs:** 15.
+- **Size:** about 900 lines. **Needs:** 14.
 - **Risk:** I found nobody who uses jj with code channels. Build it only if someone asks.
 
 ## Stage 4: Kiro Crew's own checkout
 
-For people who run Kiro Crew from its source in a jj repository. Only 22 needs a proposal.
+For people who run Kiro Crew from its source in a jj repository. Only PR 21 needs a proposal.
 
-### PR 19. Pods and the build stamp
+### PR 18. Pods and the build stamp
 
 - **Today:** without `.git`, pods find no checkout, and their check says "current" when the build is old.
 - **After:** jj workspaces are found by name. The build stamp stays a git tree ID, read from the git store inside `.jj`.
 - **Size:** about 450 lines. **Needs:** 3.
 - **Risk:** a change with a conflict gives an ID that looks normal, so conflicts are checked first.
 
-### PR 20. "Make live", and three new names for apps
+### PR 19. "Make live", and three new names for apps
 
 - **Today:** without `.git`, a checkout is refused. Apps can't ask what kind of repository a folder is.
 - **After:** a workspace is accepted when the repository's own list names it. Apps get `repository_kind`, `trusted_jj_bin` and `run_jj_isolated`.
-- **Size:** about 700 lines. **Needs:** 19.
+- **Size:** about 700 lines. **Needs:** 18.
 - **Risk:** what apps can call has to be kept working for years.
 
-### PR 21. Dev Fleet
+### PR 20. Dev Fleet
 
 - **Today:** without `.git` the page is empty. With it, Rebase rewrites a change behind jj's back.
 - **After:** the app lists, makes, updates and removes jj workspaces.
-- **Size:** about 900 lines, in [the app's own repository](https://github.com/KiroCrewCaptain/kirocrew-app-dev-fleet). **Needs:** 20 in a release.
+- **Size:** about 900 lines, in [the app's own repository](https://github.com/KiroCrewCaptain/kirocrew-app-dev-fleet). **Needs:** 19 in a release.
 - **Risk:** the October prototype for this app lost work in four ways. It's a source of tests, not of code.
 
-### PR 22. `kirocrew update`
+### PR 21. `kirocrew update`
 
 - **Today:** with `.git` it does a hard reset, and edits that jj hasn't recorded are gone. Without it, a source checkout is taken for a pip install.
 - **After:** it fetches and starts a new change on the remote bookmark. Your work stays as its own change.
 - **Size:** about 700 lines. **Needs:** 10. **Ask first:** an RFC about updates is open.
 - **Risk:** an update that fails half way must leave a running Kiro Crew.
 
-### PR 23. Contributor checks
+### PR 22. Contributor checks
 
 - **Today:** without `.git`, the local gate and the checks against `main` stop.
 - **After:** they work, and the guide has the jj commands.
@@ -208,14 +201,14 @@ For people who run Kiro Crew from its source in a jj repository. Only 22 needs a
 
 Ask before building. These have the fewest users, and I couldn't try either of them on a real remote machine.
 
-### PR 24. Remote sessions
+### PR 23. Remote sessions
 
 - **Today:** without `.git`, the page offers to create a second repository on top of yours. With it, unpushed changes aren't counted before a workspace is deleted.
 - **After:** the same view as at home, or a sentence that says why not.
 - **Size:** about 700 lines. **Needs:** 4.
 - **Risk:** the remote machine needs a jj, and most won't have one.
 
-### PR 25. Cloud crews and images
+### PR 24. Cloud crews and images
 
 - **Today:** without `.git`, launching from a checkout is always refused. Agents in the cloud have no jj.
 - **After:** the files to pack come from jj, and the images carry one pinned jj.
@@ -228,8 +221,7 @@ Ask before building. These have the fewest users, and I couldn't try either of t
 2. **Does `isolate: "worktree"` keep its name** when it makes a jj workspace? I'd keep it.
 3. **Does jj belong in the core Git tab?** Upstream's rule is that ["everything is an app"](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/TENETS.md?plain=1#L19). My answer: correcting what the tab says is core work, and new jj pages aren't.
 4. **May Kiro Crew run a jj from your home folder** for more than the chip? A ruling exists [for `gh`, `glab` and `az` only](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/decisions/2026-12-03-pull-request-monitors-run-a-user-owned-gh-glab-or-az-by-default.md?plain=1#L8).
-5. **Do jj pushes to a protected branch follow git's rule:** off by default, and held for a person once it's on?
-6. **Who finishes #52949** if its authors can't?
+5. **Who finishes #52949** if its authors can't?
 
 It should also name the open proposals that assume git: [the branch switcher](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/request-for-change/rfc-git-branch-switcher.md), [the clean-up of agents' temporary files](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/request-for-change/rfc-agent-temp-reclaim.md) and [updates](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/request-for-change/rfc-update-architecture.md).
 
