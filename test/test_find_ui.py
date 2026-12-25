@@ -385,10 +385,40 @@ def test_a_zh_answer_found_by_a_term_is_labelled_in_chinese() -> None:
                 ("此聊天中的 Steering", "zh-CN", "chat.side-panel.context"),
             ],
         ),
+        # The side panel's Git row, by its label and by the words for what the Git
+        # tab shows. The switch that opens the tab by itself keeps its own words.
+        *named_cases(
+            "test_the_git_tab_is_found",
+            ("query", "lang", "target"),
+            [
+                ("where is the git tab", "en", "chat.side-panel.git"),
+                ("where do I see my changes", "en", "chat.side-panel.git"),
+                ("where are my uncommitted changes", "en", "chat.side-panel.git"),
+                ("show git changes", "en", "chat.side-panel.git"),
+                ("git status", "en", "chat.side-panel.git"),
+                ("recent commits", "en", "chat.side-panel.git"),
+                ("我的更改在哪里", "zh-CN", "chat.side-panel.git"),
+                (
+                    "open the git panel automatically",
+                    "en",
+                    "setting:chat.auto-open-git-in-side-panel",
+                ),
+                ("turn off the git side panel", "en", "setting:chat.auto-open-git-in-side-panel"),
+            ],
+        ),
     ],
 )
 def test_newcomer_words_find_their_target(query: str, lang: str, target: str) -> None:
     assert _top(ui_index.find_ui(query, lang))["id"] == target
+
+
+@pytest.mark.parametrize(
+    ("query", "lang"),
+    [("how do I commit my changes", "en"), ("undo my changes", "en"), ("提交我的更改", "zh-CN")],
+)
+def test_the_git_tab_does_not_answer_for_what_it_cannot_do(query: str, lang: str) -> None:
+    # The tab shows changes and commits; it has no button to commit or undo them.
+    assert ui_index.find_ui(query, lang)["status"] == "no_match"
 
 
 def test_steering_files_names_the_tab_then_the_per_chat_list() -> None:

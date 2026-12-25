@@ -190,6 +190,15 @@ describe('side panel + menu (shadcn dropdown)', () => {
     expect(marked[0].textContent).toBe('Context breakdown')
   })
 
+  it('puts the Git row\'s find_ui marker on that menu item alone', () => {
+    renderPanel()
+    openMenu()
+    const marked = document.body.querySelectorAll('[data-ui-location="chat.side-panel.git"]')
+    expect(marked).toHaveLength(1)
+    expect(marked[0].getAttribute('role')).toBe('menuitem')
+    expect(marked[0].textContent).toBe('Git')
+  })
+
   it('renders one separator between the groups and none at the edges', () => {
     renderPanel()
     openMenu()

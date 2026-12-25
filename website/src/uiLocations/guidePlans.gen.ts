@@ -806,6 +806,58 @@ export const GUIDE_PLANS: Readonly<Record<string, UiGuidePlan>> = {
       }
     ]
   },
+  "chat.side-panel.git": {
+    "version": 2,
+    "label_key": "pages.chat.sidePanel.menu_git",
+    "placements": [
+      {
+        "id": "desktop",
+        "route": "/chat",
+        "viewport": "desktop",
+        "steps": [
+          {
+            "id": "desktop:chat.side-panel-open",
+            "location": "chat.side-panel-open",
+            "label_key": "pages.chatPage.open_activity_panel",
+            "when": "side_panel_closed",
+            "scope": "chat.side-panel",
+            "requires": [
+              "full_dashboard"
+            ]
+          },
+          {
+            "id": "desktop:chat.side-panel.add",
+            "location": "chat.side-panel.add",
+            "label_key": "pages.chat.sidePanel.open_side_panel_tab",
+            "scope": "menu:chat.side-panel.add"
+          },
+          {
+            "id": "desktop:chat.side-panel.git",
+            "location": "chat.side-panel.git",
+            "label_key": "pages.chat.sidePanel.menu_git"
+          }
+        ]
+      },
+      {
+        "id": "mobile",
+        "route": "/chat",
+        "viewport": "mobile",
+        "steps": [
+          {
+            "id": "mobile:chat.side-panel.add",
+            "location": "chat.side-panel.add",
+            "label_key": "pages.chat.sidePanel.open_side_panel_tab",
+            "scope": "menu:chat.side-panel.add"
+          },
+          {
+            "id": "mobile:chat.side-panel.git",
+            "location": "chat.side-panel.git",
+            "label_key": "pages.chat.sidePanel.menu_git"
+          }
+        ]
+      }
+    ]
+  },
   "composer.add-menu": {
     "version": 2,
     "label_key": "components.chatInput.add_files_options",

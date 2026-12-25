@@ -296,4 +296,27 @@ export const LOCATIONS = {
     },
     placements: [{ surface: 'chat', parent: 'chat.side-panel.add', entry: 'menu' }],
   },
+  // The "+" menu's Git row: opens the Git tab (GitReposPanel), which shows the
+  // uncommitted changes and recent commits of each Git repository this chat works
+  // in. It only shows them, so no term may answer "how do I commit my changes":
+  // 'my commits', not 'commits'; '尚未提交的更改', not '未提交的更改'.
+  'chat.side-panel.git': {
+    kind: 'menu-item',
+    terms: {
+      en: [
+        'my changes', 'view my changes', 'see the changes', 'uncommitted changes', 'show git changes',
+        'git status', 'git diff', 'git log', 'my commits', 'recent commits', 'commit history',
+      ],
+      'zh-CN': ['Git 标签页', '我的更改', '尚未提交的更改', '最近的提交', '提交历史'],
+      ja: ['自分の変更', '未コミットの変更'],
+      ko: ['내 변경 사항', '커밋되지 않은 변경 사항'],
+      es: ['mis cambios', 'cambios sin confirmar'],
+      fr: ['mes modifications', 'modifications non validées'],
+      de: ['meine Änderungen', 'nicht committete Änderungen'],
+      pt: ['minhas alterações', 'alterações sem commit'],
+      it: ['le mie modifiche', 'modifiche non committate'],
+      ru: ['мои изменения', 'незакоммиченные изменения'],
+    },
+    placements: [{ surface: 'chat', parent: 'chat.side-panel.add', entry: 'menu' }],
+  },
 } as const satisfies UiLocationArea
