@@ -646,6 +646,7 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _head_oid,
         _is_release_tag,
         _is_shallow_clone,
+        _jj_in_use,
         _refresh_agent_config,
         _release_tag_checkout,
         _release_update_tag,
@@ -665,3 +666,4 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
     from kiro_crew.git_tmp_packs import UPDATE_FETCH_TIMEOUT_S, reap_stale_tmp_packs  # noqa: F401
     from kiro_crew.loopback_http import stale_socket_refused  # noqa: F401
     from kiro_crew.platform import release_apply  # noqa: F401
+    from kiro_crew.subprocess_utf8 import utf8_path_stdout  # noqa: F401

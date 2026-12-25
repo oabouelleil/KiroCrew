@@ -1059,6 +1059,46 @@ class TestUpdateWheelDispatch:
         cli_server._update()
         assert seen[0].kind == "wheel"
 
+    @pytest.fixture
+    def jj_checkout(self, monkeypatch, tmp_path) -> Path:
+        """A KIROCREW_PROJECT_DIR that is a jj checkout without a ``.git`` folder."""
+        (tmp_path / ".jj" / "repo").mkdir(parents=True)
+        monkeypatch.setenv("KIROCREW_PROJECT_DIR", str(tmp_path))
+        monkeypatch.setattr("kiro_crew.platform.update_capability.distribution", lambda: "")
+        return tmp_path
+
+    def test_jj_checkout_without_git_gets_jj_commands(
+        self, monkeypatch, jj_checkout, capsys
+    ) -> None:
+        monkeypatch.setattr(
+            "kiro_crew.platform.update_capability.running_from_checkout", lambda root: True
+        )
+        monkeypatch.setattr(
+            cli_server, "_update_wheel", lambda layout: pytest.fail("took the wheel path")
+        )
+        with pytest.raises(SystemExit) as exc:
+            cli_server._update()
+        assert exc.value.code == 1
+        assert (
+            f"go to the checkout:\n      {jj_checkout}\n  and run there:\n"
+            "      jj git fetch\n"
+            "      jj rebase -d main@origin\n"
+            "      make build\n"
+            "  then restart the gateway to use the new version:\n"
+            "      kirocrew restart\n"
+        ) in capsys.readouterr().out
+
+    def test_release_install_started_in_a_jj_checkout_still_updates(
+        self, monkeypatch, jj_checkout
+    ) -> None:
+        monkeypatch.setattr(
+            "kiro_crew.platform.update_capability.running_from_checkout", lambda root: False
+        )
+        seen: list[InstallLayout] = []
+        monkeypatch.setattr(cli_server, "_update_wheel", lambda layout: seen.append(layout))
+        cli_server._update()
+        assert len(seen) == 1
+
 
 # _update_wheel — feed validation and installer failures
 

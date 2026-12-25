@@ -18,6 +18,7 @@ import http.client
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -49,7 +50,7 @@ from kiro_crew.platform.update_capability import (
     derive_capability,
 )
 from kiro_crew.port_resolution import resolve_client_port
-from kiro_crew.subprocess_utf8 import UTF8_TEXT
+from kiro_crew.subprocess_utf8 import UTF8_TEXT, utf8_path_stdout
 
 
 def _snapshot_memory_or_exit() -> None:
@@ -174,6 +175,58 @@ def _is_shallow_clone(proj: str, env: dict[str, str]) -> bool:
     except subprocess.TimeoutExpired:
         return False
     return result.returncode == 0 and result.stdout.strip() == "true"
+
+
+def _jj_in_use(proj: str, branch: str, env: dict[str, str]) -> bool:
+    """Whether the checkout is used with jj, so that jj's commands are the ones to print.
+
+    ``.jj`` alone does not say so: it stays behind when someone goes back to git. But jj
+    takes HEAD off *branch* when it moves it, and logs ``export from jj``. A ``.git`` from
+    ``jj git colocation enable`` has that log switched off, which counts as jj's too. In every
+    other case git's commands stay, as they do when something is staged, a git operation has not
+    finished or there is no ``jj`` to run: where they cannot work, they change nothing.
+    """
+    from kiro_crew.platform.update_capability import is_jj_workspace
+
+    if branch or not is_jj_workspace(proj) or not shutil.which("jj"):
+        return False
+
+    def _git(*args: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ["git", *args],
+            cwd=proj,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=10,
+        )
+
+    try:
+        # When jj moves HEAD, it drops what only git holds: what somebody staged, and an operation
+        # that has not finished. HEAD's log does not show one that stopped before it moved HEAD.
+        if _git("diff", "--cached", "--quiet", "--no-ext-diff").returncode:
+            return False
+        folder = utf8_path_stdout(_git("rev-parse", "--absolute-git-dir").stdout).strip()
+        unfinished = (
+            "MERGE_HEAD",
+            "CHERRY_PICK_HEAD",
+            "REVERT_HEAD",
+            "BISECT_LOG",
+            "rebase-merge",
+            "rebase-apply",
+        )
+        if any(os.path.exists(os.path.join(folder, name)) for name in unfinished):
+            return False
+        log = _git("reflog", "show", "--no-show-signature", "--format=%H %gs", "HEAD", "--")
+        for entry in log.stdout.splitlines():
+            oid, _, move = entry.partition(b" ")
+            # An update's own reset names the full commit ID. A person's names a branch or a tag.
+            if move != b"reset: moving to " + oid:
+                return move == b"export from jj"
+        keeps_log = _git("config", "--local", "--type=bool", "core.logAllRefUpdates")
+    except subprocess.TimeoutExpired:
+        return False
+    return keeps_log.stdout.strip() == b"false"
 
 
 def _release_tag_checkout(proj: str, env: dict[str, str]) -> tuple[str, list[str]] | None:
@@ -354,7 +407,11 @@ def _update(force: bool = False, release: str | None = None) -> None:
     # A policy-defined provider OWNS the update on this host. Checked before any
     # layout dispatch so a manual `kirocrew update` cannot run the built-in
     # git/CDN mechanism the administrator excluded.
-    from kiro_crew.platform.update_capability import UNAVAILABLE_COMMANDS_UNSUPPORTED
+    from kiro_crew.platform.update_capability import (
+        UNAVAILABLE_COMMANDS_UNSUPPORTED,
+        is_jj_workspace,
+        running_from_checkout,
+    )
     from kiro_crew.platform.update_provider import (
         apply_policy_update,
         commands_refused_here,
@@ -407,6 +464,19 @@ def _update(force: bool = False, release: str | None = None) -> None:
             print(f"  ℹ️  This install ({distribution()}) is managed externally.")
             print(f"  {EXTERNALLY_MANAGED_MESSAGES.get(reason, '')}")
             return
+
+        # The wheel path would compare this checkout with the release feed.
+        if is_jj_workspace(proj) and running_from_checkout(proj):
+            print("  ⚠️  `kirocrew update` can't update this jj checkout: it has no .git folder.")
+            print("  To update it and keep your changes, go to the checkout:")
+            print(f"      {proj}")
+            print("  and run there:")
+            print("      jj git fetch")
+            print("      jj rebase -d main@origin")
+            print("      make build")
+            print("  then restart the gateway to use the new version:")
+            print("      kirocrew restart")
+            sys.exit(1)
 
         # Wheel / cli.sh install path.
         layout = InstallLayout(
@@ -487,6 +557,7 @@ def _update(force: bool = False, release: str | None = None) -> None:
         print("      Remove it from the checkout's git config, then retry.")
         sys.exit(1)
 
+    in_jj = _jj_in_use(proj, branch, _git_env)
     fetch_ref = branch
     fetch_opts: list[str] = []
     # The OID HEAD had when a release-tag update started; "" on every other path.
@@ -520,6 +591,10 @@ def _update(force: bool = False, release: str | None = None) -> None:
     upstream_ref = f"refs/tags/{release_tag}" if release_tag else f"refs/remotes/origin/{branch}"
     # Every printed retry repeats the release path's flag, or it would run the main path.
     release_opt = f" --release {release}" if release_tag else ""
+    reconcile, or_merge = f"git rebase {upstream}", f"    (or: git merge {upstream})"
+    if in_jj:
+        # git's rebase and merge refuse a new file that jj has recorded, as `git stash` does.
+        reconcile, or_merge = f"jj rebase -d {release_tag or f'{branch}@origin'}", ""
 
     # Fetch + reset --hard: no merge conflicts, untracked files preserved
     print("  ⬇️  git fetch…")
@@ -698,7 +773,7 @@ def _update(force: bool = False, release: str | None = None) -> None:
             print(f"  ⚠️  This checkout has diverged from {upstream}:")
             print(f"      {ahead} local commit(s) not on {upstream}, {behind} behind.")
             print("  A hard reset would discard the local commits. Reconcile instead:")
-            print(f"      git rebase {upstream}    (or: git merge {upstream})")
+            print(f"      {reconcile}{or_merge}")
             print("  Or discard the local commits explicitly:")
             print(f"      kirocrew update{release_opt} --force")
             sys.exit(1)
@@ -799,9 +874,17 @@ def _update(force: bool = False, release: str | None = None) -> None:
         print("  Answer N to keep them. To keep them and still update, go to the checkout:")
         print(f"      {proj}")
         print("  and run there:")
-        print("      git stash")
-        print(f"      {rerun}")
-        print("      git stash pop")
+        before, after = ["git stash"], ["git stash pop"]
+        if in_jj:
+            # `git stash` fails on a new file that jj has recorded (git's intent-to-add).
+            before = ["jj bookmark create before-update", "jj new @-"]
+            after = [
+                "jj rebase -s before-update -d @-",
+                "jj edit before-update",
+                "jj bookmark delete before-update",
+            ]
+        for command in [*before, rerun, *after]:
+            print(f"      {command}")
         try:
             resp = input("  Discard these changes and update anyway? [y/N] ").strip().lower()
         except EOFError:
@@ -832,7 +915,7 @@ def _update(force: bool = False, release: str | None = None) -> None:
     if verdict == "diverged" and not force:
         print(f"  ⚠️  Refusing to reset: {ahead} local commit(s) appeared on HEAD while")
         print("      this update was waiting, which a hard reset would discard.")
-        print(f"      Reconcile with: git rebase {upstream}")
+        print(f"      Reconcile with: {reconcile}")
         sys.exit(1)
 
     # Re-read the repo-named driver config right before the reset: the fetch and

@@ -374,7 +374,8 @@ is already up to date, as after a `git pull`. With uncommitted changes or local
 commits it tells you to run `make build` instead; on a release tag, run
 `make build` yourself, because a plain `kirocrew update` moves to a branch. A clone with no `website/` or
 no `npm` skips the build and keeps the bundle it has; the update says so when
-that bundle is from another version. To follow a release lane on a laptop or server,
+that bundle is from another version. A jj checkout without a `.git` folder is not
+updated: the command prints the jj commands to run instead. To follow a release lane on a laptop or server,
 use the one-line install: it updates from the channel's signed release feed and
 has no git history to diverge.
 

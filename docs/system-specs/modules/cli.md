@@ -2498,7 +2498,12 @@ One flag is a MODE rather than a check and short-circuits before the list above 
    that answering N keeps them, and names the way to keep them and still
    update (`git stash`, the same `kirocrew update` command with its `--release`
    and `--force`, `git stash pop`,
-   run in the checkout, whose folder it prints on a line of its own);
+   run in the checkout, whose folder it prints on a line of its own; where jj,
+   not git, moved `HEAD` last or made a `.git` that keeps no log (`HEAD` on no
+   branch), and there is a `jj` to run, jj's commands replace the two stash ones,
+   because `git stash` fails on a new file that jj has recorded, but not while
+   something is staged or a git merge, rebase or the like is unfinished, because
+   jj would drop it);
    only an explicit `y` resets them away (with no terminal to answer on, stdin at EOF,
    the prompt counts as N: it prints the Aborted line and exits 0, changing nothing) — and because that prompt makes the gap to the reset unbounded,
    the divergence count is re-taken immediately before the reset and refuses
@@ -2603,6 +2608,9 @@ One flag is a MODE rather than a check and short-circuits before the list above 
    on every platform, Windows included (TCP arm). No gateway, a refused peer
    (`_GatewayPeerRefused`), a refusal or an error prints at most one line and
    never changes the exit code.
+
+A jj checkout without a `.git` folder is not updated: the command names the jj,
+build and restart commands to run in it, changes nothing and exits 1.
 
 A wheel install (no git checkout) takes a different path by install shape
 (`cli_server._update_wheel`): a managed venv updates through its own engine; a

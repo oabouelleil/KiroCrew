@@ -336,6 +336,21 @@ def running_from_checkout(root: str) -> bool:
         return os.path.realpath(str(checkout)) == os.path.realpath(target)
 
 
+def is_jj_workspace(root: str) -> bool:
+    """Is *root* a jj workspace that jj can still open?
+
+    ``.jj/repo`` is a folder in the first one. In the others it is a file that names that
+    folder, and stays behind when the first one is deleted.
+    """
+    repo = os.path.join(root, ".jj", "repo")
+    try:
+        with open(repo, encoding="utf-8", errors="surrogateescape") as fh:
+            repo = os.path.join(root, ".jj", fh.read())
+    except OSError:  # a folder, or not there
+        pass
+    return os.path.isdir(repo)
+
+
 @dataclass(frozen=True)
 class UpdateCapability:
     """What this install can do about updates, and who owns doing it."""
@@ -820,6 +835,7 @@ __all__ = [
     "UpdateCapability",
     "derive_capability",
     "is_git_worktree",
+    "is_jj_workspace",
     "running_from_checkout",
     "runs_in_container",
 ]

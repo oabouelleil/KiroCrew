@@ -726,6 +726,15 @@ BENIGN_OTHER_SPAWNS: frozenset[str] = frozenset(
         # git env, cwd the detected checkout, stdin=DEVNULL, 10s timeout,
         # read-only. Pinned by test_cli_update_release_tag.py.
         "cli_server_update.py::_is_shallow_clone",
+        # The four reads of `_jj_in_use`, which decide whose commands to print: `git
+        # diff --cached --quiet`, to see whether something is staged, `git rev-parse
+        # --absolute-git-dir`, to look there for a git operation that has not
+        # finished, `git reflog show HEAD`, which says whether jj or git moved HEAD
+        # last, and `git config core.logAllRefUpdates` where that log is empty.
+        # Literal argv, the update's own git env, cwd the detected checkout,
+        # stdin=DEVNULL, 10s timeout, read-only. Pinned by
+        # test_cli_update_jj_checkout.py.
+        "cli_server_update.py::_git",
         # The changed-path listing before the reset: `git diff --name-status -z
         # --no-renames HEAD <pinned commit>`. Literal flags plus the commit pinned
         # right after the fetch, the same `git` under the same env as the fetch and
