@@ -517,6 +517,29 @@ async def test_a_branch_file_git_cannot_read_is_an_error(tmp_path, git_seed, dam
 
 @pytest.mark.asyncio
 @requires_git
+async def test_a_reftable_git_cannot_read_is_an_error(tmp_path):
+    """There `symbolic-ref` exits 1, as for a HEAD on no branch, and not 128."""
+    try:
+        _git(tmp_path, "init", "--ref-format=reftable")
+    except subprocess.CalledProcessError:
+        pytest.skip("this git has no reftable")
+    _git(tmp_path, "config", "user.email", "t@example.com")
+    _git(tmp_path, "config", "user.name", "T")
+    f = tmp_path / "a.txt"
+    f.write_text("old\n", encoding="utf-8")
+    _git(tmp_path, "add", "a.txt")
+    _git(tmp_path, "commit", "-m", "init")
+    f.write_text("new\n", encoding="utf-8")
+    (tmp_path / ".git" / "reftable" / "tables.list").write_bytes(b"")
+
+    with patch.object(files_mod, "_sel", return_value=_mock_sel()):
+        body = json.loads((await api_file_diff(_req(str(f)))).body)
+
+    assert (body["status"], body["diff"]) == ("error", "")
+
+
+@pytest.mark.asyncio
+@requires_git
 async def test_timeout_after_preflight_reports_error_not_not_git(tmp_path, git_seed):
     """A timeout past the repository preflight must not masquerade as not_git.
 

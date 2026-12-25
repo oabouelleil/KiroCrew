@@ -804,7 +804,7 @@ async def api_file_diff(request: web.Request) -> web.Response:
                     timeout=5,
                     env=_env,
                 )
-                if branch.returncode not in (0, 1):  # 1: HEAD names a commit by now
+                if branch.returncode != 0:
                     base = "HEAD"  # `git diff` fails on it below
             if not base:
                 # No commit to compare with, so git's empty tree is the base: every
