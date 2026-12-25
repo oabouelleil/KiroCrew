@@ -7,7 +7,8 @@ dir is inside a user's git repository, the overlay and its lock would show up in
 work-tree top, :func:`_exclude_from_git` keeps them out by adding both paths to
 the repository's local ``info/exclude`` -- git's per-clone ignore list, which is
 never committed. A file the repository already TRACKS is not hidden by that
-list; that case is a known limit.
+list; that case is a known limit. jj reads the same list, so a jj workspace with
+no ``.git`` is covered through the git dir behind it.
 """
 
 from __future__ import annotations
@@ -95,20 +96,37 @@ def _git_common_dir(work_dir: Path) -> Path | None:
     return common if common.is_absolute() else git_dir / common
 
 
+def _jj_git_dir(work_dir: Path) -> Path | None:
+    """Return the git dir behind the jj workspace at *work_dir*, else None.
+
+    ``.jj/repo`` is the repository's own folder in its first workspace, and a file
+    naming that folder in every other one. ``store/git_target`` in it names the git dir.
+    """
+    repo = work_dir / ".jj" / "repo"
+    if repo.is_file():
+        repo = repo.parent / _read_small(repo)
+    store = repo / "store"
+    try:
+        return store / _read_small(store / "git_target")
+    except FileNotFoundError:
+        return None
+
+
 def _exclude_from_git(work_dir: Path) -> None:
     """Add the overlay and its lock to the work tree's ``info/exclude``.
 
     Appends only the lines that are missing and never rewrites the user's own
-    lines. Does nothing unless *work_dir* is a git work-tree top.
+    lines. Does nothing unless *work_dir* is the top of a git work tree or a jj
+    workspace.
     """
-    common = _git_common_dir(work_dir)
+    common = _git_common_dir(work_dir) or _jj_git_dir(work_dir)
     if common is not None:
         from kiro_crew.session_mounts import gateway_may_write
 
         # A linked worktree's git dir can sit outside a conversation's folders.
         if not gateway_may_write(str(work_dir), str(common)):
             return
-    # The work dir is agent-writable, so a planted ``.git`` file can name any
+    # The work dir is agent-writable, so a planted ``.git`` or ``.jj`` can name any
     # directory. Only write where a real git dir already keeps its ``info/``
     # (``git init`` creates it): never create directories on that path, and
     # never write through a linked ``info`` (a Windows junction is not a symlink
@@ -233,7 +251,7 @@ def workspace_cli_settings_lock(
             raise OSError("workspace CLI settings lock changed while it was acquired")
         try:
             _exclude_from_git(work_dir)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:  # ValueError: a NUL in a pointer file
             # Best effort: a failed exclude must never block the overlay itself.
             logger.debug("could not add CLI settings overlay to git exclude: %s", exc)
         yield settings_dir / "cli.json"

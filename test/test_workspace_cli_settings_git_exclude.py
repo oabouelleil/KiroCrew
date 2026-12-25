@@ -242,6 +242,56 @@ def test_a_planted_gitdir_pointer_writes_nothing_outside_a_real_git_dir(
     assert (work / ".kiro/settings/cli.json").is_file()
 
 
+def _jj_store(repo: Path, git_target: str) -> Path:
+    """The ``.jj/repo/store`` jj makes in a repository's first workspace."""
+    store = repo / ".jj/repo/store"
+    store.mkdir(parents=True)
+    (store / "git_target").write_text(git_target, encoding="utf-8")
+    return store
+
+
+@pytest.mark.parametrize("folder", ["repo", "second"])
+def test_a_jj_workspace_without_git_gets_the_lines_where_jj_reads_them(
+    tmp_path: Path, folder: str
+) -> None:
+    store = _jj_store(tmp_path / "repo", "git")
+    _git(store, "init", "-q", "--bare", "git")
+    (tmp_path / "second/.jj").mkdir(parents=True)
+    (tmp_path / "second/.jj/repo").write_text("../../repo/.jj/repo", encoding="utf-8")
+    work = tmp_path / folder
+
+    for _ in range(2):
+        _write_tool_search_overlay(work, True)
+
+    lines = (store / "git/info/exclude").read_text(encoding="utf-8").splitlines()
+    assert lines.count("/.kiro/settings/cli.json") == 1
+    assert lines.count(f"/.kiro/settings/{CLI_SETTINGS_LOCK_NAME}") == 1
+    assert not (work / ".git").exists()
+
+
+def test_a_planted_jj_target_writes_nothing_outside_a_real_git_dir(tmp_path: Path) -> None:
+    work = tmp_path / "work"
+    target = tmp_path / "data-home" / "profiles"
+    target.mkdir(parents=True)
+    _jj_store(work, str(target))
+
+    _write_tool_search_overlay(work, True)
+
+    assert list(target.iterdir()) == []
+    assert (work / ".kiro/settings/cli.json").is_file()
+
+
+@pytest.mark.parametrize("pointer", [".git", ".jj/repo", ".jj/repo/store/git_target"])
+def test_a_nul_in_a_pointer_file_does_not_block_the_overlay(tmp_path: Path, pointer: str) -> None:
+    planted = tmp_path / "work" / pointer
+    planted.parent.mkdir(parents=True)
+    planted.write_bytes(b"gitdir: a\0b")
+
+    _write_tool_search_overlay(tmp_path / "work", True)
+
+    assert (tmp_path / "work/.kiro/settings/cli.json").is_file()
+
+
 @pytest.mark.parametrize(
     "link",
     [

@@ -582,7 +582,10 @@ such as a `.kiro` shared across git worktrees, is followed.
 When the workspace is a git work-tree top (it holds `.git` itself), taking that
 lock also appends anchored patterns for the overlay and its lock to the
 repository's local `info/exclude` (the common git dir, so linked worktrees are
-covered), so neither file shows in the user's `git status`. A subfolder or a
+covered), so neither file shows in the user's `git status`. A jj workspace with no
+`.git` gets the same lines in the git dir behind it (`.jj/repo`, then
+`store/git_target`), whose `info/exclude` jj reads, so jj does not record either
+file in the user's commit. A subfolder or a
 Crew run dir inside a repository is left alone, so per-run dirs never grow a
 repository's exclude list. Only missing lines are appended, the
 user's own lines are never rewritten, and a failed exclude write never blocks
