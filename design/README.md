@@ -75,27 +75,25 @@ Eight of the 24 numbers are two or three pull requests, such as 1a and 1b. That 
 This picture shows the order in which they go upstream.
 
 ```mermaid
-flowchart LR
-  first["One list, two at a time:<br/>small fixes, PR 3 and PR 9"]
-  issue["One issue<br/>about jj, with<br/>three questions"]
-  base["#52949<br/>jj in the project chip,<br/>by its own author"]
-  s1["Stage 1<br/>Show the truth<br/>the rest of PR 1 to 10"]
-  s2["Stage 2<br/>Tell the agents<br/>PR 11 and 12"]
-  want{"Do the maintainers<br/>want the rest?"}
-  reads["No RFC needed:<br/>PR 13a, 18, 21a and 22"]
-  writes["With the RFC:<br/>PR 13b to 16,<br/>19, 20 and 21b"]
-  someone["Only if someone<br/>asks for it:<br/>PR 17, 23 and 24"]
+flowchart TD
+  first["One list, two at a time:<br/>small fixes,<br/>PR 3 and PR 9"]
+  issue["One issue about jj,<br/>with three questions"]
+  base["#52949, jj in the project<br/>chip, by its own author"]
+  s1["Stage 1, show the truth:<br/>the rest of PR 1 to 10"]
+  s2["Stage 2, tell the agents:<br/>PR 11 and 12"]
+  want["If the maintainers<br/>want the rest"]
   rfc["The RFC,<br/>opened early"]
+  reads["No RFC needed:<br/>PR 13a, 18, 21a and 22"]
+  writes["With the RFC: PR 13b<br/>to 16, 19, 20 and 21b"]
   first -- "after the first<br/>four small fixes" --> issue --> s1
   first --> s1
   base --> s1 --> s2 --> want
   want --> reads
   want --> writes
-  want --> someone
   rfc -- "accepted" --> writes
 ```
 
-In words: [one list](pr-plan.md#before-pr-1-one-list) comes first. It has the small fixes, and PR 3 and PR 9, which don't start jj. After the first four small fixes, the issue about jj opens. The rest of stage 1 waits for its answers and for #52949. The RFC opens early, so that its answer can be there when stage 2 has merged.
+In words: [one list](pr-plan.md#before-pr-1-one-list) comes first. It has the small fixes, and PR 3 and PR 9, which don't start jj. After the first four small fixes, the issue about jj opens. The rest of stage 1 waits for its answers and for #52949. The RFC opens early, so that its answer can be there when stage 2 has merged. PR 17, 23 and 24 go upstream only if someone asks for them.
 
 ### What the maintainers are asked
 
@@ -137,15 +135,15 @@ In words: only `.git` means nothing changes. `.jj` means jj answers, unless jj c
 A look adds nothing to your change, your history or an ordinary push. It leaves a copy of the edited files in jj's store. Until jj records your newest edits, every look also leaves one commit, on no branch, that `git log --all` shows.
 
 ```mermaid
-flowchart LR
-  you["You open the tab, come back to it<br/>or press Refresh, or an agent's turn ends"] --> look["A look: jj compares the files<br/>on disk and doesn't record them"]
-  tick["Timer"] --> small{"Did a small file change, such as<br/>the name of jj's newest operation?<br/>With .git: did git's list change?"}
-  small -- "no" --> keep["Keep the answer.<br/>jj doesn't start"]
+flowchart TD
+  you["You open the tab,<br/>come back to it or<br/>press Refresh, or an<br/>agent's turn ends"] --> look["A look: jj compares<br/>the files on disk and<br/>doesn't record them"]
+  tick["Timer"] --> small{"Did a small file<br/>change, or git's list?"}
   small -- "yes" --> look
-  look --> show["Show the change and its files,<br/>and the time of the look"]
+  small -- "no" --> keep["Keep the answer.<br/>jj doesn't start"]
+  look --> show["Show the change,<br/>its files, and the<br/>time of the look"]
 ```
 
-In words: the page looks when something happened, and at no other time. A timer checks a few small files. With `.git` it also runs `git status`, so that the list is as fresh as today. It starts jj only when one of them changed. Today one open Git tab starts about 143 git programs a minute. It will be fewer, and PR 4 counts how many.
+In words: the page looks when something happened, and at no other time. A timer checks a few small files, such as the one that is named after jj's newest operation. With `.git` it also runs `git status`, so that the list is as fresh as today. It starts jj only when one of them changed. Today one open Git tab starts about 143 git programs a minute. It will be fewer, and PR 4 counts how many.
 
 ## Decisions
 
