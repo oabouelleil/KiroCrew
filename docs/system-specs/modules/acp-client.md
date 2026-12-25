@@ -7768,8 +7768,10 @@ instead of waiting forever. The reply carries `data: OVERSIZE_REPLY_DATA`
 never reads the raw frame; the byte counts stay in the reader's log line. A backend
 can send the same marker, so that message still goes through the credential and
 exfiltration-URL redaction every formatted error does. `_error_kind_from_frame` (the
-structured `errorKind` reader) and `frame_is_unknown_session` (the ACP SDK's
-unknown-session answer, read for the `session_unknown` tag) live in the same module,
+structured `errorKind` reader), `frame_is_unknown_session` (the ACP SDK's
+unknown-session answer, read for the `session_unknown` tag), and `frame_is_quota_exceeded`
+with `quota_reset_at` (the protocol's `Quota exceeded` answer and its reset, read for the
+`usage_limit` tags) live in the same module,
 which keeps `transport_errors.py` under the file-line cap. Without the `AcpFrameTooLarge` fast-fail the caller would instead time out much
 later under an unrelated name (a `session/new` timeout reads as slow MCP
 servers). A frame whose head or tail names no

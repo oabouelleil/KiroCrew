@@ -400,6 +400,11 @@ Notable terminal (non-retryable) classes:
   usage limit: a short-term rate limit clears on its own, so it stays a retryable
   throttle — it is the named-window wording, not the 429, that marks a spent
   allowance a retry cannot recover.
+  The Agent Client Protocol's proposed [`Quota exceeded` error](https://agentclientprotocol.com/rfds/quotas-and-limits)
+  (`-32003`, `structured_error_data.frame_is_quota_exceeded`) marks one by its code
+  alone, whatever its sentence says: codex-acp and newer claude-agent-acp releases send
+  it for a spent plan or spend limit and never for a short burst. The formatter quotes
+  its `message`, not its `data`.
   Every Kiro plan-limit wire name Kiro Crew reads lives in one module,
   `src/kiro_crew/usage_limit_contract.py`, as the Kiro Individual Plan Limits
   client guide fixes it: the Kiro engine's limit `errorType`s, the GetUsageLimits
@@ -743,7 +748,10 @@ One rule for a usage limit that runs out while work is under way, owned by
 `src/kiro_crew/usage_limit_pause.py`, always on. It applies to an error tagged
 `usage_limit` whose reset is ahead and within `limit_reset.MAX_RESET_AHEAD_SECS`
 (`usage_limit_pause.limit_reset_at`). The reset is the error's own "resets ..."
-clause (`usage_limit_reset_at`) when it has one. A Kiro 402
+clause (`usage_limit_reset_at`) when it has one. A `Quota exceeded` error (`-32003`)
+names it in `data.resetsAt` instead (`structured_error_data.quota_reset_at`): the later
+one when two windows are full, where the sentence can name the earlier. Its sentence is
+never read for a reset, so a missing or unusable `resetsAt` stays unknown. A Kiro 402
 (`AcpError.kiro_usage_limit`) has none, so its reset is the latest reset among the
 spent windows of the newest GetUsageLimits reading (`note_usage_windows`, fed by
 the refresh the raise path asks for). That reading starts the background hold
@@ -751,7 +759,8 @@ itself only within 20 minutes after a Kiro 402 (`_LIMIT_MET_SECS`); a usage bar 
 100% alone stops nothing, since bonus or pack credits may still pay. For a limit
 whose reset stays unknown, and for every other error (a monthly or overage limit with no
 reset clause, a throttle 429, a per-user rate limit) nothing below applies and
-each surface does what it did before.
+each surface does what it did before, but a TaskRunner step or a workflow agent call that
+meets a `Quota exceeded` error with no known reset fails at once.
 
 1. **The turn that met it ends once.** The main chat's turn ends on its
    `usage_limit` row (one card, which names the reset); no retry. The chat's

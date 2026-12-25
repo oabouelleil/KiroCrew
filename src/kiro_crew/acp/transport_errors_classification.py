@@ -33,7 +33,11 @@ from kiro_crew.acp.oversized_request_errors import (
 )
 from kiro_crew.acp.plain_throttle_errors import _RE_4XX_NOT_429, plain_word_throttle
 from kiro_crew.acp.proxy_refusal import _is_proxy_refusal, drop_proxy_refusal_lines
-from kiro_crew.acp.structured_error_data import _RE_KAS_NETWORK_ERROR, provider_data_text
+from kiro_crew.acp.structured_error_data import (
+    _RE_KAS_NETWORK_ERROR,
+    frame_is_quota_exceeded,
+    provider_data_text,
+)
 from kiro_crew.acp.transport_errors_model import (
     _RE_MODEL_TEMP_UNAVAILABLE,
     _RE_MODEL_UNAVAILABLE,
@@ -350,7 +354,7 @@ def _is_transient_raw_error(error: object, available_models: Sequence[str] | Non
         # Terminal: the account is not entitled to this model, so every retry
         # spends latency to reproduce the same rejection.
         return False
-    if _RE_USAGE_LIMIT.search(haystack):
+    if _RE_USAGE_LIMIT.search(haystack) or frame_is_quota_exceeded(error):
         # Terminal: the allowance is spent until it resets. Ahead of the throttle
         # check so limit wording that also reads as rate-limiting stays terminal.
         return False
@@ -464,7 +468,8 @@ class ProviderErrorClass:
 
     ``kind`` is one of the ``PROVIDER_ERROR_*`` tokens; ``retryable`` is exactly
     the answer :func:`_is_transient_raw_error` gives for the same text, so the
-    two can never disagree about a frame; ``matched`` is the token the pattern
+    two can never disagree about a frame, except a "Quota exceeded" one, which its
+    code alone makes terminal; ``matched`` is the token the pattern
     hit (for logs), never the whole message.
     """
 

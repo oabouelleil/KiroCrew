@@ -134,7 +134,10 @@ def reset_at_from_wire(
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        at = float(value)
+        try:
+            at = float(value)
+        except OverflowError:  # an integer past the largest float
+            return None
         # Epoch milliseconds: any value past year 5000 in seconds is milliseconds.
         if at > 1e11:
             at /= 1000.0

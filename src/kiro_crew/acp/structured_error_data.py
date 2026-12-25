@@ -32,7 +32,8 @@ Only these shapes are read differently: a ``data`` mapping that names a string
 a frame with no ``data`` read exactly as before.
 
 The structured readers that tag an ``AcpError`` live here too: ``errorKind``
-(claude-agent-acp's provider answers) and the ACP SDK's unknown-session answer.
+(claude-agent-acp's provider answers), the ACP SDK's unknown-session answer and the
+protocol's "Quota exceeded" answer.
 
 Split out of ``transport_errors.py`` to keep that module under the file-line cap.
 """
@@ -40,7 +41,11 @@ Split out of ``transport_errors.py`` to keep that module under the file-line cap
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Mapping
+
+from kiro_crew.limit_reset import MAX_RESET_AHEAD_SECS
+from kiro_crew.usage_limit_contract import reset_at_from_wire
 
 #: KAS's ``data.errorType`` for a request that failed on the network path:
 #: ``ClientNetworkError`` (KAS's name for ECONNREFUSED, ETIMEDOUT, ECONNABORTED or a
@@ -144,3 +149,28 @@ def frame_is_unknown_session(error: object) -> bool:
         return False
     data_field = error.get("data")
     return isinstance(data_field, dict) and isinstance(data_field.get("sessionId"), str)
+
+
+def frame_is_quota_exceeded(error: object) -> bool:
+    """True when a raw ACP frame says a usage limit stopped the request.
+
+    The protocol's proposed "Quota exceeded" error
+    (https://agentclientprotocol.com/rfds/quotas-and-limits), which codex-acp and newer
+    claude-agent-acp releases (verified on 0.117.1) send for a spent plan or spend limit,
+    never for a short burst of requests::
+
+        {"code": -32003, "message": "<provider text>", "data": {"resetsAt": "<RFC 3339>"}}
+    """
+    return isinstance(error, dict) and error.get("code") == -32003
+
+
+def quota_reset_at(error: object) -> float | None:
+    """When the limit of a "Quota exceeded" frame resets, in epoch seconds, else ``None``.
+
+    ``data.resetsAt`` is the earliest time a retry can succeed: with two windows full, the
+    later reset. The sentence beside it can name the other window, so it is never read
+    instead: an absent or unusable ``resetsAt`` is an unknown reset.
+    """
+    data_field = error.get("data") if isinstance(error, dict) else None
+    value = data_field.get("resetsAt") if isinstance(data_field, dict) else None
+    return reset_at_from_wire(value, time.time(), max_ahead=MAX_RESET_AHEAD_SECS)

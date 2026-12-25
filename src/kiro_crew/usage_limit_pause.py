@@ -18,7 +18,8 @@ before it fails the same way. This module is the one rule every surface follows
 5. Failover wins: a run whose ``agent.acp_failover`` chain moves it to another
    backend hops there instead of waiting.
 
-The reset is the error's own "resets ..." clause when it has one. A Kiro 402
+The reset is the error's own when it has one: its "resets ..." clause, or the
+``data.resetsAt`` of the protocol's "Quota exceeded" error. A Kiro 402
 (``AcpError.kiro_usage_limit``) has none: it names neither its window nor its
 reset, so the raise path asks for a usage refresh (:func:`request_usage_refresh`),
 and the reset is the latest reset among the spent windows of the newest
@@ -55,8 +56,8 @@ from kiro_crew.usage_limit_contract import UsageWindowReading, spent_reset_at
 
 logger = logging.getLogger(__name__)
 
-#: The dependency scope every Crew sub-agent and TaskRunner step waits on for a
-#: spent limit: the allowance is the account's, not one model's.
+#: The dependency scope every Crew sub-agent and TaskRunner step waits on for a spent
+#: limit, whichever harness met it and whether it is the account's or one model's.
 SCOPE: Final[str] = "provider:usage_limit"
 
 #: Two resets this close are the same window (one bell, not one per job).
