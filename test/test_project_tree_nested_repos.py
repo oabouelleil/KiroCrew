@@ -119,6 +119,31 @@ class TestNestedReposInTheWholeListing:
         assert data["nestedRepoDirectories"] == []
 
     @pytest.mark.asyncio
+    async def test_a_jj_repository_without_git_shows_only_the_projects_files(self, tmp_path):
+        root = tmp_path / "proj"
+        root.mkdir()
+        _git(root, "init", "-q", "-b", "trunk")
+        nested = root / "libs" / "nested"
+        (nested / ".jj" / "repo").mkdir(parents=True)
+        (nested / ".jj" / "repo" / "config-id").write_text("x")
+        (nested / "app.py").write_text("x = 1\n")
+        for query in ({}, {"hidden": "1"}, {"shallow": "1", "dir": "libs/nested"}):
+            _, data = await _get(root, **query)
+            assert data["paths"] == ["libs/nested/app.py"]
+            assert not any(".jj" in row for row in data["directories"])
+
+    @pytest.mark.asyncio
+    async def test_a_file_git_tracks_in_a_jj_folder_is_listed(self, tmp_path):
+        root = tmp_path / "proj"
+        (root / ".jj").mkdir(parents=True)
+        _git(root, "init", "-q", "-b", "trunk")
+        (root / ".jj" / "tracked.txt").write_text("a\n")
+        _commit_all(root, "a")
+        (root / ".jj" / "untracked.txt").write_text("b\n")
+        _, data = await _get(root)
+        assert data["paths"] == [".jj/tracked.txt"]
+
+    @pytest.mark.asyncio
     async def test_the_marker_takes_the_same_redaction_as_the_rows(self, tmp_path):
         from redaction_structured_cases import github_classic
 

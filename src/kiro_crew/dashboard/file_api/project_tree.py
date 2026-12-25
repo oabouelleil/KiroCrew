@@ -588,10 +588,11 @@ async def api_project_tree(request: web.Request) -> web.Response:
     Returns project-relative POSIX file paths for rendering a workspace tree.
     Inside a git repository the listing is ``git ls-files --cached --others
     --exclude-standard`` scoped to the project dir (tracked + untracked,
-    .gitignore honored); outside one, or when that listing fails, it is one
-    bounded breadth-first walk (:func:`_project_tree_walk`) that caps files and
-    directory rows together. Path must match a known project directory (same
-    allow-list as api_project_git).
+    .gitignore honored, untracked files in a ``.jj`` folder left out); outside
+    one, or when that listing fails, it is one bounded breadth-first walk
+    (:func:`_project_tree_walk`) that caps files and directory rows together.
+    Path must match a known project directory (same allow-list as
+    api_project_git).
 
     ``dir`` (optional) lists one folder of that project instead of the whole
     tree -- a folder the whole listing named in ``truncatedDirectories`` --
@@ -1099,6 +1100,9 @@ def _project_tree_listing(
                 "--cached",
                 "--others",
                 "--exclude-standard",
+                # git reads a jj repository without a `.git` as an ordinary folder.
+                # This drops untracked files only; a tracked one is always listed.
+                "--exclude=.jj/",
                 *(["--", subdir] if subdir else []),
             ],
             cwd=base,
