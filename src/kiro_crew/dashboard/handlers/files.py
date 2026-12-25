@@ -1363,17 +1363,17 @@ _SHEET_MAX_CDIR_ENTRY_BYTES = 512
 
 _GIT_PROBE_STDERR_CAP = 4096
 
-# The branch diff (``api_project_git_branch_diff``) compares HEAD with the first
-# of these that exists and shares history with it: the remote's default branch,
-# the remote's main (a remote added by hand can have no origin/HEAD), then a local
-# main. The older default branch name follows each main; it is a real ref name and
-# cannot be renamed here.
+# The branch diff (``api_project_git_branch_diff``) compares HEAD with the remote's
+# default branch. A remote added by hand can have no origin/HEAD; then the base is
+# the one of the others that leaves the fewest commits to show, and the first of
+# them when they are equal. The older default branch name follows each main; it is a
+# real ref name and cannot be renamed here.
 _BRANCH_DIFF_BASE_REFS = (
     "refs/remotes/origin/HEAD",
-    "refs/remotes/origin/main",
-    "refs/remotes/origin/master",  # wokeignore:rule=master
     "refs/heads/main",
     "refs/heads/master",  # wokeignore:rule=master
+    "refs/remotes/origin/main",
+    "refs/remotes/origin/master",  # wokeignore:rule=master
 )
 # It reads both sides of every file it shows, so its work per request is bounded
 # by these two numbers, not by the size of the branch. A file past either one is

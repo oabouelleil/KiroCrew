@@ -209,6 +209,74 @@ async def test_without_origin_head_the_remotes_branch_beats_an_old_local_one(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("remote", ["equal", "behind", "moved"])
+async def test_without_origin_head_the_local_main_is_the_base_unless_it_is_behind(
+    repo: Path, remote: str
+) -> None:
+    """A fork's ``main`` can be behind, and a commit on the local one can wait for its push."""
+    _git(repo, "switch", "-q", "main")
+    if remote == "moved":
+        _commit(repo, "someone else's work", **{"theirs.txt": "theirs\n"})
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    if remote == "moved":
+        _git(repo, "reset", "-q", "--hard", "HEAD~1")
+    if remote != "equal":
+        _commit(repo, "not on origin", **{"local.txt": "local\n"})
+    _git(repo, "switch", "-qC", "feature")
+    _commit(repo, "my work", **{"mine.txt": "mine\n"})
+
+    status, data = await _get(repo)
+
+    assert (status, data["base"]) == (200, "main")
+    assert "b/mine.txt" in data["diff"]
+    assert "local.txt" not in data["diff"] and "theirs.txt" not in data["diff"]
+
+
+@pytest.mark.asyncio
+async def test_a_branch_that_merged_both_mains_gets_the_shorter_list(
+    repo: Path, monkeypatch
+) -> None:
+    """Neither ``main`` has the other's commits; git alone would take the newer one."""
+    _git(repo, "switch", "-q", "main")
+    _commit(repo, "not on origin", **{"one.txt": "local\n"})
+    _commit(repo, "not on origin", **{"two.txt": "local\n"})
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2099-01-01T00:00:00Z")
+    _git(repo, "switch", "-qc", "theirs", "main~2")
+    _commit(repo, "someone else's newer work", **{"theirs.txt": "theirs\n"})
+    _git(repo, "update-ref", "refs/remotes/origin/main", "theirs")
+    _git(repo, "switch", "-qC", "feature", "main")
+    _git(repo, "merge", "-q", "--no-edit", "theirs")
+    _commit(repo, "my work", **{"mine.txt": "mine\n"})
+
+    status, data = await _get(repo)
+
+    assert (status, data["base"]) == (200, "main")
+    assert "b/theirs.txt" in data["diff"] and "one.txt" not in data["diff"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "failure", [(128, "", False), (1, "", True), (0, "", False)], ids=["fatal", "killed", "silent"]
+)
+async def test_a_base_git_cannot_count_against_is_unavailable(
+    repo: Path, monkeypatch, failure: tuple[int, str, bool]
+) -> None:
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    real_run = files_mod._run_git_bounded
+
+    def run(args, *rest, **kw):
+        if "refs/remotes/origin/main..HEAD" in args:
+            return failure
+        return real_run(args, *rest, **kw)
+
+    monkeypatch.setattr(files_mod, "_run_git_bounded", run)
+
+    status, data = await _get(repo)
+
+    assert (status, data.get("code")) == (503, "git_branch_diff_unavailable")
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("origin_head", [True, False], ids=["origin-head", "no-origin-head"])
 async def test_passes_over_a_base_that_shares_no_history(
     repo: Path, tmp_path: Path, origin_head: bool
@@ -248,6 +316,7 @@ async def test_a_failed_merge_base_does_not_move_on_to_the_next_base(
 ) -> None:
     """Windows gives a killed git exit code 1, git's own answer for no shared history."""
     _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
     real_run = files_mod._run_git_bounded
 
     def run(args, *rest, **kw):
@@ -269,12 +338,27 @@ def _leave_only_the_remotes_main(repo: Path) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("kind", ["new-repository", "orphan-branch", "worktree"])
+async def test_the_remotes_main_is_no_base_for_a_branch_it_shares_no_history_with(
+    repo: Path,
+) -> None:
+    _leave_only_the_remotes_main(repo)
+    _git(repo, "switch", "-q", "--orphan", "lonely")
+    _commit(repo, "my work", **{"mine.txt": "mine\n"})
+
+    status, data = await _get(repo)
+
+    assert (status, data) == (200, {"repo": True, "base": None, "diff": "", "omitted": 0})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["new-repository", "orphan-branch", "two-names", "worktree"])
 async def test_the_remotes_main_is_no_base_for_a_branch_with_no_commit_yet(
     repo: Path, tmp_path: Path, kind: str
 ) -> None:
     _leave_only_the_remotes_main(repo)
-    root = repo if kind == "orphan-branch" else tmp_path / kind
+    if kind == "two-names":
+        _git(repo, "update-ref", "refs/remotes/origin/master", "HEAD")  # wokeignore:rule=master
+    root = repo if kind in ("orphan-branch", "two-names") else tmp_path / kind
     if kind == "new-repository":
         root.mkdir()
         _git(root, "init", "-q", "-b", "main")

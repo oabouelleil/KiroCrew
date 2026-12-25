@@ -1140,10 +1140,11 @@ def _branch_file_patch(
 def _branch_diff(git_cmd: list[str], base: str, env: dict) -> dict:
     """The committed changes on HEAD since it left the base branch. Worker thread only.
 
-    The base is the first of ``_BRANCH_DIFF_BASE_REFS`` that exists and shares
-    history with HEAD: the remote's default branch, the remote's ``main``, then a
-    local ``main``, with the older default name after each ``main``. The remote's
-    ``main`` alone is no base for a branch with no commit yet. The diff
+    The base is the remote's default branch. Without ``origin/HEAD``, or when it
+    shares no history with HEAD, it is the one of the others in
+    ``_BRANCH_DIFF_BASE_REFS`` that leaves the fewest commits to show: a local
+    ``main`` or the remote's, under either default name. The remote's ``main``
+    alone is no base for a branch with no commit yet or no shared history. The diff
     runs from the merge base to HEAD, so commits the base gained since are not
     shown and uncommitted work (the Changes list) is not part of it. Up to
     ``_BRANCH_DIFF_MAX_FILES`` files are shown within one blob byte budget; a
@@ -1162,16 +1163,31 @@ def _branch_diff(git_cmd: list[str], base: str, env: dict) -> dict:
     refs = [found[r] or r for r in _BRANCH_DIFF_BASE_REFS if r in found]
     if not refs:
         return {"repo": True, "base": None, "diff": "", "omitted": 0}
-    for ref in refs:
+    # origin/HEAD names the remote's default branch. Without it, a local main or the
+    # remote's can be behind, so the base is the one that leaves the fewest commits to show.
+    groups = [refs[:1], refs[1:]] if "refs/remotes/origin/HEAD" in found else [refs]
+    for group in filter(None, groups):
+        ahead = dict.fromkeys(group, 0)
+        for ref in group if len(group) > 1 else ():
+            count = [*git_cmd, "rev-list", "--count", f"{ref}..HEAD", "--"]
+            rc, out, _ = _run_git_bounded(count, cwd=base, env=env, timeout=10)
+            ahead[ref] = int(out) if rc == 0 and out.strip().isdigit() else -1
+        ref = min(ahead, key=ahead.__getitem__)
         mb_rc, mb_out, mb_cut = _run_git_bounded(
             [*git_cmd, "merge-base", ref, "HEAD"], cwd=base, env=env, timeout=10
         )
-        # Exit 1 means no shared history, so the next base is tried. A git killed
+        # Exit 1 means no shared history, so the next bases are tried. A git killed
         # on Windows exits 1 too, and that is a failure.
         if mb_rc != 1 or mb_cut:
             break
-    if mb_rc == 128 and not any(r.startswith("refs/heads/") or r.endswith("/HEAD") for r in found):
-        # The remote's main alone is no base for a branch with no commit yet.
+    if ahead[ref] < 0 and mb_rc != 128:
+        return {"_unavailable": True}
+    only_remote_main = not any(r.startswith("refs/heads/") or r.endswith("/HEAD") for r in found)
+    if only_remote_main and mb_rc == 1 and not mb_cut:
+        # The remote's main alone is no base for a branch that shares no history with it.
+        return {"repo": True, "base": None, "diff": "", "omitted": 0}
+    if only_remote_main and mb_rc == 128:
+        # Nor is it one for a branch with no commit yet.
         # rev-parse exits 1 for such a branch and for one git cannot read;
         # symbolic-ref fails only on the unreadable one.
         sym_rc, _, _ = _run_git_bounded(
