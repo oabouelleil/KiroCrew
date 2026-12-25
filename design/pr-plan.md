@@ -186,7 +186,7 @@ That says only what would stop working. It doesn't say what is wanted: the owner
 | 22. Contributor checks<br>`feat/jj-contributor-checks` | 170 to 600 | 60 to 200 | One helper used by about ten scripts | – | Contributors use a colocated checkout |
 | 23. Remote sessions<br>`feat/jj-remote-sessions` | 500 to 2,100 | 190 to 550 | Status, history and diff once more, on the remote side, with checks of its own | – | The small fix stays: a sentence instead of the offer |
 | 24. Cloud crews and images<br>`feat/jj-cloud-crews` | 200 to 950 | 90 to 300 | One list of files, and one download in each image | – | Launching stays refused without `.git` |
-| 25. Tab completion for jj in the terminal<br>`feat/jj-tab-completion` | 100 to 500 | 40 to 140 | A list of 46 commands and 77 below them, and one more source beside the two that exist | – | No popup after `jj`, as today |
+| 25. Tab completion for jj in the terminal<br>`feat/jj-tab-completion` | 100 to 500 | 40 to 140 | A list of 46 commands and 77 subcommands, and one more source beside the two that exist | – | No popup after `jj`, as today |
 <!-- /sizes -->
 
 ### Merge rates
@@ -476,7 +476,7 @@ Ask before sending these upstream. They have the fewest users, and I couldn't tr
 ### PR 25. Tab completion for jj in the terminal
 
 - **Today:** while you type after `git`, a popup in Kiro Crew's terminal offers git's subcommands, and Tab takes one. After `jj` there's no popup. Tab then goes to your own shell, which knows jj only if you have set that up.
-- **After:** the popup offers jj's subcommands, and after `jj git` or `jj bookmark` the ones below it. They come from a fixed list in Kiro Crew: 46 commands, and 77 below 13 of them. No jj starts on a key press. For options, bookmarks and changes the popup stays closed, so Tab still reaches your shell. It doesn't offer git's options either, because [asking git for them could run an alias](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/dashboard/terminal_commands.py#L118-L121). A test compares the list with `jj help` on the oldest and the newest jj. Today both have the same commands.
+- **After:** the popup offers jj's subcommands, and after `jj git` or `jj bookmark` the ones below it. They come from a fixed list in Kiro Crew: 46 commands and 77 subcommands, some of them two levels down, as in `jj git remote add`. No jj starts on a key press. For options, bookmarks and changes the popup stays closed, so Tab still reaches your shell. It doesn't offer git's options either, because [asking git for them could run an alias](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/dashboard/terminal_commands.py#L118-L121). A test compares the list with `jj help` on the oldest and the newest jj. Today both have the same commands.
 - **Size:** 100 to 500 lines. **Needs:** nothing. It doesn't start jj, so it could also go early, as PR 3 and 9 do.
 - **Why last:** it's a convenience. Nothing false is shown without it, and you can run jj in the terminal today.
 - **Risk:** a new jj can bring a subcommand that the list doesn't have. Then the popup doesn't offer it, and the test says so. It doesn't know your own aliases either.

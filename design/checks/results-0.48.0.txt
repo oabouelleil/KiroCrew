@@ -46,49 +46,77 @@ jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
 colocated: a new workspace has a .git file: True
    nothing was done in it                                         removed, folder and name are gone, there was no work
    asked from the main folder, before anything is recorded        empty: true
-   a new file                                                     removed, folder and name are gone, work is in umrl, found again afterwards: True
-   work finished with jj commit, and the person wasn't told       kept at step 7: nobody was told about mmsx
+   a new file                                                     removed, folder and name are gone, work is in xztz, found again afterwards: True
+   work finished with jj commit, and the person wasn't told       kept at step 7: nobody was told about xkyy
       what the workspace's own change says                        empty: true
-      the same, and the person gets its ID                        removed, folder and name are gone, work is in mmsx, found again afterwards: True
-   work finished with git commit, and the person wasn't told      kept at step 7: nobody was told about lxvl
+      the same, and the person gets its ID                        removed, folder and name are gone, work is in xkyy, found again afterwards: True
+   work finished with git commit, and the person wasn't told      kept at step 7: nobody was told about qunu
       what the workspace's own change says                        empty: true
-      the same, and the person gets its ID                        removed, folder and name are gone, work is in lxvl, found again afterwards: True
-   work finished, then jj new <the start>                         kept at step 7: nobody was told about nyrr
+      the same, and the person gets its ID                        removed, folder and name are gone, work is in qunu, found again afterwards: True
+   work finished, then jj new <the start>                         kept at step 7: nobody was told about vqmk
       what the workspace's own change says                        empty: true, on the start: True
+      the same in "my copy", a name that jj prints in quotes      kept at step 7: nobody was told about mnom
+   git commit on a branch, and jj ran in the main folder first    kept at step 7: nobody was told about zsuu
+   two jj commands at once, and jj joined them in it              kept at step 7: nobody was told about wwnx
    the person finished something in the main folder meanwhile     removed, folder and name are gone, there was no work
    an ignored file                                                kept at step 5: not recorded: ignored.txt
    a file over 1 MiB                                              kept at step 4: jj lists a file it did not record
    a new file, with automatic tracking off                        kept at step 4: jj lists a file it did not record
-   another workspace changed its change                           kept at step 3: Error: The working copy is stale (not updated since operation 8b3021d0907b).
+   another workspace changed its change                           kept at step 3: Error: The working copy is stale (not updated since operation 4992931e1641).
    a limited checkout                                             kept at step 6: a limited checkout
    someone cloned a git repository into it                        kept at step 5: not recorded: clone/.git/HEAD and 18 more
    someone made a jj repository in it                             kept at step 5: not recorded: clone/.jj/repo/index/op_links/00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 and 39 more
-   an edit between the last check and the removal                 removed, folder and name are gone, there was no work; jj recorded the edit in: ptno
+   an edit between the last check and the removal                 removed, folder and name are gone, there was no work; jj recorded the edit in: szlo
    an ignored file between the last check and the removal         removed, folder and name are gone, there was no work; that file is lost: True
    the same name and folder again                                 works
    the folder deleted by hand first, then forgotten, then again   fails: '<lab>/colocated-by-hand' is a missing but already registered worktree; use 'add -f' to ov
       a new name with that folder                                 fails: '<lab>/colocated-by-hand' is a missing but already registered worktree; use 'add -f' to ov
       that name with another folder                               works
       a new name with that folder, after git worktree remove <it> works
+  with a remote, where someone else pushes:
+   nothing but a jj git fetch in it                               removed, folder and name are gone, there was no work
+   nothing, and git fetch in the main folder                      removed, folder and name are gone, there was no work
+   work finished, then rebased onto the newer main                kept at step 7: nobody was told about zxlm
+      is that change the only one it names                        True
+   nothing, and git commit on a branch in the main folder         kept at step 7: nobody was told about ykzp
+  someone cut jj's list of operations:
+   work finished, jj new <the start>, then jj op abandon in it    kept at step 7: jj's list of operations can't tell
+      the same, with jj op abandon in the main folder             kept at step 3: Internal error: The repo was loaded at operation 15ca0f34c872
+      and then jj workspace update-stale in it                    kept at step 7: jj's list of operations can't tell
+  someone gave the start a new text:
+   nothing was done in it                                         removed, folder and name are gone, there was no work
 
 jj only: a new workspace has a .git file: False
    nothing was done in it                                         removed, folder and name are gone, there was no work
    asked from the main folder, before anything is recorded        empty: true
-   a new file                                                     removed, folder and name are gone, work is in yuow, found again afterwards: True
-   work finished with jj commit, and the person wasn't told       kept at step 7: nobody was told about npzn
+   a new file                                                     removed, folder and name are gone, work is in mlys, found again afterwards: True
+   work finished with jj commit, and the person wasn't told       kept at step 7: nobody was told about lnom
       what the workspace's own change says                        empty: true
-      the same, and the person gets its ID                        removed, folder and name are gone, work is in npzn, found again afterwards: True
-   work finished, then jj new <the start>                         kept at step 7: nobody was told about ouqs
+      the same, and the person gets its ID                        removed, folder and name are gone, work is in lnom, found again afterwards: True
+   work finished, then jj new <the start>                         kept at step 7: nobody was told about ovnu
       what the workspace's own change says                        empty: true, on the start: True
+      the same in "my copy", a name that jj prints in quotes      kept at step 7: nobody was told about olwq
+   two jj commands at once, and jj joined them in it              kept at step 7: nobody was told about ploo
    the person finished something in the main folder meanwhile     removed, folder and name are gone, there was no work
    an ignored file                                                kept at step 5: not recorded: ignored.txt
    a file over 1 MiB                                              kept at step 4: jj lists a file it did not record
    a new file, with automatic tracking off                        kept at step 4: jj lists a file it did not record
-   another workspace changed its change                           kept at step 3: Error: The working copy is stale (not updated since operation 6ec446f17fb2).
+   another workspace changed its change                           kept at step 3: Error: The working copy is stale (not updated since operation c7ad8e53bb7e).
    a limited checkout                                             kept at step 6: a limited checkout
    someone cloned a git repository into it                        kept at step 5: not recorded: clone/.git/HEAD and 18 more
    someone made a jj repository in it                             kept at step 5: not recorded: clone/.jj/repo/index/op_links/00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 and 39 more
-   an edit between the last check and the removal                 removed, folder and name are gone, there was no work; jj recorded the edit in: qxwk
+   an edit between the last check and the removal                 removed, folder and name are gone, there was no work; jj recorded the edit in: xzlz
    an ignored file between the last check and the removal         removed, folder and name are gone, there was no work; that file is lost: True
    the same name and folder again                                 works
    the folder deleted by hand first, then forgotten, then again   works
+  with a remote, where someone else pushes:
+   nothing but a jj git fetch in it                               removed, folder and name are gone, there was no work
+   nothing, and jj git fetch in the main folder                   removed, folder and name are gone, there was no work
+   work finished, then rebased onto the newer main                kept at step 7: nobody was told about nwyw
+      is that change the only one it names                        True
+  someone cut jj's list of operations:
+   work finished, jj new <the start>, then jj op abandon in it    kept at step 7: jj's list of operations can't tell
+      the same, with jj op abandon in the main folder             kept at step 3: Internal error: The repo was loaded at operation ffeaad8681e6
+      and then jj workspace update-stale in it                    kept at step 7: jj's list of operations can't tell
+  someone gave the start a new text:
+   nothing was done in it                                         removed, folder and name are gone, there was no work

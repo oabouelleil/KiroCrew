@@ -79,7 +79,7 @@ The first two only read that log, and the name and time of jj's newest operation
 | Another workspace rewrote the parent of `@` | jj's view |
 
 - **[Tested](checks/README.md) in 39 ordinary states:** right in 38, on both versions, and in 30 or 31 of them without starting jj. The one it missed is a git user's repository copied with `cp -r`. That gives jj's files a new time, so it shows jj's view until git moves again. With only the third question, 31 were right. Comparing the times of the files gave 35, because `git gc` makes git's log look new.
-- **And in 14 that were picked because they could fool it:** right in 11. The other three can't be told apart this way: git keeps no log of `HEAD`, or a git command was given a made-up date, or both tools ran in the same second. The wrong view then stays until one of them moves again. A look lists the right files in all three. Comparing file times got these three right, so PR 1b can ask for those last.
+- **And in 14 that were picked because they could fool it:** right in 11. The other three can't be told apart this way: git keeps no log of `HEAD`, or a git command was given a made-up date, or both tools ran in the same second. The wrong view then stays until one of them moves again. A look lists the right files in all three. Asked last, the time of the file `HEAD` gets these three right too, and the 39 stay as they are, so PR 1b can add that question. The log's time mustn't count, because `git gc` makes it new.
 - **Why git's view?** After a `git commit`, `git pull` or `git switch` that changed files, a [look](#when-kiro-crew-reads) fails, and says that the working copy is stale. The next ordinary jj command sorts that out by itself. So this is checked before every look, and nobody gets advice they don't need. Someone who went back to git also expects branches and staged files, not change IDs.
 - **The price:** after an agent types `git commit` or `git switch`, a jj user sees git's view until jj records something. A separate copy that is made in that time is [a git worktree](#writing), as today.
 
@@ -146,7 +146,7 @@ Apps use Kiro Crew through its SDK, not through its inner code. [PR 19](pr-plan.
 
 - **Only commands on a list,** by their full names, and only with the options that the list allows. It starts with what Dev Fleet needs. Anything else is refused.
   - `op log` and `workspace list` are reads.
-  - `log` and `diff` are [looks](#when-kiro-crew-reads), so an app sees edits that jj hasn't recorded.
+  - `log` and `diff` are [looks](#when-kiro-crew-reads), so an app sees edits that jj hasn't recorded. An app asks when something happened, as the page does, and not on a timer.
   - `git import`, `new` and `rebase` write. `workspace add` joins the list with PR 13b, and `workspace remove` with PR 14.
 - **A write follows [the same rule](#writing) as Kiro Crew's own.** Where git moved last, no jj is started, and the error says so. The app then does it with git, as today.
 - **`workspace add` writes Kiro Crew's record first.** Without one, step 1 of [a removal](#removing-a-workspace) would keep the folder for good.
@@ -308,7 +308,7 @@ jj finds it with one expression: `coalesce(trunk() ~ root(), present(main), @- ~
 - **Always with `-r`.** The default start changed in 0.48.0.
 - **With a `.git` file when the main folder has one,** so that tools that only know git keep working there. Kiro Crew says `--colocate` or `--no-colocate` itself, because a setting of yours can change jj's default.
 - **jj starts git for that,** with the same limits as Kiro Crew's own git calls.
-- **A record is written first,** with the kind, the path and the start, so that a copy cut off half way can be found and cleaned up.
+- **A record is written first,** with the kind, the path, the start and the ID of jj's newest operation, so that a copy cut off half way can be found and cleaned up. [Step 7 of a removal](#removing-a-workspace) needs that ID.
 - **An old copy is used again** only when jj has just recorded its files and nothing was made in it. That's the question of [step 7](#removing-a-workspace).
 - **Copies that exist already** as git worktrees keep working as they do today, until they're removed. The record says which kind each one is.
 - **The person's yes** to a project's hooks and settings, and the project's AWS profile, carry over to the new folder. Today that works for git worktrees only.
@@ -331,11 +331,20 @@ So Kiro Crew checks in this order. Every "no", every error and every time limit 
 | 4 | Read what `jj status` lists as not recorded | It lists anything |
 | 5 | Walk the folder and compare it with the files jj recorded | A file is left over. This finds ignored files, which jj never mentions |
 | 6 | Check for limited checkouts (`jj sparse list`) and git submodules | There are any |
-| 7 | Nothing was made in it. Or the person was given the ID of every change that was | Neither is true |
+| 7 | Nothing was made in it. Or the person was given the ID of every change that was | Neither is true, or jj's list of operations can't tell |
 | 8 | `jj workspace remove <name>`, without `--ignore-working-copy` | jj refuses, for example because of a file over 1 MiB |
 | 9 | Check that the folder and the name are gone | One is left. Say which |
 
-- **What counts as made in it, for step 7?** Every change between its start and its current change, and every one that its own operations left elsewhere. jj's list of operations names the workspace of each. The current change alone says too little: after `jj commit` or `git commit` it's new and empty. And in a test, someone typed `jj new` with the old start after that. Then even the place was the old one, and only the list of operations still showed the work.
+- **What counts as made in it, for step 7?** Every change that the workspace's own operations made or altered. And every change between its start and its current one, except those that the main folder's change sits on. A change only counts while it's still there, and while no remote and no tag has it. So what a fetch brings in doesn't count.
+- **Why both?** The current change alone says too little: after `jj commit` or `git commit` it's new and empty.
+  - *The operations:* in a test, someone typed `jj new` with the old start after that. Then even the place was the old one, and only jj's list of operations still showed the work. It names the workspace of each operation, and puts the name in quotes unless it's a plain one: `"my copy"@`.
+  - *The place:* after `git commit` on a branch in the workspace, a jj command in the main folder can take that commit in first. In the list it's then the main folder's.
+- **When the list can't tell, the folder stays, and the text says why.** That's so when it no longer has the operation that was the newest before the copy was made, because someone cut it with `jj op abandon`. It's also so when a newer operation names no workspace, and after any error.
+- **It can name a change of yours too,** and then the folder stays until you've been told about it. Three cases did that in a test:
+  - The person typed `git commit` on a branch in the main folder, and the `jj status` of step 3 took it in.
+  - Someone fetched in the workspace after upstream had rewritten the branch below the person's change, so jj moved that change.
+  - Someone moved the workspace onto a change that the person had left aside.
+- **It names nothing that jj never saw,** such as a `git commit` that someone left with `git checkout` before any jj command ran there. For a sub-agent's git worktree it's the same today: Kiro Crew [asks where its `HEAD` is](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/crewmate_worktree.py#L1117-L1124).
 - **A copy in which someone built the project stays,** because build output is ignored. Today's git version keeps such a folder too, for sub-agents, Bots and channels.
 - **Never `jj workspace update-stale` before a check.** In a test it took a late edit off the disk and put it in a second version of the change.
 - **Once a copy was made, never delete its folder first.** In a colocated repository, git's own entry stays behind, and [that folder can't be used again](#making-a-workspace), whatever the new name is.
@@ -349,7 +358,15 @@ So Kiro Crew checks in this order. Every "no", every error and every time limit 
 | A new file | Removed, and the file was found again in its change |
 | Work finished with `jj commit`, or with `git commit` where there is a `.git` | Kept, step 7, until the person has its ID. Then removed, and the work was found again |
 | Work finished with `jj commit`, then `jj new` with the old start | Kept, step 7 |
+| The same, in a workspace whose name jj prints in quotes | Kept, step 7 |
+| Work finished with `git commit` on a branch, and jj ran in the main folder first | Kept, step 7 |
+| Work finished, then rebased onto a newer `main` | Kept, step 7, and only that change is named |
+| Work, and jj had to join two commands that ran at once | Kept, step 7 |
+| Work finished, then jj's list of operations was cut | Kept, step 3 or 7 |
 | Nothing, while the person finished a change in the main folder | Removed |
+| Nothing, while the person typed `git commit` on a branch in the main folder | Kept, step 7, until the person has its ID |
+| Nothing, while the person gave the start a new text | Removed |
+| Nothing, and someone fetched, there or in the main folder | Removed |
 | An ignored file | Kept, step 5 |
 | A file over 1 MiB | Kept, step 4 |
 | A new file, while automatic tracking is off | Kept, step 4 |
@@ -357,7 +374,7 @@ So Kiro Crew checks in this order. Every "no", every error and every time limit 
 | A limited checkout | Kept, step 6 |
 | Someone cloned a git repository into it, or made a jj one | Kept, step 5 |
 
-Not in that test: git submodules in step 6, and jj refusing in step 8.
+Not in that test: git submodules in step 6, an operation that names no workspace in step 7, and jj refusing in step 8.
 
 **One gap is left.** Something can still arrive between step 5 and step 8. jj records once more before it deletes, so a normal edit was kept in the test. A new *ignored* file was lost. The gap lasts a moment, step 2 rules out Kiro Crew's own programs, and I know of no way to close it.
 
