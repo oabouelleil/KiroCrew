@@ -5530,6 +5530,33 @@ agent has a head, so a chat switched to another agent never re-sends it. The wri
 is not flushed ahead of the turn: a crash in the debounce window loses it, and that
 chat's later resume then sends no block.
 
+**A dashboard cold start's replay opens with the chat's earlier tool calls.** A text
+replay holds no tool rows, so `earlier_calls` (`chat_turn/replay_tool_calls.py`) puts
+the list of `build_tool_pointers` before it: a line per call (`tool_call_id`, tool,
+arguments, output size) under the session key `get_chat_session` reads the stored output
+back by. It keeps the newest 100 calls at the 1M reference, scaled down like the replay
+budget. The list takes its room in that budget from the oldest messages, never from one
+that begins within the newer half of it, so the start stays within the figure a rotation
+charged. A list that is too long for its room gets fewer lines until it fits, down to
+its heading and the number of calls it leaves out, and is left out where not even those
+fit. A fork holds copies of its parent's messages and none of its tool rows: the calls
+made for a message it still holds, a stopped turn's included, are listed too, up to the
+moment of the split, under the key of the chat they were made in, up to three chats back
+and within its workspace. The fork's own calls take the lines first. Not listed: an id
+`get_chat_session` refuses, the calls of a private transcript, those before the last
+`/clear` and those of a reply a Regenerate is replacing. A message is known by its
+`mid`: from rows stored without one a fork lists none of its parent's calls, and a
+Regenerate still lists those of the replaced reply. With credential redaction on, each
+title and input is redacted before its lines are joined and cut, and an input that is
+JSON text by text before that: a secret can be known by its line alone, and JSON's
+quotes and escapes hide it. Then each line is redacted by itself, and the messages apart
+from the list, so a call that opens a private key hides no other call or message. A start
+waits up to a second for the transcripts another writer holds, then goes on without
+their calls, and a read that fails costs the list, not the start. Kiro Crew's own agents
+without tools (`TOOL_LESS_AGENT_NAMES`), a guest's conversation and a Webex, Feishu or
+WhatsApp group's tab (`is_shared_session_key`) get no list; a context-cap trim and a
+background compaction bring their own.
+
 **Replayed content carries no image reference.** `_replay_rows` and
 `_recall_rows` — the two row builders behind every history vehicle
 (`build_session_replay` and the thread-history fallback in

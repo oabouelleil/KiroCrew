@@ -81,6 +81,9 @@ NON_EGRESS_REDACTION_MODULES: frozenset[str] = frozenset(
         "notifications/cron_mcp_check_note.py",
         # Search matches the redacted text shown in results; it emits nothing.
         "search_shown_text.py",
+        # The tool pointer list applies the redactor `context.py` (a registered sink) hands
+        # it to a title or input before cutting it; `context.py` redacts each line again.
+        "context_assembly/replay.py",
         # The SEL's memo of short strings its full pass left unchanged: it calls the
         # pass it is handed (`sel._redact_text_full`) and emits nothing; the SEL
         # writer is the egress.

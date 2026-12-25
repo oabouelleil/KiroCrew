@@ -111,6 +111,7 @@ if TYPE_CHECKING:
         regenerate_replaced_rows,
         rows_before_regenerate_target,
     )
+    from kiro_crew.dashboard.chat_turn.replay_tool_calls import earlier_calls
     from kiro_crew.dashboard.chat_turn.turn_context import (
         TurnContext,
         _detach_appended_context,
@@ -309,6 +310,8 @@ async def _session_replay_history(
             # tail, behind the trim note, the ledger snapshot and the tool pointers.
             _trim_seed = _take_context_cap_seed(session_key)
             _budget = {"budget_chars": _context_cap_tail_chars(session_key)} if _trim_seed else {}
+            _window = _rotation_replay_window or window_for_provider_client(client)
+            _calls = earlier_calls(context_builder.conversation_log, slot, session_key, _window)
             # Merge the disk transcript and a frozen live-window tail
             # before one budget pass. Exclude this request by identity,
             # whether or not the periodic flush has persisted it yet, the previous
@@ -322,10 +325,11 @@ async def _session_replay_history(
                     current_message=_current_replay_message,
                     exclude_messages=regenerate_replaced_rows(slot)
                     + [q["_responsive_row"] for q in slot._queue if _held_row(slot, q)],
-                    model_window=_rotation_replay_window or window_for_provider_client(client),
+                    model_window=_window,
                     **_budget,
                     clip_newest=bool(_rotation_replay_window),
                     legacy_prefix=False,
+                    opening=None if _trim_seed else _calls,
                 )
                 or ""
             )

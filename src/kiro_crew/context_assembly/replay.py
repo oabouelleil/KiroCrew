@@ -679,8 +679,9 @@ def replay_text(
     budget_chars: int = _REPLAY_BUDGET_CHARS,
     clip_newest: bool = False,
     render_line: Callable[[str], str] | None = None,
-) -> str:
-    """The tail-heavy replay of *messages* within the window-scaled replay budget.
+    opening: Callable[[int], str] | None = None,
+) -> tuple[str, str]:
+    """What opens the replay, and the tail of *messages* within the window-scaled budget.
 
     Keeps as many recent messages as fit, newest first. ``inject`` rows are clipped
     to a per-row ceiling and spend their own share of the budget, so conversation is
@@ -689,6 +690,11 @@ def replay_text(
     ``build_session_replay``). When supplied, *render_line* receives each formatted
     line after the inject cap and before budget checks. Rows are otherwise returned
     unchanged; the caller owns redaction and punctuation folding.
+
+    *opening* gives the text to put before the messages, redacted, at most as many characters
+    as it is handed. Its room comes from the oldest rows, never from one that begins within
+    the newer half of the budget. It is returned apart, so that the caller redacts only the
+    messages.
 
     *budget_chars* is the budget at the reference window: ``_REPLAY_BUDGET_CHARS``
     for every cold start but the conductor context cap's trim, which passes a
@@ -708,8 +714,10 @@ def replay_text(
     # user/assistant rows rather than stopping at the first inject row that spills.
     inject_budget = max(1, replay_budget // _REPLAY_INJECT_BUDGET_DIVISOR)
 
+    opened = ""
     lines: list[str] = []
     total = 0
+    kept = 0  # what the rows that begin within the newer half take
     inject_total = 0
     for m in reversed(messages):
         role = m["role"].title()
@@ -726,24 +734,37 @@ def replay_text(
             break
         if clip_newest and not lines and len(line) > replay_budget:
             line = line[: max(0, replay_budget - len(truncated_mark))] + truncated_mark
+        if total <= replay_budget // 2:
+            kept = total + len(line)
         lines.append(line)
         total += len(line) + 2  # +2 for separator
         if m["role"] == "inject":
             inject_total += len(line) + 2
 
+    if opening is not None:
+        opened = opening(replay_budget - kept)
+        while opened and len(opened) + total - 2 > replay_budget:
+            total -= len(lines.pop()) + 2
     lines.reverse()
-    return "\n\n".join(lines)
+    return opened, "\n\n".join(lines)
 
 
-#: Tool results a context-cap trim's seed names, newest kept; one line each.
+#: Tool results a session started from text is told of, newest kept; one line each.
 TOOL_POINTER_MAX_ROWS = 100
 #: A pointer's tool label and argument summary are cut to these many chars.
 _POINTER_TOOL_CHARS = 40
 _POINTER_ARGS_CHARS = 80
+#: What is redacted of each before that cut: enough to know a secret the cut would part.
+_POINTER_REDACT_CHARS = 8_000
+#: A text inside JSON; the last one has no end where the JSON is cut.
+_JSON_TEXT_RE = re.compile(r'"((?:[^"\\]|\\.)*)(?:"|\Z)', re.DOTALL)
 
 
 def _pointer_args(raw: object) -> str:
-    """A tool call's stored input as one short line: its command, path or query first."""
+    """What a tool call's stored input is told by: its command, path or query first."""
+    # Function scope: see tool_pointer_text.
+    from kiro_crew.platform.tool_paths import TARGET_PATH_KEYS
+
     text = raw if isinstance(raw, str) else ""
     try:
         parsed = json.loads(text) if text else None
@@ -752,55 +773,87 @@ def _pointer_args(raw: object) -> str:
     if isinstance(parsed, dict):
         inner = parsed.get("arguments")
         fields = inner if isinstance(inner, dict) else parsed
-        for name in ("command", "path", "query", "url", "pattern"):
+        for name in ("command", *TARGET_PATH_KEYS, "query", "url", "pattern"):
             value = fields.get(name)
             if isinstance(value, str) and value:
-                text = value
-                break
-        else:
-            text = json.dumps(fields, ensure_ascii=False, sort_keys=True)
-    return " ".join(text.split()).replace("|", "/")[:_POINTER_ARGS_CHARS]
+                return value
+        return json.dumps(fields, ensure_ascii=False, sort_keys=True)
+    return text
 
 
-def tool_pointer_text(rows: list[dict], session_key: str) -> str:
-    """One line per stored tool result in *rows*, newest last, or ``""``.
+def _redacted_line(text: str, redact: Callable[[str], str]) -> str:
+    """The start of *text* as one line, redacted before its own lines are joined.
+
+    What JSON holds is redacted text by text first: its quotes and escapes hide a secret.
+    """
+    if len(text) > _POINTER_REDACT_CHARS:
+        # Without the word this cut parts: half a secret is not known as one.
+        text = re.sub(r"(?:\A|\s)\S*\Z", "", text[:_POINTER_REDACT_CHARS])
+
+    def inside(part: re.Match[str]) -> str:
+        try:
+            inner = json.loads(f'"{part[1]}"', strict=False)
+        except ValueError:
+            return part[0]
+        return json.dumps(_redacted_line(inner, redact), ensure_ascii=False)
+
+    if text.lstrip().startswith(("{", "[")):
+        # More texts than characters are never shown.
+        text = _JSON_TEXT_RE.sub(inside, text, count=_POINTER_ARGS_CHARS)
+    return " ".join(redact(text).split())
+
+
+def tool_pointer_text(
+    rows: list[dict],
+    session_key: str,
+    max_rows: int = TOOL_POINTER_MAX_ROWS,
+    redact: Callable[[str], str] = str,
+) -> str:
+    """One line per stored tool result in *rows*, the newest *max_rows*, newest last, or ``""``.
 
     ``tool_call_id | tool | args | size``: the id ``get_chat_session(tool_call_id=...)``
-    reads back. A trimmed session's seed carries it, so a tool result that left the
-    model's context can still be named and fetched. Returned unredacted; the caller
-    redacts.
+    reads back; a call whose id that tool refuses is left out. A session started from text
+    carries it, so a tool result that left the model's context can still be named and
+    fetched. *redact* gets each title and input before its lines are joined and cut, since
+    neither a joined nor a cut secret is known as one; the caller redacts each line again.
     """
     # Function scope: this owner imports no kiro_crew module at module scope.
     from kiro_crew.tool_row_prefix import strip_tool_row_lead
+    from kiro_crew.validation import _TOOL_CALL_ID_CHARS, MAX_SHORT_STRING
+
+    def short(text: str, limit: int) -> str:
+        return _redacted_line(text, redact).replace("|", "/")[:limit]
 
     # An approved call stores two rows under one id; the newest one stands for both.
-    by_id: dict[str, str] = {}
+    by_id: dict[str, dict] = {}
     for row in rows:
         meta = row.get("meta") if isinstance(row, dict) else None
         if row.get("role") != "tool" or not isinstance(meta, dict):
             continue
         call_id = meta.get("tool_call_id")
-        if not isinstance(call_id, str) or not call_id:
+        if not isinstance(call_id, str) or not 0 < len(call_id) <= MAX_SHORT_STRING:
             continue
-        label = strip_tool_row_lead(str(row.get("content") or "")).strip()
-        label = " ".join(label.split()).replace("|", "/")[:_POINTER_TOOL_CHARS] or "tool"
-        output = meta.get("output")
-        size = len(output) if isinstance(output, str) else 0
+        if not _TOOL_CALL_ID_CHARS.issuperset(call_id):
+            continue
         by_id.pop(call_id, None)
-        by_id[call_id] = (
-            f"{call_id} | {label} | {_pointer_args(meta.get('input'))} | {size:,} chars"
-        )
-    lines = list(by_id.values())
-    if not lines:
+        by_id[call_id] = row
+    if not by_id:
         return ""
-    dropped = len(lines) - TOOL_POINTER_MAX_ROWS
+    dropped = max(0, len(by_id) - max_rows)
+    lines = []
+    for call_id, row in list(by_id.items())[dropped:]:
+        label = short(strip_tool_row_lead(str(row.get("content") or "")), _POINTER_TOOL_CHARS)
+        args = short(_pointer_args(row["meta"].get("input")), _POINTER_ARGS_CHARS)
+        output = row["meta"].get("output")
+        size = len(output) if isinstance(output, str) else 0
+        lines.append(f"{call_id} | {label or 'tool'} | {args} | {size:,} chars")
     header = (
         f"[Tool results not in context, newest last; session_key: {session_key}. "
         "Format: tool_call_id | tool | args | output size.]"
     )
     if dropped > 0:
         header += f"\n({dropped} older results not listed.)"
-    return header + "\n" + "\n".join(lines[-TOOL_POINTER_MAX_ROWS:])
+    return "\n".join([header, *lines])
 
 
 def thread_history_text(recent: list[dict], caps: _budgets._ResolvedCaps) -> str:

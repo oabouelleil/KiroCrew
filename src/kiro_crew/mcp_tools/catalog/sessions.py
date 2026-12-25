@@ -121,7 +121,8 @@ def schemas() -> list[dict[str, Any]]:
                             "Optional: return only the stored output (up to "
                             f"{TOOL_CALL_OUTPUT_MAX_CHARS:,} "
                             "chars) of the tool call with this id in that session, as "
-                            "listed after a context trim. Local transcripts only."
+                            "listed at the top of a session that continues an earlier one. "
+                            "Local transcripts only."
                         ),
                     },
                 },

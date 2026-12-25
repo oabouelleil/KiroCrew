@@ -86,7 +86,7 @@ begin on its own line; the assembly newline-terminates the caller's
 | 18 | `## Recent Session Context` | `conversation_log.recent_with_provenance` | `memory` group; left out on the first turn after a conversation reset (`/clear`, Reset conversation), when the dashboard turn passes `conversation_reset=True`, because its snippets would be the forgotten turns |
 | 19 | `[FOLDER STEERING …]` | `context_assembly/inclusion.py` → `_render_folder_steering_section`, bounded by `_STEERING_CAP` (a fixed allowance, not a share of the base) | every provider; non-member chat, `project` group, not a minimal run; a slim resume re-sends it under the post-compaction gate, unless the provider reports compaction (a member's envelope carries it instead) |
 | 20 | `[RESPONSE PREFERENCES]` | `_build_response_preferences_section` | reply-style level set; a Bot whose own Focus has its reply-style switch on (`member.member_soul`) gets the reply language only; not a sub-agent or a workflow step (`sections.AGENT_READ_SOURCES`) |
-| 21 | `[CONVERSATION HISTORY …]` | outer replay, `build_session_replay`; its header names what a text replay omits (tool calls, their results, unwritten reasoning) | compressed history passed |
+| 21 | `[CONVERSATION HISTORY …]` | outer replay, `build_session_replay`; its header names what a text replay omits (tool calls, their results, unwritten reasoning), and a dashboard cold start opens it with the list of the earlier calls (`earlier_calls`) | compressed history passed |
 
 **The session head moves rows 1, 2 and 4a out of the message on KAS.** For a
 dashboard chat of the default agent with the managed prompt stub, on a KAS known to

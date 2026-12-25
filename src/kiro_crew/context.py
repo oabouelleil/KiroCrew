@@ -1458,6 +1458,7 @@ def build_session_replay(
     exclude_messages: list[dict] | None = None,
     clip_newest: bool = False,
     legacy_prefix: bool = False,
+    opening: "Callable[[int], str] | None" = None,
 ) -> str | None:
     """Build session replay from KiroCrew's conversation_log.
 
@@ -1487,7 +1488,7 @@ def build_session_replay(
     prompt path will render it before budgeting and clipping. *legacy_prefix*
     selects the legacy dashboard-prefix render; the default is the context-builder
     render. Every other replay carries the newest row whole. Rotation notices are
-    left out either way (``_replay_rows``).
+    left out either way (``_replay_rows``). *opening*: see ``replay_text``.
     """
     messages = _replay_rows(
         conversation_log,
@@ -1519,18 +1520,20 @@ def build_session_replay(
                 return _neutralize_structural_markers(line)
             return _markers._neutralize_context_payload(_markers.neutralize_replay_sender_tag(line))
 
-    replay = _replay.replay_text(
+    opened, replay = _replay.replay_text(
         messages,
         model_window,
         budget_chars=budget_chars,
         clip_newest=clip_newest,
         render_line=render_line if clip_newest else None,
+        opening=opening,
     )
     # An output seam: the owner's redaction setting may stand the credential pass down here.
     # The credential pass masks a credential inside a URL as well; no URL is replaced whole.
     with redaction_seams.output_seam(redaction_seams.ACP_PROMPT):
         replay, _ = redact_credentials(replay)
-    return replay.translate(_MULTIBYTE_TABLE)
+    # *opened* came redacted: in one text with it, a key a call opens would hide every message.
+    return opened + replay.translate(_MULTIBYTE_TABLE)
 
 
 def background_compaction_text(rows: list[dict]) -> str:
@@ -1558,32 +1561,41 @@ def seed_prompt_text(text: str) -> str:
     return text
 
 
-def build_tool_pointers(conversation_log: "ConversationLog | None", session_key: str) -> str:
-    """The tool-result pointer list a context-cap trim's seed carries, redacted, or ``""``.
+def build_tool_pointers(
+    conversation_log: "ConversationLog | None",
+    session_key: str,
+    *,
+    keep: "Callable[[list[dict]], list[dict]] | None" = None,
+    max_rows: int = _replay.TOOL_POINTER_MAX_ROWS,
+) -> str:
+    """The tool-result pointer list a session started from text carries, redacted, or ``""``.
 
     Read through the guarded derivation seam with each key's rotated archive, so an id
-    listed before a rotation stays fetchable, and a private or busy transcript lists
-    nothing; see ``context_assembly.replay.tool_pointer_text``. Only rows after the
+    listed before a rotation stays fetchable, and a private transcript lists nothing (a
+    busy one raises); see ``context_assembly.replay.tool_pointer_text``. Only rows after the
     last ``/clear`` are listed: a call the person cleared away is not named again.
+    *keep* picks from those rows the ones to list.
     """
     from kiro_crew.history import TranscriptBusy, TranscriptWithheld
+    from kiro_crew.security import redact
 
     if conversation_log is None:
         return ""
     try:
         rows, _keys = conversation_log.derive_messages_chained_full_with_keys(session_key)
-    except (TranscriptBusy, TranscriptWithheld):
+    except TranscriptBusy:
+        raise
+    except TranscriptWithheld:
         return ""
     for i in range(len(rows) - 1, -1, -1):
         if is_clear_command_row(rows[i]):
             rows = rows[i + 1 :]
             break
-    text = _replay.tool_pointer_text(rows, session_key)
-    if not text:
-        return ""
-    text, _ = redact_exfiltration_urls(text)
-    text, _ = redact_credentials(text)
-    return text.translate(_MULTIBYTE_TABLE)
+    text = _replay.tool_pointer_text(keep(rows) if keep else rows, session_key, max_rows, redact)
+    # Line by line, so that a call that opens a private key hides no other call. Again behind
+    # the fold, since the hyphens it makes of a long dash can open one.
+    lines = [redact(redact(line).translate(_MULTIBYTE_TABLE)) for line in text.split("\n")]
+    return "\n".join(lines)
 
 
 def _skills_injection_plan(
