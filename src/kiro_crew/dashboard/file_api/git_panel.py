@@ -1140,9 +1140,9 @@ def _branch_file_patch(
 def _branch_diff(git_cmd: list[str], base: str, env: dict) -> dict:
     """The committed changes on HEAD since it left the base branch. Worker thread only.
 
-    The base is the first of ``_BRANCH_DIFF_BASE_REFS`` that exists: the
-    remote's default branch, the remote's ``main``, then a local ``main``, with
-    the older default name after each ``main``. The diff
+    The base is the first of ``_BRANCH_DIFF_BASE_REFS`` that exists and shares
+    history with HEAD: the remote's default branch, the remote's ``main``, then a
+    local ``main``, with the older default name after each ``main``. The diff
     runs from the merge base to HEAD, so commits the base gained since are not
     shown and uncommitted work (the Changes list) is not part of it. Up to
     ``_BRANCH_DIFF_MAX_FILES`` files are shown within one blob byte budget; a
@@ -1158,13 +1158,18 @@ def _branch_diff(git_cmd: list[str], base: str, env: dict) -> dict:
     if refs_rc != 0:
         return {"_unavailable": True}
     found = dict(line.split("\0", 1) for line in refs_out.splitlines() if "\0" in line)
-    ref = next((found[r] or r for r in _BRANCH_DIFF_BASE_REFS if r in found), "")
-    if not ref:
+    refs = [found[r] or r for r in _BRANCH_DIFF_BASE_REFS if r in found]
+    if not refs:
         return {"repo": True, "base": None, "diff": "", "omitted": 0}
+    for ref in refs:
+        mb_rc, mb_out, mb_cut = _run_git_bounded(
+            [*git_cmd, "merge-base", ref, "HEAD"], cwd=base, env=env, timeout=10
+        )
+        # Exit 1 means no shared history, so the next base is tried. A git killed
+        # on Windows exits 1 too, and that is a failure.
+        if mb_rc != 1 or mb_cut:
+            break
     label = ref.removeprefix("refs/remotes/").removeprefix("refs/heads/")
-    mb_rc, mb_out, _ = _run_git_bounded(
-        [*git_cmd, "merge-base", ref, "HEAD"], cwd=base, env=env, timeout=10
-    )
     root_rc, root_out, _ = _run_git_bounded(
         [*git_cmd, "rev-parse", "--show-toplevel"], cwd=base, env=env, timeout=5
     )

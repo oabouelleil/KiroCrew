@@ -209,6 +209,60 @@ async def test_without_origin_head_the_remotes_branch_beats_an_old_local_one(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("origin_head", [True, False], ids=["origin-head", "no-origin-head"])
+async def test_passes_over_a_base_that_shares_no_history(
+    repo: Path, tmp_path: Path, origin_head: bool
+) -> None:
+    other = tmp_path / "other"
+    other.mkdir()
+    _git(other, "init", "-q", "-b", "main")
+    _commit(other, "unrelated", **{"theirs.txt": "theirs\n"})
+    _git(repo, "remote", "add", "origin", str(other))
+    _git(repo, "fetch", "-q", "origin")
+    _git(repo, "remote", "set-head", "origin", "main")
+    if not origin_head:
+        _git(repo, "remote", "set-head", "origin", "--delete")
+    _commit(repo, "my work", **{"mine.txt": "mine\n"})
+
+    status, data = await _get(repo)
+
+    assert (status, data.get("base")) == (200, "main")
+    assert "b/mine.txt" in data["diff"] and "theirs.txt" not in data["diff"]
+
+
+@pytest.mark.asyncio
+async def test_a_branch_that_shares_history_with_no_base_is_unavailable(repo: Path) -> None:
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    _git(repo, "switch", "-q", "--orphan", "lonely")
+    _commit(repo, "my work", **{"mine.txt": "mine\n"})
+
+    status, data = await _get(repo)
+
+    assert (status, data.get("code")) == (503, "git_branch_diff_unavailable")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [(128, "", False), (1, "", True)], ids=["fatal", "killed"])
+async def test_a_failed_merge_base_does_not_move_on_to_the_next_base(
+    repo: Path, monkeypatch, failure: tuple[int, str, bool]
+) -> None:
+    """Windows gives a killed git exit code 1, git's own answer for no shared history."""
+    _git(repo, "update-ref", "refs/remotes/origin/main", "main")
+    real_run = files_mod._run_git_bounded
+
+    def run(args, *rest, **kw):
+        if args[-3:-1] == ["merge-base", "refs/remotes/origin/main"]:
+            return failure
+        return real_run(args, *rest, **kw)
+
+    monkeypatch.setattr(files_mod, "_run_git_bounded", run)
+
+    status, data = await _get(repo)
+
+    assert (status, data.get("code")) == (503, "git_branch_diff_unavailable")
+
+
+@pytest.mark.asyncio
 async def test_masks_each_whole_body_before_diffing(repo: Path) -> None:
     """A hunk shows key lines without the PEM frame the redactor reads them by."""
     rnd = random.Random(7)
