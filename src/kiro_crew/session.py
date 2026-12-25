@@ -654,6 +654,7 @@ class SessionManager:
     turn_token = _claims.turn_token
     turn_prompt_in_flight = _claims.turn_prompt_in_flight
     note_turn_landed = _claims.note_turn_landed
+    forget_left_session = _claims.forget_left_session
     settle_turn = _claims.settle_turn
     _safe_cleanup = _claims._safe_cleanup
     is_busy = _claims.is_busy

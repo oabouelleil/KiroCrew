@@ -257,6 +257,7 @@ _MEMBERS: dict[str, tuple[str, object, str, str]] = {
     "holds_kiro_process_of_unknown_account": ("function", False, "542f3ac72725", "teardown"),
     "forget_conversation": ("function", False, "4b576121a346", "claims"),
     "forget_conversation_if_sid": ("function", False, "70e3d61c5764", "claims"),
+    "forget_left_session": ("function", False, "958babeb61c8", "claims"),
     "fresh_start_unclaimed": ("function", False, "1eda252b53bd", "claims"),
     "get_agent": ("function", False, "f1d40e624ae4", "claims"),
     "get_agent_selection": ("function", False, "b3496bff0391", "claims"),

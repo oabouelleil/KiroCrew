@@ -485,7 +485,7 @@ class TestAResumedKeyRejoinsItsTree:
             await mgr.get_or_create("dashboard:chat-1", agent="kirocrew", memory_mode=memory_mode)
             assert all("shared_scratch" not in call.kwargs for call in factory.call_args_list)
             if memory_mode == "persistent":
-                mgr._session_map.clear_sid.assert_called_once_with("dashboard:chat-1")
+                mgr._session_map.leave_session.assert_called_once_with("dashboard:chat-1")
         finally:
             await mgr.close_all()
 

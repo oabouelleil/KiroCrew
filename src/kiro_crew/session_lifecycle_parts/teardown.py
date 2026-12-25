@@ -225,7 +225,8 @@ async def reset(
     ``session/load`` and make a speculative start refuse the key as resumable. Decided
     from the popped session in the pop's lock hold, so a turn that claimed it first
     keeps the pointer. Unlike ``clear_conversation`` it arms no replay suppression:
-    nothing is being thrown away.
+    nothing is being thrown away. A session that start replaced in a provider switch
+    is mapped again (``SessionMap.drop_unused_session``).
 
     ``refuse_only_on_active_turn`` narrows ``skip_if_busy`` to a DECLARED turn, which a
     caller acting on an explicit user request needs: a channel member holds its lease for
@@ -388,7 +389,10 @@ async def reset(
         # be published across that suspension. Releasing an ``asyncio.Lock``
         # wakes its waiter without yielding, so control reaches this line before
         # any of them runs, and this clear cannot erase a successor's pointer.
-        owner._session_map.clear_sid(key)
+        if clear_conversation:
+            owner._session_map.clear_sid(key)
+        else:
+            owner._session_map.drop_unused_session(key)
     if shared_children:
         await self._stop_shared_children(key, shared_children)
     shutdown_error: BaseException | None = None
@@ -663,7 +667,7 @@ async def remove(
             await record_session_ended(key, end_reason=END_REASON_REMOVED)
     if drop_sid:
         # Before the first await past the lock, for the reason ``reset`` gives.
-        owner._session_map.clear_sid(key)
+        owner._session_map.drop_unused_session(key)
     # OUTSIDE the ``if session`` guard, because a live provider is not what makes this
     # a parent end. A reset pops the session and keeps the conversation, so the tab
     # close that follows arrives with ``session is None`` while the children are still
@@ -789,7 +793,7 @@ async def remove_if_unclaimed(self: SessionLifecycleService, key: str) -> bool:
     if drop_sid:
         # Before any await, for the reason ``reset``'s clear gives: no successor can
         # have mapped a sid for the key since the lock was released.
-        owner._session_map.clear_sid(key)
+        owner._session_map.drop_unused_session(key)
     await asyncio.to_thread(self._deps.get_unlink_session_queue(), session)
     try:
         await shutdown_retiring_unused(owner._session_map, key, session.provider)

@@ -875,9 +875,10 @@ async def _claim_chat_session(request: web.Request, state: Any, slot: Any, key: 
     observation stays armed for the chat's next turn, whose claim writes the
     session-start context and the first-claim rows. It resumes the chat's saved
     session when the resume hint names one, and once more fresh when the resume is
-    refused because nothing is saved; a chat whose saved session cannot be loaded
-    this way is refused again. The claim is given back at once, as no turn
-    follows, by the background start's own ending (``_keep_claimed_session``).
+    refused because nothing is saved or another harness's session is; a chat whose
+    saved session cannot be loaded this way is refused again, unless another harness
+    had the chat in between. The claim is given back at once, as no turn follows, by
+    the background start's own ending (``_keep_claimed_session``).
     None when the bindings leave the start to the first turn, the start is refused
     or fails, or the chat was closed or its bindings changed while the session it
     created started (that session is removed, as the background start removes it).
@@ -1201,6 +1202,8 @@ async def api_kas_run_start(request: web.Request) -> web.Response:
         "the request appears in this chat. Kiro Agent posts a summary here when the run ends.",
         "msg msg-a",
     )
+    # The session a provider switch left does not know the run.
+    state.sessions.forget_left_session(effective_session_key(slot))
     state.push_slots_update()
     _audit_authorization(request, "workflow.kas.start", "allowed")
     return web.json_response({"slot": slot.key, "workflowId": workflow_id, "run": _redact_obj(row)})
