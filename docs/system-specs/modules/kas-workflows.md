@@ -797,8 +797,9 @@ dashboard which engine serves workflows: `kas` only when the gate holds, else
   first-turn observation to the chat's next turn, at the owner's start priority and
   without waiting on a busy session. It resumes the saved session when the resume
   hint names one, starts fresh once more when that resume is refused because
-  nothing was saved, and gives the claim back at once through the background
-  start's own ending (`_keep_claimed_session`). A chat closed while that
+  nothing was saved or another harness's session was, and gives the claim back at
+  once through the background start's own ending (`_keep_claimed_session`). A chat
+  closed while that
   claim starts its session gets the same 400 `invalid_slot`, and the session the
   claim registered is removed as the background start removes one
   (`_remove_if_slot_closed`), so no run starts on it. A chat whose bindings change
@@ -834,7 +835,9 @@ dashboard which engine serves workflows: `kas` only when the gate holds, else
   request appears in this chat. Kiro Agent posts a summary here when the run
   ends."; a step's held permission request is drawn in that chat above its
   composer by the workflow panel's composer approvals, and listed in the
-  notification bell), records `workflow.kas.start allowed` and answers 200
+  notification bell), drops the session a provider switch left, which does not know
+  the run (`SessionManager.forget_left_session`), records
+  `workflow.kas.start allowed` and answers 200
   `{slot, workflowId, run}`, `run` being the router's row for the run. No turn is
   queued and nothing is kept. The observe starter loads the window too: for a chat
   restored at gateway start the observe turn is queued once the window is loaded, after the

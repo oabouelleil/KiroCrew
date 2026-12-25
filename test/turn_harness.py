@@ -640,6 +640,7 @@ _SESSION_ANSWERS: dict[str, Any] = {
     "destroy": None,
     "effective_autocompact_pct": 80.0,
     "first_turn_history_owed_pending": False,
+    "forget_left_session": None,
     # A real turn already claimed the healthy session: no prewarm is waiting.
     "fresh_start_unclaimed": False,
     "get_pid": None,

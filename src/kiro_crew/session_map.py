@@ -184,6 +184,27 @@ NATIVE_FORK_FIELD = "native_fork"
 #: host's memories its chat is not granted must stop resuming that session.
 KAS_MEMORY_FIELD = "kas_memory"
 
+#: What an entry records about its mapped session, beside the chat's own settings.
+_SESSION_FIELDS = (
+    "sid",
+    "provider",
+    "cwd",
+    KAS_MEMORY_FIELD,
+    HEAD_SID_FIELD,
+    UNLANDED_SID_FIELD,
+)
+
+#: The session a provider switch left: its :data:`_SESSION_FIELDS`, its :data:`COMPACTED_FLAG`
+#: when set, and in ``replaced_by`` the session that took its place. No harness loads another
+#: one's session, so the new one starts empty, and until it answers this is the only session
+#: that holds the conversation. The next cold start maps it again if that same session is still
+#: mapped and unlanded then, and drops it otherwise (:meth:`SessionMap.return_to_left_session`).
+#: The end of a new session no turn prompted maps it again too
+#: (:meth:`SessionMap.drop_unused_session`). A dashboard turn's first output, a landed turn on
+#: any surface, a workflow run started on the new session and every clear of ``sid`` drop it at
+#: once.
+LEFT_SESSION_FIELD = "left_session"
+
 # Flags that are durable SETTINGS rather than session-scoped state, and so keep
 # their entry alive through :meth:`SessionMap.prune`. Membership is opt-in
 # BECAUSE immortality has a cost: an entry that prune can never collect is a row
@@ -404,11 +425,12 @@ def _stash_and_clear_sid(entry: dict) -> bool:
     reader of it can use, so the field cannot be written by only some of them.
 
     The KAS memory mode describes only the mapped SID, so it is dropped with
-    the pointer. A pending native fork is dropped too, even with no ``sid`` to
-    stash: it would otherwise restore a conversation the caller has just
-    cleared.
+    the pointer. A pending native fork and the session a provider switch left are
+    dropped too, even with no ``sid`` to stash: either would otherwise restore a
+    conversation the caller has just cleared.
     """
     fork_dropped = entry.pop(NATIVE_FORK_FIELD, None) is not None
+    entry.pop(LEFT_SESSION_FIELD, None)
     mode_dropped = entry.pop(KAS_MEMORY_FIELD, None) is not None
     sid = entry.get("sid")
     if not sid:
@@ -977,6 +999,9 @@ class SessionMap:
             _sids.note_replaced_sid(existing, sid)
             existing["sid"] = sid
             existing.pop(NATIVE_FORK_FIELD, None)
+            left = existing.get(LEFT_SESSION_FIELD)
+            if isinstance(left, dict):
+                left.setdefault("replaced_by", sid)
             if provider:
                 existing["provider"] = provider
             if not sid or kas_memory == "":
@@ -1001,13 +1026,16 @@ class SessionMap:
         """Drop *key*'s stored CWD, keeping its resume sid.
 
         A resume with no requested cwd restores the stored one, so a project the user
-        removed would otherwise come back on the next resume.
+        removed would otherwise come back on the next resume, or with the session a
+        provider switch left.
         """
-        entry = self._data.get(canonical_key(key))
-        if not entry or "cwd" not in entry:
-            return
-        del entry["cwd"]
-        self._save()
+        entry = self._data.get(canonical_key(key)) or {}
+        records = [entry, entry.get(LEFT_SESSION_FIELD)]
+        stored = [rec for rec in records if isinstance(rec, dict) and "cwd" in rec]
+        for record in stored:
+            del record["cwd"]
+        if stored:
+            self._save()
 
     def get_cwd(self, key: str) -> str:
         """Return the stored CWD for *key*, or '' if not set."""
@@ -1040,8 +1068,8 @@ class SessionMap:
     def clear_sid(self, key: str) -> bool:
         """Clear the stored session ID without removing the entry.
 
-        Used on provider switch (the SID is incompatible with the new
-        provider) and by the poisoned-conversation discard. The cleared sid
+        Used where the session must not be resumed, such as the poisoned-conversation
+        discard; a provider switch keeps a way back (:meth:`leave_session`). The cleared sid
         is stashed as ``discarded_sid`` so the operation is diagnosable and
         manually reversible — the native conversation still exists on disk;
         only the pointer to it is dropped.
@@ -1061,6 +1089,67 @@ class SessionMap:
         if _stash_and_clear_sid(entry):
             self._save()
         return pointer_dropped
+
+    @_guarded
+    def leave_session(self, key: str) -> None:
+        """:meth:`clear_sid` for a provider switch, keeping *key*'s session for a way back.
+
+        See :data:`LEFT_SESSION_FIELD`.
+        """
+        entry = self._data.get(canonical_key(key))
+        if not entry or not entry.get("sid"):
+            return
+        left = {field: entry[field] for field in _SESSION_FIELDS if field in entry}
+        if self.get_flag(key, COMPACTED_FLAG):
+            left[COMPACTED_FLAG] = True
+        _stash_and_clear_sid(entry)
+        entry[LEFT_SESSION_FIELD] = left
+        self._save()
+
+    @_guarded
+    def return_to_left_session(self, key: str) -> None:
+        """Map *key* to the session it left, if its replacement is still mapped and unlanded.
+
+        For every cold start, before it reads the map: the session's own harness then
+        resumes it, and another one leaves it again. A session that is not mapped again
+        is dropped, so a mark written later cannot bring it back.
+        """
+        entry = self._data.get(canonical_key(key)) or {}
+        unlanded = self.sid_unlanded_pending(key)
+        left = entry.pop(LEFT_SESSION_FIELD, None)
+        if not isinstance(left, dict):
+            return
+        if unlanded and left.get("replaced_by") == entry["sid"]:
+            _sids.note_replaced_sid(entry, left.get("sid", ""))
+            for field in _SESSION_FIELDS:
+                if field in left:
+                    entry[field] = left[field]
+                else:
+                    entry.pop(field, None)
+            self.set_flag(key, COMPACTED_FLAG, bool(left.get(COMPACTED_FLAG)))
+        self._save()
+
+    @_guarded
+    def drop_unused_session(self, key: str) -> None:
+        """:meth:`clear_sid` for a session no turn prompted, giving its place back.
+
+        The session it replaced in a provider switch is mapped again.
+        """
+        entry = self._data.get(canonical_key(key)) or {}
+        sid, left = entry.get("sid"), entry.get(LEFT_SESSION_FIELD)
+        if sid and isinstance(left, dict) and left.get("replaced_by") == sid:
+            entry[UNLANDED_SID_FIELD] = sid
+            self._touch()
+            self.return_to_left_session(key)
+        else:
+            self.clear_sid(key)
+
+    @_guarded
+    def forget_left_session(self, key: str) -> None:
+        """Drop the session *key* left: it does not hold what the new one answered."""
+        entry = self._data.get(canonical_key(key))
+        if entry and entry.pop(LEFT_SESSION_FIELD, None) is not None:
+            self._save()
 
     @_guarded
     def mark_sid_unlanded(self, key: str, sid: str) -> bool:

@@ -80,6 +80,8 @@ async def _report_consumed(turn, consumed: bool = True, *, irreversible: bool = 
     slot = turn.slot
     if irreversible and not turn._irreversible_consumption_reported:
         turn._irreversible_consumption_reported = True
+        # The session a provider switch left does not hold this turn's output.
+        turn.state.sessions.forget_left_session(turn.session_key)
         if _on_irreversibly_consumed is not None:
             try:
                 result = _on_irreversibly_consumed()

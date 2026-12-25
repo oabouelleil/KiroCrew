@@ -8,7 +8,7 @@ would then name no key at all. So :meth:`SessionMap.set` keeps the id it replace
 mapped one, or the one a clear stashed in ``discarded_sid``) in ``previous_sids``, newest
 first and at most :data:`MAX_PREVIOUS_SIDS`, when that id was a Kiro Agent session's, and
 :func:`sids_by_key` answers every key's ids, the mapped one first. Nothing resumes an
-earlier id; the list is only for finding the key.
+id from the list; it is only for finding the key.
 
 Each function here whose first parameter is ``self`` is a ``SessionMap`` method: the class
 binds it by name, so it reads the map's own state on the instance, and a patch of the method

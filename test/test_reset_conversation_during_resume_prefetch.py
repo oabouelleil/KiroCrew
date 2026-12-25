@@ -34,6 +34,7 @@ from session_helpers import (  # noqa: F401 -- the fixture is requested by name
     cfg_fixture,
 )
 
+from kiro_crew.acp.types import PROVIDER_LABEL_CLAUDE
 from kiro_crew.dashboard.chat_handlers import api_chat_slot_reset_conversation
 from kiro_crew.dashboard.state import DashboardState, _ChatSlot
 from kiro_crew.session import SessionManager
@@ -183,6 +184,7 @@ async def test_a_reset_during_a_native_fork_prefetch_is_refused(cfg, tmp_path, m
     pointer before the load, so only the prefetch's announcement says what it
     brings back. The fork is the claude harness's (``set_fork_request``)."""
     mgr, state, gate, entered = _harness(cfg, tmp_path, monkeypatch, backend="claude")
+    mgr._session_map.set(KEY, SID, provider=PROVIDER_LABEL_CLAUDE)
     mgr._session_map.clear_sid(KEY)
     mgr._session_map.set_native_fork(KEY, SID, "message-1")
     prefetch = asyncio.create_task(
@@ -193,7 +195,7 @@ async def test_a_reset_during_a_native_fork_prefetch_is_refused(cfg, tmp_path, m
     try:
         await async_wait_until(lambda: len(entered) == 1, describe=lambda: len(entered))
         assert mgr._session_map.get_native_fork(KEY) is None  # dropped before the load
-        assert mgr._session_map.get(KEY) is None  # and no sid to load
+        assert not mgr._session_map.get(KEY)  # and no sid to load
 
         status, body = await _reset(state, False)
 

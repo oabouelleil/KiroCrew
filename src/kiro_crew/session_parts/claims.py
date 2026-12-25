@@ -854,7 +854,8 @@ def note_turn_landed(self: SessionManager, key: str) -> None:
     Called where each engine already decides it (its stop reason succeeded), so
     the end of this attempt confirms the inline marks it received. An attempt
     that ends with no note revokes them. A landed turn also settles the
-    persisted post-compaction mark the turn consumed.
+    persisted post-compaction mark the turn consumed, and drops the session a
+    provider switch left.
     """
     ledger = getattr(self, "parent_turns", None)
     if ledger is not None:
@@ -862,6 +863,18 @@ def note_turn_landed(self: SessionManager, key: str) -> None:
     compaction = getattr(self, "_compaction", None)
     if compaction is not None:
         compaction.note_reinjection_landed(key)
+    forget_left_session(self, key)
+
+
+def forget_left_session(self: SessionManager, key: str) -> None:
+    """Drop the session a provider switch left (``SessionMap.LEFT_SESSION_FIELD``).
+
+    A dashboard turn calls this at its first output, however it ends, because the old
+    session does not hold that output.
+    """
+    session_map = getattr(self, "_session_map", None)
+    if session_map is not None:
+        session_map.forget_left_session(self._fold_key(key))
 
 
 async def _safe_cleanup(self: SessionManager, provider: LLMProvider, session_id: str) -> None:

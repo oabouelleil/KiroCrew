@@ -268,6 +268,12 @@ class SessionRegistryState:
     #: (``AcpResumeNotRestored``): a later prefetch of that sid is refused before it
     #: starts a process. In memory only; registering a session for the key drops it.
     refused_resume_sids: dict[str, str] = field(default_factory=dict)
+    #: Per key, the mapped sid a start found to be another harness's: a fresh speculative
+    #: start may replace it. The next resume prefetch compares again, because the chat can
+    #: be back on that sid's harness; once that refuses its load too, a fresh speculative
+    #: start may replace it there. Dropped in the same way, except by the start that
+    #: changed the harness.
+    other_harness_sids: dict[str, str] = field(default_factory=dict)
     #: Per fenced key, a receipt for every start the fence caught past its spawn
     #: door and whose reservation was then removed WHILE the fence was still up:
     #: the start returned during the ending caller's passes, its registration

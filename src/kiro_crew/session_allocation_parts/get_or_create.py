@@ -803,6 +803,9 @@ async def _get_or_create_impl(
     # A rewind's (source sid, fork point): restores history like a resume, so
     # it is gated, placed and kept off the warm pool like one.
     native_fork: tuple[str, str] | None = None
+    # The harness of the session either one names. Read with it: another start of this
+    # chat can map its own session before this one compares harnesses (below).
+    saved_label = ""
     is_stateless = (
         key in (constants.background_key, constants.heartbeat_key)
         or key in constants.stateless_keys
@@ -813,11 +816,14 @@ async def _get_or_create_impl(
     if app_keyed:
         require_app_conversation(owner._session_map, key, owning_app)
     if not is_stateless:
+        owner._session_map.return_to_left_session(key)
         resume_sid = owner._session_map.get(key)
         if not resume_sid:
             native_fork = owner._session_map.get_native_fork(key)
+        saved_label = owner._session_map.get_provider(key) or constants.provider_label_default
     had_resume_sid = bool(resume_sid)
-    if speculative and (resume_sid or native_fork) and not speculative_resume:
+    elsewhere = had_resume_sid and self.state.other_harness_sids.get(key) == resume_sid
+    if speculative and (resume_sid or native_fork) and not (speculative_resume or elsewhere):
         raise SpeculativeResumeRefused(key)
     # A resume prefetch with nothing to load (its hint named an entry the
     # lookup above pruned) would be refused once its start ended (below): refuse
@@ -826,7 +832,7 @@ async def _get_or_create_impl(
     if speculative and speculative_resume and not (resume_sid or native_fork):
         raise SpeculativeResumeRefused(key)
     # So would a prefetch of a sid whose load already replayed no turn (recorded below).
-    if speculative and resume_sid and self.state.refused_resume_sids.get(key) == resume_sid:
+    if speculative_resume and resume_sid and self.state.refused_resume_sids.get(key) == resume_sid:
         raise SpeculativeResumeRefused(key)
 
     from kiro_crew.session_capabilities import prepare_runtime
@@ -1385,10 +1391,19 @@ async def _get_or_create_impl(
                 if is_claude_now
                 else self._deps.provider_label(provider)
             )
-            if self._deps.detect_provider_switch(owner._session_map, key, current_provider):
+            if (
+                self._deps.detect_provider_switch(owner._session_map, key, current_provider)
+                or saved_label != current_provider
+            ):
+                # The saved sid stays in the map until this session registers (below),
+                # so a start that fails before then leaves the old harness its session.
+                # Noted for the fresh speculative start that may follow a refused resume prefetch.
+                self.state.other_harness_sids[key] = resume_sid
                 resume_sid = None
                 provider_switched = True
-                owner._session_map.clear_sid(key)
+            elif speculative and self.state.refused_resume_sids.get(key) == resume_sid:
+                # The chat was on another harness, and its own had nothing to load.
+                resume_sid = None
         _drop_a_resume_that_would_move()
 
         memory_withdrawn = bool(resume_sid) and plan is not None and plan.rotate
@@ -1435,9 +1450,14 @@ async def _get_or_create_impl(
         configure_resume()
         if not resume_sid and native_fork:
             # One attempt: a fork that fails falls back to a fresh session.
-            # Never for a restricted mode, which restores no native history.
+            # Never for a restricted mode, which restores no native history, nor from
+            # another harness's session.
             owner._session_map.clear_native_fork(key)
-            if memory_mode == "persistent" and self._deps.is_claude_backend(provider):
+            if (
+                memory_mode == "persistent"
+                and self._deps.is_claude_backend(provider)
+                and saved_label == constants.provider_label_claude
+            ):
                 cast(Any, provider).client.set_fork_request(*native_fork)
                 restores_history = True
                 self._deps.logger.info(
@@ -1521,11 +1541,12 @@ async def _get_or_create_impl(
                     # short of this door and is starting the session itself: stand
                     # down before a second process for the saved session exists.
                     # So does a resume prefetch left with nothing to restore (the
-                    # memory mode or a provider switch cleared its saved session
+                    # memory mode or a provider switch ruled out its saved session
                     # above, or its harness takes no fork): its fresh start would
-                    # be refused once it ended.
+                    # be refused once it ended. And a fresh one whose chat is back on
+                    # the harness of its saved session, which it must not load.
                     if _reservation in self.state.superseded_speculative_starts or (
-                        speculative and speculative_resume and not restores_history
+                        speculative and speculative_resume != restores_history
                     ):
                         raise SpeculativeResumeRefused(key)
                     # Past the spawn door: from here until registration a process
@@ -1737,6 +1758,8 @@ async def _get_or_create_impl(
                 session.loaded_capabilities = stamp
                 self.state.capability_failures.pop(key, None)
                 self.state.refused_resume_sids.pop(key, None)
+                if not provider_switched:
+                    self.state.other_harness_sids.pop(key, None)
                 replay_needed = getattr(provider, "_history_replay_needed", False) is True
                 provider_label = self._deps.provider_label(provider)
                 defer_sid_promotion = (
@@ -1842,6 +1865,8 @@ async def _get_or_create_impl(
                     len(self._sessions),
                 )
 
+                if provider_switched:
+                    owner._session_map.leave_session(key)
                 provider_cwd = "" if session.cwd_retracted else provider.cwd
                 if not is_stateless and self._deps.is_acp_provider(provider):
                     sid = cast(Any, provider).client._session_id

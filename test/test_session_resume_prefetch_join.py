@@ -303,7 +303,7 @@ async def test_a_resume_prefetch_with_nothing_to_load_spends_no_start(cfg, tmp_p
 async def test_a_resume_prefetch_a_provider_switch_left_nothing_to_load_stands_down_at_its_door(
     cfg, tmp_path, monkeypatch
 ):
-    """A provider switch clears the saved session after the provider is built, so the
+    """A provider switch rules out the saved session after the provider is built, so the
     prefetch has nothing to restore. It stands down at its spawn door instead of
     spawning a fresh agent process that would be refused once its start ended."""
     sid = "prior-sid-provider-switch"

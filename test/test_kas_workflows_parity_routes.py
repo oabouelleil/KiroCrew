@@ -627,6 +627,9 @@ class _Sessions:
     def release(self, _key) -> None:
         self.released += 1
 
+    def forget_left_session(self, _key) -> None:
+        pass
+
     async def remove(self, key, *, forget_unused_start=False) -> None:
         self.removed.append(key)
         self.forgot_unused_start.append(forget_unused_start)
