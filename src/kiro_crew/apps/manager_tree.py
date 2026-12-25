@@ -286,6 +286,32 @@ def git_checkout_obstruction(root: Path) -> str:
     )
 
 
+def _unrecorded_folder_obstruction(root: Path, source: Path) -> str:
+    """Why an install of *source* must not clear the unrecorded app folder *root*, or ``""``.
+
+    An install clears a folder of the app's name that has no record, because a killed
+    install leaves a partial copy there. A folder that is *source*, or holds it, is the
+    app itself: clearing it deletes what the copy is about to read. A `.git` entry makes
+    it someone's git checkout, as in :func:`git_checkout_obstruction`. Asked before an
+    install changes anything.
+    """
+    if not root.exists():
+        return ""
+    if any(os.path.samefile(folder, root) for folder in (source, *source.parents)):
+        return (
+            f"The app is being installed from {root}, where Kiro Crew keeps its own copy of "
+            "the app, and installing would delete that folder first. Nothing was changed. "
+            f"Move the folder outside {root.parent}, then install the app from there."
+        )
+    if os.path.lexists(root / ".git"):
+        return (
+            f"The folder {root} is a git checkout that Kiro Crew did not install, and "
+            "installing the app would delete it. Nothing was changed. Move the folder "
+            f"outside {root.parent}, then install again."
+        )
+    return ""
+
+
 def _owned_data_dir(path: Path) -> bool:
     """A directory the gateway can keep or move aside and put back: a real one, not a link.
 

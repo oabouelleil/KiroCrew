@@ -291,6 +291,7 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _restore_old_entries,
         _swapped_root_entries,
         _temp_data_name_obstruction,
+        _unrecorded_folder_obstruction,
         _update_trees,
         _validate_source_path,
         copy_app_tree_as_installed,

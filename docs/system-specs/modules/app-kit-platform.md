@@ -8146,10 +8146,21 @@ Discover over an installed app. `update_app` asks again before its transaction o
 for every caller that reaches the swap; a caller that passes its result through
 answers `400`.
 
+**A folder of the app's name with no record.** `install_app` clears it before the copy,
+because a killed install leaves a partial copy there and a default uninstall leaves the
+folder with only `data/`. Two shapes are someone's own work and refuse the install with
+code `app_install_unrecorded_folder`, before the earlier install's leftovers are
+cleared or anything moves (`_unrecorded_folder_obstruction`): a folder that is the
+install's source or holds it, compared by identity and not by spelling, since clearing
+it deletes what the copy is about to read; and a folder with a `.git` entry of any
+shape at its root, which the copy never carries. The sentence names the folder, says
+nothing was changed, and says to move it outside the apps folder and install again.
+Any other content still counts as a partial copy and is cleared.
+
 Writers: `apps/manager_install.py::install_app`, `update_app`, `apps/manager_uninstall.py::uninstall_app`,
 `apps/manager_tree.py::copy_app_tree_as_installed`, `_remove_any_shape`, `gateway_data_dir_obstruction`,
 `git_checkout_obstruction`, `_update_trees`, `_move_out_old_entries`, `_move_in_new_entries`,
-`_restore_old_entries`; `apps/routes_install.py::_locked_preflight`;
+`_restore_old_entries`, `_unrecorded_folder_obstruction`; `apps/routes_install.py::_locked_preflight`;
 `apps/registry_pipeline/install.py::install_from_registry` (the git-checkout refusal);
 `apps/manager_adopt.py::recover_interrupted_adoption`, `_sweep_dead_leftovers`;
 `apps/registry.py::_run_app_build`,
@@ -8172,6 +8183,9 @@ the no-record sweep; the earlier-shape recovery; the case-folded `Data/`),
 `test/test_app_update_swap_leftovers.py`,
 `test/test_app_data_moves_by_rename.py`,
 `test/test_app_manager_copy_tree.py::TestCopyAppTree::test_an_app_folder_that_is_a_git_checkout_refuses_the_update_before_the_transaction`,
+`TestCopyAppTree::test_an_unrecorded_git_checkout_refuses_the_install`,
+`TestCopyAppTree::test_an_install_from_inside_its_own_app_folder_is_refused`,
+`TestCopyAppTree::test_orphaned_partial_install_self_heals`,
 `test/test_apps_routes_coverage_update_uninstall.py::TestUpdateApp` (Sync and the registry
 install routes over a git checkout refused before anything stops or is cloned).
 

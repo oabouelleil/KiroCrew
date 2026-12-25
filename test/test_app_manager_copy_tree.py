@@ -227,6 +227,59 @@ class TestCopyAppTree:
         assert not (orphan / "leftover.bin").exists()
         assert (orphan / APP_MANIFEST_FILENAME).is_file()
 
+    @pytest.mark.parametrize("git_entry", ["folder", "link file"])
+    def test_an_unrecorded_git_checkout_refuses_the_install(
+        self, tmp_path, app_home, monkeypatch, git_entry
+    ):
+        """A checkout of the app's name with no record is someone's work, not a partial
+        copy: it stays whole, and nothing an earlier install left behind is cleared."""
+        from kiro_crew.apps import bot_grant_store
+        from kiro_crew.apps.manager import app_dir
+
+        dest = app_dir("test-app")
+        dest.mkdir(parents=True)
+        (dest / "main.py").write_text("edited, not committed\n", encoding="utf-8")
+        if git_entry == "folder":
+            (dest / ".git").mkdir()
+            (dest / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        else:
+            (dest / ".git").write_text("gitdir: ../clone/.git/worktrees/app\n", encoding="utf-8")
+        before = {p.relative_to(dest): p.read_bytes() for p in dest.rglob("*") if p.is_file()}
+        cleared: list[str] = []
+        monkeypatch.setattr(bot_grant_store, "remove_granted_bots", cleared.append)
+
+        result = install_app(_make_app_source(tmp_path))
+
+        assert not result.ok
+        assert result.error_code == "app_install_unrecorded_folder", result.error
+        assert f"{dest} is a git checkout" in result.error
+        after = {p.relative_to(dest): p.read_bytes() for p in dest.rglob("*") if p.is_file()}
+        assert after == before
+        assert cleared == []
+        assert get_app("test-app") is None
+
+    @pytest.mark.parametrize("below", ["", "package"])
+    def test_an_install_from_inside_its_own_app_folder_is_refused(self, tmp_path, app_home, below):
+        """Clearing the folder would delete the source before the copy reads it. The way
+        on that the refusal names works: moved outside, the same folder installs."""
+        from kiro_crew.apps.manager import app_dir
+
+        dest = app_dir("test-app")
+        source = dest / below
+        source.parent.mkdir(parents=True)
+        _make_app_source(tmp_path).rename(source)
+
+        result = install_app(source)
+
+        assert not result.ok
+        assert result.error_code == "app_install_unrecorded_folder", result.error
+        assert f"installed from {dest}" in result.error
+        assert (source / APP_MANIFEST_FILENAME).is_file()
+        moved = dest.rename(tmp_path / "moved")
+        result = install_app(moved / below)
+        assert result.ok, result.error
+        assert (moved / below / APP_MANIFEST_FILENAME).is_file()
+
     def test_local_install_cannot_claim_a_repository_bound_grant(self, tmp_path, app_home):
         from kiro_crew.config.loader import _invalidate_config_cache
 

@@ -78,6 +78,7 @@ from kiro_crew.apps.manager_tree import (
     _reserved_name_code,
     _restore_old_entries,
     _temp_data_name_obstruction,
+    _unrecorded_folder_obstruction,
     _update_trees,
     _validate_source_path,
     copy_app_tree_as_installed,
@@ -320,6 +321,21 @@ def install_app(
                 else f"Update it in place instead (from the app's page, or "
                 f"`kirocrew app update {name}`), or uninstall first."
             ),
+        )
+
+    # BEFORE anything below is cleared: a folder of this name with no record may be
+    # someone's own work instead of a killed install's partial copy.
+    obstruction = _unrecorded_folder_obstruction(dest, source)
+    if obstruction:
+        sel().log_api_access(
+            caller="app_install",
+            operation="unrecorded_folder",
+            outcome="rejected",
+            resources=f"name={name!r}",
+            error=obstruction,
+        )
+        return AppResult(
+            ok=False, name=name, error=obstruction, error_code="app_install_unrecorded_folder"
         )
 
     # Ticked Bots that an earlier install under this name left behind go before
