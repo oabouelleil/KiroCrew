@@ -3,8 +3,8 @@ title: Sub-agent backend selection — an orchestrator picks the harness a child
 status: partial
 author: billygerhard
 created: 2026-10-09
-last-audited: 2026-11-20
-audited-at: 0c5d8bd5f3
+last-audited: 2026-12-25
+audited-at: 80ebd657d2
 doc-pr: 18486
 implementation-prs: [18150]
 tracking-issues: [13892]
@@ -16,10 +16,12 @@ superseded-by: []
 
 > **Status:** `partial`. Maintainer bolichen97 accepted the feature and answered
 > both open questions on #18150 ("Maintainer decision (bolichen97): yes, I want
-> this feature"); `spawn_continue` and retry still do not refuse an inherited
-> backend that can no longer start (checked at `0c5d8bd5f3`). Phase 1
-> ([#18150](https://github.com/kirodotdev/KiroCrew/pull/18150)) has merged;
-> Phase 2 is not on main. The baseline below was verified at
+> this feature"). Phase 1
+> ([#18150](https://github.com/kirodotdev/KiroCrew/pull/18150)) has merged. The
+> refusal half of Phase 2 is done: `spawn_continue` and retry refuse a recorded
+> backend that can no longer start (`src/kiro_crew/recorded_harness.py`).
+> Recording a swap after admission is not on main (checked at `80ebd657d2`).
+> The baseline below was verified at
 > `33b67aced2`: `SPAWN_RUN_SCHEMA` and `SPAWN_RUN_TASK_ITEM_SCHEMA` in
 > `src/kiro_crew/validation.py` accept `model` and `agent`
 > but no backend, and `select_provider_backend` in `src/kiro_crew/members.py`
@@ -64,12 +66,11 @@ ask for it. The workarounds are worse than the feature:
 - An orchestrator can run one sub-agent on any backend that governance allows
   and this machine has installed.
 - A pick that cannot be honoured **at spawn time** is refused with a typed
-  reason the agent can act on, instead of becoming Kiro. Phase 1 makes this
-  guarantee at admission only: a backend that becomes unavailable after
-  admission (Design §3, and a continuation or retry, Phase 2) still reaches
-  the factory gate, which runs Kiro. Under Q2's answer, Phase 2 refuses a
-  continuation or retry, and records the swap the admission-to-construction
-  race can still produce.
+  reason the agent can act on, instead of becoming Kiro. A continuation or retry
+  whose recorded backend has since become unavailable is refused the same way
+  (Phase 2). A backend that becomes unavailable between admission and
+  construction (Design §3) still reaches the factory gate, which runs Kiro;
+  Phase 2 records that swap.
 - Selection keeps the single construction gate that harness parity requires; no
   second gate is added.
 - The pick sticks to the conversation: a continuation, a retry and a
@@ -170,12 +171,13 @@ the harness has no effort channel instead of reporting it applied.
 
 The PR's live evidence covers the first three on a preview gateway.
 
-**Phase 2 — no silent swap after admission (follow-up PR; Q2 answered).** In Phase 1 a
+**Phase 2 — no silent swap after admission (follow-up PRs; Q2 answered).** In Phase 1 a
 continuation or retry whose inherited backend has since become unavailable, and
 an admitted spawn that governance narrows before construction, both degrade to
-Kiro at the factory gate (Design §3) without saying so. Phase 2 makes
-`spawn_continue` and the retry path return the same typed codes as
-admission, and the backend the factory actually ran is recorded on
+Kiro at the factory gate (Design §3) without saying so. Phase 2 has two halves.
+Done: `spawn_continue` and the retry path return the same typed codes as
+admission (`recorded_harness.recorded_harness_refusal`). Open: the backend the
+factory actually ran is recorded on
 `SubagentInfo.backend` and in the completion event, so a swap that the race
 still produces shows wherever the result is reported. Exit criteria: a
 continuation on a backend governance has since denied returns `unknown_backend`
@@ -245,5 +247,5 @@ Both questions were answered by a maintainer in
    maintainer's comment names. The admission-to-construction race is not
    refused: no refusal point exists after admission, so it keeps running on
    Kiro and Phase 2 records the swap, as the question's first option says.
-   Phase 2 ships as its own follow-up PR after #18150;
-   until then `spawn_run`'s schema promises the refusal only at spawn time.
+   Phase 2 ships in follow-up PRs after #18150: the refusal first, then the
+   record of the swap.

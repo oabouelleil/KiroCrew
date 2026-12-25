@@ -802,7 +802,7 @@ class ContinuationCoordinator(ManagerComponent):
         settings_id = _settings_from or conv_id
         original = self._manager._agents.get(settings_id)
         execution = original.execution_context if original is not None else None
-        state = ...
+        state: Any = ...
         try:
             if _memory_mode is None:
                 resolver = self._manager._memory_mode_for_session
@@ -837,6 +837,25 @@ class ContinuationCoordinator(ManagerComponent):
                 parent_session_key=parent_session_key,
                 error=f"memory_unavailable: {exc}",
             )
+        # Before the prelude, which changes what is saved. A required run is left to its
+        # cold-start check (``required_harness``), which names no harness to its app.
+        if not _run_require(original, state):
+            from kiro_crew.recorded_harness import recorded_harness_refusal
+
+            recorded = original.backend if original is not None else state.get("backend")
+            first_run = self._manager._agents.get(conv_id)
+            refusal = await asyncio.to_thread(
+                recorded_harness_refusal, recorded, conv_id, first_run
+            )
+            if refusal is not None:
+                return SubagentInfo(
+                    id=_preassigned_id or self._manager._mint_agent_id(),
+                    task=_redact(task),
+                    done=True,
+                    parent_session_key=parent_session_key,
+                    error_code=refusal[0],
+                    error=refusal[1],
+                )
         prelude = self._manager._continue_prelude(
             conv_id,
             task,

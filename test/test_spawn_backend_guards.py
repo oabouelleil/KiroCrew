@@ -954,11 +954,14 @@ async def test_the_retry_handler_reaches_the_first_prompt_only_under_the_old_con
     canary, consent, monkeypatch, sel_calls
 ):
     import kiro_crew.dashboard.handlers.messaging  # noqa: F401 - binds the handler globals
+    from kiro_crew.agent_sdk import backend_install
     from kiro_crew.dashboard.messaging_api import run_control
     from kiro_crew.execution_context import execution_for_store
     from kiro_crew.subagent import SubagentInfo
 
     monkeypatch.setattr(run_control, "warm_project_agents_for_spawn", AsyncMock(), raising=False)
+    installed = backend_install.BackendInstallState(_OFF, _OFF, backend_install.INSTALLED)
+    monkeypatch.setattr(backend_install, "probe_backend", lambda _backend: installed)
     layer = canary({ACP_BACKEND_KAS}, {_APPROVED} if consent else set())
     mgr = _run_manager(layer, is_yolo=lambda: True)
     old = SubagentInfo(

@@ -1003,7 +1003,7 @@ describe('ActivityViewer — panel behaviour', () => {
     expect(screen.queryByText(/Couldn.t retry/)).not.toBeInTheDocument()
   })
 
-  it('counts only the genuine failures in a mixed retry batch', async () => {
+  it("counts only the genuine failures in a mixed retry batch, with the gateway's reason", async () => {
     vi.mocked(api.spawnRetry).mockImplementation((id: string) =>
       Promise.reject(id === 'e1' ? superseded() : new ApiError(500, 'boom', JSON.stringify({ error: 'boom' }))))
     renderPanel(
@@ -1015,6 +1015,7 @@ describe('ActivityViewer — panel behaviour', () => {
     )
     await clickRetryAndSettle(2)
     expect(screen.getByText(i18nT('pages.chat.activityViewer.retry_failed_error', { count: 1 }))).toBeInTheDocument()
+    expect(screen.getByText('boom')).toBeInTheDocument()
   })
 
   it('dismisses only this slot terminal cards', async () => {

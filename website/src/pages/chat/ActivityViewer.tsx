@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { Bot, ChevronDown, ChevronRight, ScrollText, X, Lock, CheckCircle, AlertCircle, Loader as LoaderIcon, Ban, Wrench, MessageCircleQuestionMark, Workflow, BookmarkPlus, Component, GitPullRequest, CircleDot, CircleMinus, Square, RotateCcw, Clock, Search, Link as LinkIcon, ExternalLink } from 'lucide-react'
 import { api } from '../../api/client'
-import { isBenignSupersededRetry, isNotFoundError, isTerminalApprovalRefusal, noPendingApprovalError } from '../../api/apiError'
+import { isNotFoundError, isTerminalApprovalRefusal, noPendingApprovalError, retryRefusalNotice } from '../../api/apiError'
 import { LogViewer } from '../LogsPage'
 import Clickable from '../../components/Clickable'
 import ErrorNotice from '../../components/ErrorNotice'
@@ -1191,7 +1191,7 @@ export default function ActivityViewer({ subagents, toolLog, open, onToggle, slo
   // Outcome of the last batch control (retry-failed / dismiss-done) that did
   // not fully succeed. Both used to discard their settled results, so a
   // rejected retry or a refused delete was invisible.
-  const [batchError, setBatchError] = useState<string | null>(null)
+  const [batchError, setBatchError] = useState<{ title?: string; message: string } | null>(null)
   const retryFailed = useCallback(() => {
     setRetryingFailed(true)
     setBatchError(null)
@@ -1199,8 +1199,10 @@ export default function ActivityViewer({ subagents, toolLog, open, onToggle, slo
       .then(results => {
         // A `409 retry_superseded` means the run already has a successor, so it
         // is not a failure to report; an all-benign batch shows no notice.
-        const rejected = results.filter(r => r.status === 'rejected' && !isBenignSupersededRetry(r.reason)).length
-        if (rejected > 0) setBatchError(i18nT('pages.chat.activityViewer.retry_failed_error', { count: rejected }))
+        const notice = retryRefusalNotice(
+          results, count => i18nT('pages.chat.activityViewer.retry_failed_error', { count }),
+        )
+        if (notice) setBatchError(notice)
       })
       .finally(() => setRetryingFailed(false))
   }, [failedRetryableIds])
@@ -1220,7 +1222,7 @@ export default function ActivityViewer({ subagents, toolLog, open, onToggle, slo
       // so the local clear was the whole dismissal. Any other refusal leaves a
       // record that can bring the card back, and is reported.
       if (results.some(r => r.status === 'rejected' && !isNotFoundError(r.reason))) {
-        setBatchError(i18nT('pages.chat.activityViewer.dismiss_failed'))
+        setBatchError({ message: i18nT('pages.chat.activityViewer.dismiss_failed') })
       }
     })
     dispatchRedux(clearTerminalSubagents({ slot }))
@@ -1400,7 +1402,7 @@ export default function ActivityViewer({ subagents, toolLog, open, onToggle, slo
           {/* Batch-control outcome. Activity panel, no draft → hand-off on. */}
           {batchError && (
             <div className="mx-2 mb-2">
-              <ErrorNotice message={batchError} askAgent onDismiss={() => setBatchError(null)} />
+              <ErrorNotice {...batchError} askAgent onDismiss={() => setBatchError(null)} />
             </div>
           )}
           {/* Pending approvals */}

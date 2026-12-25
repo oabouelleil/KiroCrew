@@ -5,7 +5,7 @@ import { useAppSelector, useAppDispatch } from '../../store'
 import { openActivityToTab, selectSubagent, sseSubagentDone, isActiveSubagent, isChipSubagent, isAwaitingSpawnApproval, isSpawnApprovalGone, reconcileSubagentApprovalGone } from '../../store/chatSlice'
 import { api } from '../../api/client'
 import { pollWhileVisible } from '../../lib/pollWhileVisible'
-import { isBenignSupersededRetry } from '../../api/apiError'
+import { retryRefusalNotice } from '../../api/apiError'
 import { sanitizeLlmOutput } from '../../utils/sanitize'
 import ErrorNotice from '../../components/ErrorNotice'
 import { Glass } from '../../components/Glass'
@@ -229,7 +229,7 @@ const SubagentProgressBar = memo(function SubagentProgressBar({ slot, embedded =
   // sits under the header where that press happened. The 30s reconcile loop
   // below still resyncs the cards, but it can only hide a cancel that never
   // landed — it cannot tell the person it never landed.
-  const [actionError, setActionError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<{ title?: string; message: string } | null>(null)
   // A failed liveness read for a gone approval. Unlike a phantom-card sweep,
   // that read is what unblocks the composer and Reload, so a refusal is
   // reported rather than swallowed; the next successful read clears it. It
@@ -244,14 +244,14 @@ const SubagentProgressBar = memo(function SubagentProgressBar({ slot, embedded =
   const stopAgent = useCallback((id: string, name: string) => {
     setActionError(null)
     api.spawnDelete(id).catch(() => {
-      setActionError(i18nT('pages.chat.subagentProgressBar.stop_failed', { name }))
+      setActionError({ message: i18nT('pages.chat.subagentProgressBar.stop_failed', { name }) })
     })
   }, [])
   const stopAllMutation = useMutation({
     mutationFn: (targetSlot: string) => api.spawnStopAll(targetSlot),
     onMutate: () => setActionError(null),
     onError: () => {
-      setActionError(i18nT('pages.chat.subagentProgressBar.stop_all_failed'))
+      setActionError({ message: i18nT('pages.chat.subagentProgressBar.stop_all_failed') })
     },
   })
   const stopAll = useCallback(() => {
@@ -280,16 +280,15 @@ const SubagentProgressBar = memo(function SubagentProgressBar({ slot, embedded =
     // counted, not discarded — but a `409 retry_superseded` is a benign,
     // self-caused no-op (the run was already picked up, so the failed set is
     // already drained) and must not read like an outage. Only GENUINE failures
-    // are counted, and the toast carries that count, matching the activityViewer
-    // sibling. An all-benign race shows nothing: there was nothing to report.
+    // are counted, and the toast carries that count and the first one's reason,
+    // matching the activityViewer sibling. An all-benign race shows nothing:
+    // there was nothing to report.
     Promise.allSettled(failedIds.map(id => api.spawnRetry(id)))
       .then(results => {
-        const failed = results.filter(
-          r => r.status === 'rejected' && !isBenignSupersededRetry(r.reason),
-        ).length
-        if (failed > 0) {
-          setActionError(i18nT('pages.chat.subagentProgressBar.retry_failed_error', { count: failed }))
-        }
+        const notice = retryRefusalNotice(
+          results, count => i18nT('pages.chat.subagentProgressBar.retry_failed_error', { count }),
+        )
+        if (notice) setActionError(notice)
       })
       .finally(() => setRetrying(false))
   }, [failedIds])
@@ -457,7 +456,8 @@ const SubagentProgressBar = memo(function SubagentProgressBar({ slot, embedded =
                 and the composer draft below it is persisted per slot. */}
             <ErrorNotice
               variant="inline"
-              message={actionError}
+              {...actionError}
+              messagePlacement="below"
               askAgent
               onDismiss={() => setActionError(null)}
               testId="subagent-action-error"

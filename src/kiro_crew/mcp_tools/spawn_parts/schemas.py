@@ -533,8 +533,8 @@ def schemas(*, names_only: bool = False) -> list[dict[str, Any]]:
                             "override it. Omitted: the configured route (a Bot's pin, the "
                             "member route or the gateway default); in a session created on "
                             "a harness (session_create `backend`), that harness, unless "
-                            "`crew` is named. A spawn_continue follow-up asks for the "
-                            "run's backend."
+                            "`crew` is named. A spawn_continue follow-up runs on the run's "
+                            "backend or is refused."
                         ),
                     },
                     "reasoning_effort": {
@@ -605,7 +605,9 @@ def schemas(*, names_only: bool = False) -> list[dict[str, Any]]:
                 "failures: conversation_busy (run in flight — use spawn_steer), "
                 "conversation_gone (files expired — re-spawn with a summary), "
                 "resume_failed (session could not be restored; never executes "
-                "context-free). Context scope is inherited from the run being "
+                "context-free), and spawn_run's `backend` refusals when the run's "
+                "own backend can no longer start (never moved to another). "
+                "Context scope is inherited from the run being "
                 "continued, so the include_* flags are not accepted here. "
                 "A continue always means yield: report it and end your turn."
             ),

@@ -114,4 +114,17 @@ describe('SubagentProgressBar — retry-failed toast granularity', () => {
     expect(notice.textContent || '').toMatch(/\b1\b/)
     expect(notice.textContent || '', 'the countless "some" copy is back').not.toMatch(/\bsome\b/i)
   })
+
+  it("shows the gateway's reason under the count, the first one only", async () => {
+    await i18next.changeLanguage('en')
+    const reason = "backend_not_installed: this run's harness, Pi, is not installed on this machine."
+    spawnRetry.mockImplementation((id: string) =>
+      id === 'f1' ? superseded() : Promise.reject(new ApiError(400, `${reason} Run ${id}.`)))
+    const { findByTestId, clickRetry } = renderChip(['f1', 'f2', 'f3'])
+    clickRetry()
+    const notice = await findByTestId('subagent-action-error')
+    expect(notice.textContent || '').toMatch(/\b2\b/)
+    expect(notice).toHaveTextContent(`${reason} Run f2.`)
+    expect(notice).not.toHaveTextContent('Run f3.')
+  })
 })

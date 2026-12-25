@@ -22,6 +22,7 @@ if TYPE_CHECKING:
         _COLLECTED_ID_MAX_LEN,
         _COLLECTED_IDS_CAP,
         _IDENTITY_LESS_RUN_CONTROL,
+        _SPAWN_REJECTED_CODE,
         DISMISSAL_FAILED,
         DISMISSAL_LOG_ABSENT,
         DISMISSAL_LOG_COMMITTED,
@@ -962,6 +963,16 @@ async def _retry_failed_run(
         owner = "" if owner in (None, old.id) else owner
         if owner:
             retry_cwd = await asyncio.to_thread(state.subagents.recorded_cwd, old.id)
+        elif not getattr(old, "require", ()):
+            # A follow-up's harness is checked where every continuation's is, a first
+            # run's here. A required run's cold start checks its own.
+            from kiro_crew.recorded_harness import recorded_harness_refusal
+
+            refusal = await asyncio.to_thread(
+                recorded_harness_refusal, getattr(old, "backend", None), old.id, old
+            )
+            if refusal is not None:
+                return web.json_response({"error": refusal[1], "code": refusal[0]}, status=400)
         # Same validated warm as the primary spawn handler. That cwd was validated
         # at the ORIGINAL spawn, but the allowlist may have changed since (and a
         # gateway restart leaves the cache cold), so it is re-checked against the
@@ -1060,7 +1071,9 @@ async def _retry_failed_run(
                 {"error": f"capacity reached ({state.subagents.max_concurrent})"}, status=429
             )
         if info.done and info.error:
-            return web.json_response({"error": info.error}, status=400)
+            return web.json_response(
+                {"error": info.error, "code": info.error_code or _SPAWN_REJECTED_CODE}, status=400
+            )
         # Stopped before it started: nothing ran, so the claim is left pending for
         # the caller's ``finally`` to release and the failed run stays retryable.
         stopped = _stopped_before_start(info)

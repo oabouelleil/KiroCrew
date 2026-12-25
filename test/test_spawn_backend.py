@@ -1064,6 +1064,16 @@ class TestEffortVerdict:
 
 
 class TestFollowUps:
+    @pytest.fixture(autouse=True)
+    def every_harness_installed(self, monkeypatch):
+        """Whatever this machine has: a retry checks its run's harness first."""
+        from kiro_crew.agent_sdk.backend_install import INSTALLED, BackendInstallState
+
+        monkeypatch.setattr(
+            "kiro_crew.agent_sdk.backend_install.probe_backend",
+            lambda backend: BackendInstallState(backend, backend, INSTALLED),
+        )
+
     def _continue(self, mgr, monkeypatch, conv_id: str) -> dict:
         monkeypatch.setattr(mgr, "_conversation_busy", lambda _k: None)
         monkeypatch.setattr(mgr._sessions, "resumable_sid", lambda _k: "sid-1")

@@ -18,6 +18,7 @@ import pytest
 
 from kiro_crew import subagent_persistence as sp
 from kiro_crew import subagent_restart_resume as rr
+from kiro_crew.agent_sdk import backend_install
 from kiro_crew.dashboard import restart_resume
 from kiro_crew.subagent import SubagentManager
 
@@ -281,7 +282,7 @@ async def test_a_cut_continuation_resumes_with_its_own_launch_settings(monkeypat
         max_turns=7,
         context_groups="lessons",
         delegation={"via": "crew"},
-        backend="other-backend",
+        backend="codex",
         depth=2,
         silent=True,
     )
@@ -301,6 +302,8 @@ async def test_a_cut_continuation_resumes_with_its_own_launch_settings(monkeypat
     monkeypatch.setattr(manager, "_try_inject_orphan_notification", AsyncMock(return_value=True))
     monkeypatch.setattr(manager, "_send_orphan_slack_dm", AsyncMock())
     monkeypatch.setattr(manager, "_is_pid_alive", lambda _pid: False)
+    installed = backend_install.BackendInstallState("codex", "codex", backend_install.INSTALLED)
+    monkeypatch.setattr(backend_install, "probe_backend", lambda _backend: installed)
     spawned = AsyncMock(return_value=SimpleNamespace(id="new-run", done=False, error=""))
     monkeypatch.setattr(manager, "spawn_async", spawned)
     await manager._reconcile_orphans()

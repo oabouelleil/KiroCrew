@@ -1439,7 +1439,9 @@ async def api_spawn_continue(request: web.Request) -> web.Response:
             )
         if info.error.startswith("conversation_gone"):
             return web.json_response({"error": info.error, "code": "conversation_gone"}, status=404)
-        return web.json_response({"error": info.error, "code": _SPAWN_REJECTED_CODE}, status=400)
+        return web.json_response(
+            {"error": info.error, "code": info.error_code or _SPAWN_REJECTED_CODE}, status=400
+        )
     stopped = _stopped_before_start(info)
     if stopped is not None:
         return stopped

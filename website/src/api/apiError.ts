@@ -168,6 +168,23 @@ export const slotAttachedDetail = (body: string): string => {
 export const isBenignSupersededRetry = (reason: unknown): boolean =>
   reason instanceof ApiError && reason.status === 409 && apiErrorCode(reason) === 'retry_superseded'
 
+/**
+ * What a "Retry failed" control shows for the retries the gateway refused, or `null`
+ * when none was: how many (`summary`) over the gateway's own reason, which says what to
+ * do next. Only the first refusal's reason, so the notice stays short.
+ */
+export const retryRefusalNotice = (
+  results: PromiseSettledResult<unknown>[], summary: (count: number) => string,
+): { title?: string; message: string } | null => {
+  const reasons = results.flatMap((r): unknown[] =>
+    r.status === 'rejected' && !isBenignSupersededRetry(r.reason) ? [r.reason] : [])
+  if (reasons.length === 0) return null
+  const [first] = reasons
+  return first instanceof ApiError && first.message
+    ? { title: summary(reasons.length), message: first.message }
+    : { message: summary(reasons.length) }
+}
+
 /** The refusal a decide control raises when it names no request: nothing live
  *  stands behind it, so it is answered like the server's own 404 for an
  *  approval that is gone (`isTerminalApprovalRefusal`), in the one sentence
