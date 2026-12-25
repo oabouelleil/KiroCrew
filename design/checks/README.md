@@ -44,6 +44,8 @@ Your own settings and repositories aren't touched.
 **Tested on both versions, but without a script here**
 
 - [Which settings](../technical-design.md#settings) jj needs to give the right answer, and how long reading them takes.
+- [Settings from a jj before 0.38](../technical-design.md#settings), after the person's own jj has moved them: a read, a look, `trunk()`, and removing such a workspace.
+- [A repository copied with `cp -r`](../technical-design.md#settings), with one settings folder for all checkouts and with one for each.
 - [Undo](../technical-design.md#undo): what `jj op revert`, `jj op restore` and `jj undo` take back.
 - [The update](../technical-design.md#finding-and-starting-jj): git fetches, then `jj git import` and `jj new`.
 - `jj workspace update-stale`, which [took a late edit off the disk](../technical-design.md#removing-a-workspace).

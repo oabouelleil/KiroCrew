@@ -110,9 +110,10 @@ jj reads your settings to decide what `trunk()` is, which files it leaves alone 
 
 - **Why not your settings as they are?** They also hold templates and aliases, which could change what Kiro Crew reads.
 - **What is passed in:** all revset aliases, which include `trunk()` and `immutable_heads()`; your name and email; `snapshot.auto-track` and the size limit for new files; the working copy settings; and which commits are private.
-- **How they're read:** one `jj config list` in the repository's folder. It's the only command that sees your settings, and it only prints them. It took 13 to 14 ms. Kiro Crew keeps the answer until one of the settings files changes: yours, the repository's or the workspace's.
+- **How they're read:** one `jj config list` in the repository's folder. It's the only command that sees your settings, and it prints them. In a repository that was copied with `cp -r`, it also does what your own next jj command would do there: jj gives the copy an ID and settings of its own. It took 13 to 14 ms. Kiro Crew keeps the answer until one of the settings files changes: yours, the repository's or the workspace's.
 - **How they're passed in:** each one as `--config=<name>=<value>`, on every command.
-- **Repositories last used with a jj before 0.38.** Those versions kept settings inside `.jj`. The first newer jj that runs there [moves them](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L1444-L1451) to the settings folder it was given. If Kiro Crew's read did that, your own jj would no longer find them. So Kiro Crew doesn't start jj there. It names the file, so you can read it first. After your own jj has taken it over, Kiro Crew works normally.
+- **One settings folder for each checkout.** jj puts an ID into a repository that has settings of its own. In a test, someone copied such a repository with `cp -r`, and Kiro Crew's jj was the first to run in the copy. With one folder for all checkouts, jj gave the copy a new ID, and the person's own jj no longer found their settings there. With a folder for each checkout, it did.
+- **Repositories last used with a jj before 0.38.** Those versions kept settings inside `.jj`. The first newer jj that runs there [moves them](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L1444-L1451) to the settings folder it was given. If Kiro Crew's read did that, your own jj would no longer find them. So Kiro Crew doesn't start jj there. It names the file, so you can read it first. Once your own jj has moved it, Kiro Crew works normally. jj [leaves a link](https://github.com/jj-vcs/jj/blob/d16ee1fc88a72c54142241b079a34bbf3b033bc0/lib/src/secure_config.rs#L286-L316) in the file's place, or a copy on Windows, and Kiro Crew accepts that one. In a test, with and without `.git`, a read, a look and `trunk()` were right, and the person's own jj still found its settings. A [note in jj's code](https://github.com/jj-vcs/jj/blob/d16ee1fc88a72c54142241b079a34bbf3b033bc0/lib/src/secure_config.rs#L324-L325) says that 0.49 may only warn about such a file, and no longer move it.
 - **Repositories where git tracks the `.jj` folder.** jj tells git to leave that folder out, so its files only get there when someone adds them on purpose. Kiro Crew shows git's view there and doesn't start jj.
 
 ## What apps can call
@@ -192,6 +193,8 @@ A look has to write into jj's store, and a read doesn't. Only a read has been tr
 | Without `.git` | From a read | What jj has recorded, with its time and "Newer edits may be missing. Run `jj status` to see them." |
 
 The same goes for the chip, Files (PR 7) and "since trunk" (PR 6). Everything else in stage 1 needs only a read. A workspace that is stale, and two newest operations, are [cases of their own](#what-can-go-wrong).
+
+**A read can write one file.** In a repository that has settings of its own, jj writes its ID file again when it first meets Kiro Crew's [settings folder](#settings). The ID stays the same. If the sandbox doesn't allow that, jj stops with an error, and the page shows git's view or the reason.
 
 ## What each screen reads
 
@@ -332,7 +335,7 @@ Every reason gets its own text, in all languages, in the pull request that first
 | jj is too old | 1a | "jj 0.45.1 is too old. Kiro Crew needs 0.47.1 or later." | git's view | The text only |
 | No sandbox here, as on a default Windows install | 1a | "jj can't run here, because this computer has no sandbox that Kiro Crew can use." | git's view | The text only |
 | The jj that was found can't be used | 1a | "Kiro Crew found jj but can't use it", with its path and why | git's view | The text only |
-| The repository belongs to another account, or has links inside `.jj` | 1a | "Kiro Crew doesn't run jj here", and which of the two it is | git's view | The text only |
+| The repository belongs to another account, or has a link inside `.jj` that jj [didn't leave there](#settings) | 1a | "Kiro Crew doesn't run jj here", and which of the two it is, with the name of the link | git's view | The text only |
 | Settings inside `.jj`, as a jj before 0.38 kept them | 1a | "This repository brings its own jj settings, in `.jj/repo/config.toml`. Kiro Crew doesn't start jj here. Read that file before you run jj here yourself." | git's view | The text only |
 | git tracks the `.jj` folder | 1a | "git tracks the `.jj` folder here, so its files came with the repository. Kiro Crew doesn't start jj here. Check that folder before you run jj here yourself." | git's view | Can't happen |
 | Git LFS | 1a | "This repository uses Git LFS, which jj doesn't support." | git's view | The text only |
@@ -384,7 +387,7 @@ In a repository without `.git`, git can still read the store inside `.jj`, but o
 
 - **The main test repository has no `.git`.** In a colocated one, git's answer can look right even when jj never ran.
 - **Every kind of checkout** is tested: the five above, one inside another repository, and a plain git one as a control.
-- **States:** empty, conflict, two versions of one change, merge, first commit, stale, git moved last, two newest operations, no remote, another name for `trunk()`, a file that's too large, an ignored file.
+- **States:** empty, conflict, two versions of one change, merge, first commit, stale, git moved last, two newest operations, no remote, another name for `trunk()`, a file that's too large, an ignored file, old settings that the person's own jj has moved, a repository copied with `cp -r`.
 - **A read must change nothing, and a look nothing but [what it leaves behind](#when-kiro-crew-reads).** Every test of one compares the list of operations, git's branches and the files before and after.
 - **Git users keep today's answers.** For plain git repositories, each route must return the same values as before, except in the two rare cases that [PR 3](pr-plan.md#pr-3-recognise-a-jj-repository-everywhere) names. New fields may be there, but empty.
 - **One test looks for jj anywhere outside the runner.**
