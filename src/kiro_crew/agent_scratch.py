@@ -1367,7 +1367,7 @@ def _quarantine(child: Path, now: float, why: str) -> bool:
     never deleted from the root.
 
     Each move logs one WARNING line (the gateway's default level) naming where
-    the tree went, *why* (the reason clause, such as ``"it holds a git
+    the tree went, *why* (the reason clause, such as ``"it may hold a git or jj
     repository"``) and when it is deleted from there. The same sweep's
     quarantine pass (:func:`_expire_quarantine`) then strips it, outside the lock.
     """
@@ -1407,7 +1407,8 @@ def _quarantine(child: Path, now: float, why: str) -> bool:
         "agent-scratch: moved %s to %s instead of deleting it, because %s; it is "
         "deleted after %s, so move it out of the quarantine before then to keep it; "
         "for each linked git worktree in it, or of a repository in it, run "
-        "`git -C <repository> worktree repair <worktree>` with their current paths",
+        "`git -C <repository> worktree repair <worktree>` with their current paths; "
+        "if jj fails with `Cannot access`, move the folder back under its original name",
         child.name,
         target,
         why,
@@ -1617,7 +1618,7 @@ def sweep_dead_scratch(now: float | None = None, *, only: str | None = None) -> 
                 _quarantine(child, reference, "it has no owner record")
                 continue
             if holds_git:
-                _quarantine(child, reference, "it holds a git repository")
+                _quarantine(child, reference, "it may hold a git or jj repository")
                 continue
             if not platform_compat.rmtree_force(child):
                 _restore_owner_after_partial_delete(child, pids)
