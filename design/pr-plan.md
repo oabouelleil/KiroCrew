@@ -154,8 +154,8 @@ In all stages, "today" means upstream's `main` without any of the [small fixes](
 
 ### PR 5. Git tab: history and operations
 
-- **Today:** the list of commits starts one change too low, and nothing shows what jj did.
-- **After:** history starts at your current change. Below it, closed until you open it, is the list of operations, with a button that asks the agent to undo one.
+- **Today:** the list of commits starts one change too low. If you go back to edit an older change, the later ones vanish from it. Nothing shows what jj did.
+- **After:** history shows your current change, the later ones above it and the older ones below. Under that, closed until you open it, is the list of operations, with a button that asks the agent to undo one.
 - **Size:** 400 to 1,100 lines. **Needs:** 4.
 - **Risk:** the list of operations is the weakest piece of this stage. Few people read one. It can be dropped without harm.
 - **If it gets too large:** history first. The list of operations second, or never.
@@ -236,7 +236,7 @@ No RFC needed.
 ### PR 15. Bots
 
 - **Today:** without `.git` every Bot works in your own checkout, and nobody is told. A small fix tells the Bot, so that it doesn't commit there. With `.git`, a jj command of yours can move the ground under a running Bot.
-- **After:** one jj workspace per Bot, and a bookmark only when it publishes.
+- **After:** one jj workspace per Bot, and a bookmark only when it publishes. When no copy can be made, you're told why.
 - **Size:** 450 to 1,250 lines. **Needs:** 14.
 - **Risk:** Bots live long, so their folders hold more that could be lost.
 - **If it gets too large:** first make a Bot's workspace and remove nothing. Then the removal.
@@ -264,14 +264,14 @@ For people who run Kiro Crew from its source in a jj repository. PR 18, 19 and 2
 ### PR 18. Pods and the build stamp
 
 - **Today:** without `.git`, pods find no checkout, and their check says "current" when the build is old.
-- **After:** jj workspaces are found by name. The build stamp stays a git tree ID, read from the git store inside `.jj`.
+- **After:** jj workspaces are found by name. The build stamp stays a git tree ID, read from the git store inside `.jj`. The skill for working on Kiro Crew's own source can then name jj workspaces.
 - **Size:** 300 to 750 lines. **Needs:** 3.
 - **Risk:** a change with a conflict gives an ID that looks normal, so conflicts are checked first.
 
 ### PR 19. "Make live", and three new names for apps
 
 - **Today:** without `.git`, a checkout is refused. Apps can't ask what kind of repository a folder is.
-- **After:** a workspace is accepted when the repository's own list names it. Apps get `repository_kind`, `trusted_jj_bin` and `run_jj_isolated`.
+- **After:** a workspace is accepted when the repository's own list names it. Apps get `repository_kind`, `trusted_jj_bin` and `run_jj_isolated`. Apps that run in a Python of their own get the first two only.
 - **Size:** 400 to 1,050 lines. **Needs:** 18. **Ask first.**
 - **Risk:** what apps can call has to be kept working for years.
 - **If it gets too large:** the three names for apps in one, "make live" in the other.
@@ -297,7 +297,7 @@ The app must still start on an older Kiro Crew. So it checks which calls exist w
 ### PR 21. `kirocrew update`
 
 - **Today:** with `.git` it does a hard reset, and edits that jj hasn't recorded are gone. Without it, a source checkout is taken for a pip install.
-- **After:** it fetches and starts a new change on the remote bookmark. Your work stays as its own change.
+- **After:** it fetches and starts a new change on the remote bookmark. Your work stays as its own change. The update skill says how to go back with jj.
 - **Size:** 550 to 1,500 lines. **Needs:** 10 and the RFC, because it moves your working copy.
 - **Risk:** an update that fails half way must leave a running Kiro Crew.
 - **If it gets too large:** first recognise a jj checkout, so the advice is right. Then the update.
@@ -323,8 +323,8 @@ Ask before building. These have the fewest users, and I couldn't try either of t
 
 ### PR 24. Cloud crews and images
 
-- **Today:** without `.git`, launching from a checkout is always refused. Agents in the cloud have no jj.
-- **After:** the files to pack come from jj, and the images carry one pinned jj.
+- **Today:** without `.git`, launching from a checkout is always refused. With it, a new file can be missing, or a conflict packed, without a word. Agents in the cloud have no jj.
+- **After:** the files to pack come from jj, and a conflict or a missing file stops the launch. The images carry one pinned jj.
 - **Size:** 200 to 650 lines. **Needs:** 3.
 - **Risk:** one more program to keep up to date in every image.
 

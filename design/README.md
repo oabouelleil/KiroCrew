@@ -65,7 +65,7 @@ In words: the small fixes wait for nothing. Stages 1 and 2 follow #52949. The pr
 | Kiro Crew's own checkout | 22 | 10, 18, 19, 21 | The build stamp, and Git LFS in the contributor setup |
 | Apps, App Store and the app SDK | 26 | 18 to 21 | Downloads from git hosts |
 | Remote sessions and cloud crews | 17 | 23, 24 | Network traffic and sign-in for git hosts |
-| What agents are told | 17 | 11, 12 | Test tasks that make their own git repository |
+| What agents are told | 17 | 11, 12, 18, 21 | Test tasks that make their own git repository |
 | Settings, help and first run | 5 | 11, and each PR's help page | |
 | Contributing to Kiro Crew | 9 | 2, 22 | CI and releases |
 | Safety findings held for the owner | 11 | | |

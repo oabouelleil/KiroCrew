@@ -96,7 +96,7 @@ jj reads your settings to decide what `trunk()` is, which files it leaves alone 
 |---|---|---|
 | Project chip | `@`: change ID, bookmark, conflict, how far from `trunk()` | When something changed |
 | Git tab, header and changed files | The same command, plus the changed files of `@` | When something changed |
-| Git tab, history | The newest changes up to `@` | When it's open and something changed |
+| Git tab, history | `@`, the changes after it and the newest ones before it | When it's open and something changed |
 | Git tab, operations | The newest operations: number, time, description | Only when you open it |
 | Git tab, since trunk | The difference from `trunk()` to `@` | Only when you open it |
 | Files tree | The list of files, and the changed files from the header's command | When something changed |
@@ -147,7 +147,9 @@ jj reads your settings to decide what `trunk()` is, which files it leaves alone 
 - **Always with `-r`.** The default start changed in 0.48.0.
 - **With a `.git` file when the main folder has one.** That's jj's default, and tools that only know git keep working there.
 - **jj starts git for that,** with the same limits as Kiro Crew's own git calls.
-- **A record is written first,** with the path and the start, so that a copy cut off half way can be found and cleaned up.
+- **A record is written first,** with the kind, the path and the start, so that a copy cut off half way can be found and cleaned up.
+- **An old copy is used again** only when jj has just recorded its files and its change is still empty.
+- **Copies that exist already** as git worktrees keep working as they do today, until they're removed. The record says which kind each one is.
 - **The person's yes** to a project's hooks and settings, and the project's AWS profile, carry over to the new folder. Today that works for git worktrees only.
 
 ## Removing a workspace
