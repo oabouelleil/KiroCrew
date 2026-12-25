@@ -2,7 +2,7 @@
 
 [Back to the summary](README.md)
 
-How Kiro Crew recognises a jj repository, reads it, writes to it and cleans up. jj behaviour was tested on 0.47.1 and 0.48.0 unless a line says otherwise.
+How Kiro Crew recognises a jj repository, reads it, writes to it and cleans up. jj behaviour was tested on 0.47.1 and 0.48.0 unless a line says otherwise. [Two of the scripts, with their results](checks/README.md), are here to read or run.
 
 - [Words](#words)
 - [Five kinds of checkout](#five-kinds-of-checkout)
@@ -18,6 +18,7 @@ How Kiro Crew recognises a jj repository, reads it, writes to it and cleans up. 
 - [Oldest supported jj](#oldest-supported-jj)
 - [What still needs git](#what-still-needs-git)
 - [Tests and CI](#tests-and-ci)
+- [What reviewers asked for](#what-reviewers-asked-for)
 - [Not proven yet](#not-proven-yet)
 
 ## Words
@@ -117,7 +118,7 @@ jj reads your settings to decide what `trunk()` is, which files it leaves alone 
 ## When Kiro Crew reads
 
 - **A timer never records your edits.** Recording adds an operation, and it puts new files into history, a `.env` file included. So the page shows what jj last recorded, and says "Edits made since the last jj command may be missing".
-- **Refresh may record,** because a person asked.
+- **Refresh only reads too, at first.** To bring the page up to date, run any jj command, such as `jj st`. Letting Refresh record is [a question for the maintainers](pr-plan.md#what-the-rfc-has-to-settle), because it would be the first write.
 - **A timer rarely starts jj.** With `--ignore-working-copy`, the answer depends only on the newest operation, the settings and the version of jj. The newest operation is a file name in `.jj/repo/op_heads/heads`. In a test it stayed the same after a read, an edit and a `git commit`, and changed after every jj command that did something. So a timer looks at that name, at git's `HEAD` and at the settings files. It starts jj only when one of them changed.
 - **One command answers several screens.** The chip, the header and the changed files share one `jj log`.
 - **Speed.** A read took 0.26 to 0.33 seconds in the strict sandbox, on a busy Linux computer. The limit is 1.5 seconds. That's too slow for a timer that starts jj each time, and fine for one that rarely does. For comparison, one open Git tab in a git repository starts about 143 git programs a minute today.
@@ -175,12 +176,24 @@ So Kiro Crew checks in this order. Every "no", every error and every time limit 
 - **Never delete the folder first.** In a colocated repository, git's own entry stays behind, and the next workspace with that name fails.
 - **What is lost at worst:** nothing that jj recorded. Its operations keep every version, for all workspaces.
 
-An edit could still arrive between steps 5 and 8. jj's own command records once more before it deletes, so only a new *ignored* file can slip through. That gap is small, and I know of no way to close it.
+**Steps 3 to 9 were [tested](checks/README.md)** on throwaway repositories, one colocated and one jj only. Every answer was the same in both, on both versions:
+
+| In the workspace | Result |
+|---|---|
+| Nothing was done | Removed |
+| A new file | Removed, and the file was found again in its change |
+| An ignored file | Kept, step 5 |
+| A file over 1 MiB | Kept, step 4 |
+| A new file, while automatic tracking is off | Kept, step 4 |
+| Another workspace rewrote its change | Kept, step 3 |
+| A limited checkout | Kept, step 6 |
+| Someone cloned a git repository into it, or made a jj one | Kept, step 5 |
+
+**One gap is left.** Something can still arrive between step 5 and step 8. jj records once more before it deletes, so a normal edit was kept in the test. A new *ignored* file was lost. The gap lasts a moment, step 2 makes it unlikely, and I know of no way to close it.
 
 ## Push
 
 - **jj pushes through git,** so your sign-in, SSH keys and git's own server rules work as before.
-- **An agent's `jj git push`** goes through the same check as `git push`.
 - **When Kiro Crew itself publishes,** it first runs `jj git push --dry-run` and shows what would move.
 - **`gh` needs two names.** Without a git branch it can't tell which pull request is yours. Kiro Crew passes the repository and the bookmark.
 - **No force option is needed.** jj refuses a push when the remote has moved.
@@ -202,6 +215,7 @@ Every reason gets its own text, in all languages, in the pull request that first
 | jj is too old | "jj 0.45.1 is too old. Kiro Crew needs 0.47.1 or later." | git's view | The text only |
 | No sandbox here, as on a default Windows install | "jj can't run here, because this computer has no sandbox that Kiro Crew can use." | git's view | The text only |
 | The jj that was found can't be used | "Kiro Crew found jj but can't use it", with its path and why | git's view | The text only |
+| The repository belongs to another account, or has links inside `.jj` | "Kiro Crew doesn't run jj here", and which of the two it is | git's view | The text only |
 | Settings from a jj before 0.38 | "This repository has settings from an older jj. Run any jj command in it once." | git's view | The text only |
 | The workspace is stale | "This workspace is out of date. Run `jj workspace update-stale` in it." | jj's last known state | The same |
 | Too slow, or too much output | "jj took too long", or "There is too much to show" | git's view | The text only |
@@ -250,6 +264,30 @@ In a repository without `.git`, git can still read the store inside `.jj`, but o
 - **One test looks for jj anywhere outside the runner.**
 - **A missing jj fails in CI** and skips on a contributor's computer.
 - **Removing a workspace** has a test for each step in the table above, and one that stops Kiro Crew half way.
+
+## What reviewers asked for
+
+Reviewers raised these points on [#52949](https://github.com/kirodotdev/KiroCrew/pull/52949). Every branch here is checked against them before it goes up.
+
+**Still open there**
+
+| Point | Which pull request closes it |
+|---|---|
+| Start jj again only when its newest operation changed | PR 1 for the chip. Every later screen follows the same [rule](#when-kiro-crew-reads) |
+| The change ID and the bookmark can be told apart, also when they're cut short | PR 1 |
+| The change ID is a field of its own, not cut out of the text on screen | PR 1 |
+| Screenshots of every changed state, tooltips included, and of a repository without `.git` | PR 1 for the chip, then each one that changes a screen |
+| One search for the top of a repository, instead of a second copy of git's | PR 3 |
+
+**Settled there, and kept here**
+
+- **Finding jj:** look for it first, and [do no work without it](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7916965578). Look [only in absolute folders](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7741757374).
+- **Links:** [check where a link leads](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7872105883) before following it. Read the file that names the main repository [once, through the usual check](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7867156720). On Windows, [junctions count as links too](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7750111718).
+- **Sandbox:** run jj only where [a sandbox is really active](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7873080508), and [test with a real jj in it](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7719696248).
+- **Time and size:** [limit what happens before jj starts](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7916965578), such as reading folders. Too much output [shortens the answer](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7931522581) and doesn't drop it.
+- **Screen:** a button [copies what its name says](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7936872400).
+- **Tests:** jj is [pinned by version and checksum](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7744886516). A test [fails, and doesn't skip](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7936872400), on the fault it's there for. The real program behind a version manager is [found before a test changes `HOME`](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7957003399).
+- **The pull request itself:** [nothing outside the agreed goal](https://github.com/kirodotdev/KiroCrew/pull/52949#issuecomment-7935696427), and a description that matches the code after every push.
 
 ## Not proven yet
 

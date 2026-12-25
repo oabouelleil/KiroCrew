@@ -8,7 +8,7 @@ For each part: the problem, who has it, the evidence, why it belongs in Kiro Cre
 |---|---|---|
 | [Project chip, and recognising jj](#project-chip-and-recognising-jj) | #52949, 1 to 3 | **Strong** |
 | [Git tab](#git-tab) | 4 to 6 | **Strong** for the header and changed files. Weak for the list of operations |
-| [Files and diffs](#files-and-diffs) | 7, 8 | **Strong** without `.git`, medium with it |
+| [Files and diffs](#files-and-diffs) | 7, 8 | Medium. A small fix already removes what is false |
 | [Labels, hints and counts](#labels-hints-and-counts) | 9 | Medium. Small and cheap |
 | [About, doctor and updates](#about-doctor-and-updates) | 10, 21 | Medium. Few people, but an update can lose edits |
 | [What agents are told](#what-agents-are-told) | 11, 12 | **Strong** and cheap |
@@ -28,7 +28,7 @@ No number is strong, and they all say the same: a small, real group.
 - **Growth has slowed** since the middle of 2026.
 - **Other tools:** [Workmux](https://workmux.dev/guide/jj/), [Sculptor](https://github.com/imbue-ai/sculptor/blob/5752f4a2d47f71bd2452b76af0065c1ac10ca199/docs/development/jujutsu.md) and [Moontors](https://moontors.com/docs/worktrees/) make jj workspaces for agents. The request for jj in [Zed](https://github.com/zed-industries/zed/issues/21538) has 593 votes, in [Orca](https://github.com/stablyai/orca/issues/1082) 72 and in [Codex](https://github.com/openai/codex/issues/26648) 39.
 - **Nobody has asked for it in Kiro Crew.** No upstream issue mentions jj. The only two pull requests that do come from one author.
-- **A warning:** T3 Code [closed a jj pull request](https://github.com/pingdotgg/t3code/pull/16380) of 14,048 lines. This plan is about as long in total.
+- **A warning:** T3 Code [closed a jj pull request](https://github.com/pingdotgg/t3code/pull/16380) of 14,048 lines. This plan could end up longer, in 24 parts.
 
 So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 
@@ -38,7 +38,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** everyone who opens a jj repository.
 - **Evidence:** seen on the page in eight test repositories.
 - **Why here:** no app or prompt can change what the chip says or which folder counts as a project.
-- **Cost to maintainers:** about 860 lines on top of #52949, one more program to find and check, and a look at each monthly jj release.
+- **Cost to maintainers:** 650 to 1,500 lines on top of #52949, one more program to find and check, and a look at each monthly jj release.
 - **Alternatives:** read jj's files directly, without the jj program. They're internal and change between versions. Or show nothing in a jj repository, which is honest but useless.
 - **Without it:** every other part has nothing to stand on.
 - **Weak:** the chip in #52949 is still under review, so its shape may change.
@@ -49,21 +49,21 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** everyone who uses the tab in a jj repository.
 - **Evidence:** in a test repository with one conflict in the parent change, 19 of 22 rows were file names that jj made up for git. With a conflict across 200 files, the tab said "500+ uncommitted" and showed no real file.
 - **Why here:** it's the screen people use to see what an agent did. If it's wrong, they approve the wrong thing.
-- **Cost:** about 1,850 lines in three parts, and dozens of new texts in 13 languages. It also makes the tab lighter: jj starts rarely, where git starts about 143 programs a minute.
-- **Alternatives:** an app with its own jj page. That leaves the wrong tab in place. Or only correct the words for a detached HEAD, which helps git users too and is [one of the small fixes](pr-plan.md#small-fixes-outside-this-plan), but still shows the wrong commit.
+- **Cost:** 1,300 to 3,350 lines in three parts, a quarter of them code. It also makes the tab lighter: jj starts rarely, where git starts about 143 programs a minute.
+- **Alternatives:** an app with its own jj page. That leaves the wrong tab in place. Or only correct the words for a detached HEAD. That helps git users too, but two open upstream pull requests are rewriting those lines, and the tab would still show the wrong commit.
 - **Without it:** a jj user learns to ignore the tab.
 - **Weak:** the list of operations. Few people read one, and the agent can print it. It's in a part of its own, so it can be dropped.
 
 ## Files and diffs
 
-- **Problem:** without `.git`, "Changed" says "Working tree clean" when files have changed, and an open file shows every line as new. With `.git`, plain edits are right, but a merge is compared with one parent only.
+- **Problem:** without `.git`, Files can't show what changed. Today it says "Working tree clean", and an open file shows every line as new. A [small fix](pr-plan.md#small-fixes-outside-this-plan) says "Not a Git repository" instead, and that the file has nothing to compare with. With `.git`, plain edits are right, but a merge is compared with one parent only.
 - **Who has it:** mostly people without `.git`.
 - **Evidence:** seen with four edited files on disk.
-- **Why here:** "clean" is a promise. A wrong one hides an agent's work.
-- **Cost:** about 1,050 lines.
-- **Alternatives:** say "this is a jj repository, no changes shown". It takes about 50 lines, and it's what people get when jj can't run.
-- **Without it:** a page that says something false.
-- **Weak:** with `.git`, today's view is mostly right. "Compare with another change" is for experts and could wait.
+- **Why here:** Files is where people open what an agent changed.
+- **Cost:** 600 to 1,700 lines.
+- **Alternatives:** stop at the small fix, and let people look in the Git tab, which PR 4 makes right. **If this stage has to shrink, this is what I'd cut first.**
+- **Without it:** Files says "Not a Git repository" in a jj repository, and an open file has no diff.
+- **Weak:** once the small fix is in, nothing here is false any more, only missing. "Compare with another change" is for experts and could wait.
 
 ## Labels, hints and counts
 
@@ -71,7 +71,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** everyone whose agent uses jj, with or without `.git`.
 - **Evidence:** seen in both kinds of repository.
 - **Why here:** Kiro Crew writes these labels itself.
-- **Cost:** about 350 lines. The labels exist twice in the code, in two languages, and have to stay the same.
+- **Cost:** 180 to 550 lines. The labels exist twice in the code, in two languages, and have to stay the same.
 - **Alternatives:** leave it. Nothing breaks.
 - **Without it:** the chat is harder to read, and the Spend tab is unfair to jj users.
 - **Weak:** it's polish, apart from the editor hint.
@@ -82,7 +82,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** people who run Kiro Crew from source in a jj repository. A handful, the owner of this fork among them.
 - **Evidence:** Kiro Crew's own functions, run on test checkouts.
 - **Why here:** no other place can fix the updater.
-- **Cost:** about 1,100 lines. The updater is delicate, and a mistake leaves someone without a running Kiro Crew.
+- **Cost:** 800 to 2,100 lines. The updater is delicate, and a mistake leaves someone without a running Kiro Crew.
 - **Alternatives:** make the update refuse in a jj checkout and name the jj commands to use. That's about 60 lines and removes the danger. **If maintainers don't want PR 21, this is the fallback.**
 - **Without it:** the danger stays, for few people.
 - **Weak:** the number of people.
@@ -93,7 +93,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** everyone whose agent works in a jj repository.
 - **Evidence:** the texts themselves. In a test, `git rebase` in a jj repository left two copies of a change and an old bookmark behind, and git reported success.
 - **Why here:** these texts are part of Kiro Crew.
-- **Cost:** about 900 lines, mostly text. A few extra tokens in chats that are in a jj repository, and none elsewhere.
+- **Cost:** 850 to 1,950 lines, much of it text. A few extra tokens in chats that are in a jj repository, and none elsewhere.
 - **Alternatives:** each person writes it in their own instructions file. Many do. It doesn't reach the built-in skills.
 - **Without it:** agents repair what they broke, or don't notice.
 - **Weak:** it's hard to prove that a sentence in a prompt helps. Two or three comparison runs would show more than argument.
@@ -104,9 +104,9 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** everyone who uses follow-ups, isolated sub-agents, Bots or task runs in a jj repository.
 - **Evidence:** each one was run on test repositories. In one, finished steps of a task run were lost after the person rewrote an older change in their own folder.
 - **Why here:** Kiro Crew makes, uses and deletes these folders itself.
-- **Cost:** about 3,100 lines, an RFC and a new decision. This is code that deletes folders, so it needs the most careful review of all.
+- **Cost:** 2,400 to 6,400 lines, an RFC and a new decision. This is code that deletes folders, so it needs the most careful review of all.
 - **Alternatives:**
-  - *Refuse in a jj repository and say why.* Small and safe. It should come first as a [small fix](pr-plan.md#small-fixes-outside-this-plan), and it's the fallback if the RFC is turned down.
+  - *Refuse in a jj repository and say why.* Small and safe. It's the fallback if the RFC is turned down. For Bots, a [small fix](pr-plan.md#small-fixes-outside-this-plan) goes part of the way: it tells the Bot that the folder is yours.
   - *A setting for your own setup script,* as [others asked for](https://github.com/kirodotdev/KiroCrew/pull/57673). It moves the hard part, deleting safely, to every user.
   - *Teach agents to run `jj workspace add` themselves.* Then Kiro Crew doesn't know the folder and never cleans it up.
 - **Without it:** jj users can't safely run two agents at once.
@@ -118,7 +118,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** people who use both jj and code channels. I found none.
 - **Evidence:** the functions behind it, run on test repositories. The Slack side wasn't tried.
 - **Why here:** Kiro Crew makes the channel's folder.
-- **Cost:** about 900 lines.
+- **Cost:** 650 to 1,700 lines.
 - **Alternatives:** refuse in a jj repository and say why.
 - **Without it:** nothing gets worse than today.
 - **Weak:** no known user. **Build it only when someone asks.**
@@ -129,7 +129,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** people who develop Kiro Crew with jj.
 - **Evidence:** run on test checkouts. The October prototype covered part of Dev Fleet.
 - **Why here:** pods and "make live" are part of Kiro Crew. Dev Fleet is [its own app](https://github.com/KiroCrewCaptain/kirocrew-app-dev-fleet), so its part goes there.
-- **Cost:** about 1,150 lines here and 900 in the app. Three new names that apps can call have to keep working for years.
+- **Cost:** 650 to 1,800 lines here, and 950 to 1,800 in the app. Three new names that apps can call have to keep working for years.
 - **Alternatives:** use a colocated repository. Then most of it works today, except for jj workspaces without `.git`.
 - **Without it:** contributors who use jj need `.git` in every workspace.
 - **Weak:** few people, and there is a way around it.
@@ -140,7 +140,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** contributors who use jj.
 - **Evidence:** the scripts, read and partly run.
 - **Why here:** the scripts are in the repository.
-- **Cost:** about 350 lines.
+- **Cost:** 170 to 450 lines.
 - **Alternatives:** a colocated checkout, as above.
 - **Without it:** a line in the guide that says "use a colocated repository" would do for most.
 - **Weak:** that one line is almost as good.
@@ -151,7 +151,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** jj users who also work on remote machines.
 - **Evidence:** read in the code, and the functions run here. Nothing was tried on a real remote machine.
 - **Why here:** Kiro Crew runs the code on the other side.
-- **Cost:** about 1,150 lines, and a pinned jj in each image.
+- **Cost:** 650 to 1,900 lines, and a pinned jj in each image.
 - **Alternatives:** say "this is a jj repository" and stop there. About 40 lines, and it removes the harmful offer. **I'd do only this until someone asks for more.**
 - **Without it:** the harmful offer stays.
 - **Weak:** the fewest users, and the least tested.
