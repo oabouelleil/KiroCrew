@@ -7,23 +7,34 @@ callers use; this plain module sits outside the owner composition, as
 
 from __future__ import annotations
 
-from typing import Any
+import asyncio
+from typing import TYPE_CHECKING, Any
+
+from aiohttp import web
 
 from kiro_crew.acp_backends import (
+    ACP_BACKENDS_ACP_RUNTIME,
     ACP_BACKENDS_DEFAULT_PSEUDO_MODEL,
     ACP_BACKENDS_EFFORT_FROM_ADVERTISED_OPTION,
+    ACP_BACKENDS_MODEL_AT_LAUNCH,
     ACP_BACKENDS_MODEL_EFFORT_PAIR_IDS,
     backend_to_stored,
+    effort_config_option_value,
     model_registry_namespace,
     selectable_backend_values,
 )
 from kiro_crew.agent_sdk.capabilities import capabilities_of
+from kiro_crew.agent_sdk.drivers.acp import resolve_pin_spelling_on, strands_model_is_foreign
+from kiro_crew.agent_sdk.drivers.acp_vocab import is_unpinned_pick
 from kiro_crew.dashboard.chat_persistence import (
     cap_effort_capability_levels,
     get_reasoning_effort_values,
 )
 from kiro_crew.dashboard.chat_utils import effective_session_key
-from kiro_crew.effort import EFFORT_LEVELS, model_supports_effort
+from kiro_crew.effort import EFFORT_LEVELS, is_valid_effort, model_supports_effort
+
+if TYPE_CHECKING:
+    from kiro_crew.config.loader import KiroCrewConfig
 
 
 def own_models_backend(backend: str, configured: str) -> str | None:
@@ -50,7 +61,7 @@ def _live_on(state: Any, backend: str, crew: str) -> Any:
     its session is not the crew's.
     """
     sessions = getattr(state, "sessions", None)
-    if sessions is None:
+    if sessions is None or not hasattr(sessions, "active_providers"):
         return None
     on = [
         p
@@ -124,3 +135,49 @@ def harness_effort(
         "effort_supported": supported,
         "effort_levels": cap_effort_capability_levels(levels, source="harness"),
     }
+
+
+async def saved_default_unapplied(
+    request: web.Request, cfg: KiroCrewConfig, crew: str
+) -> dict[str, str]:
+    """The saved Default Model or Default Reasoning Effort that ``agent.acp_backend`` does not offer.
+
+    The model is judged as a session start judges it, the effort by the levels an open chat
+    on that model lists. Nothing that runs instead is named, because an open chat is no
+    proof of it: it can be an older one, have fallen back, or run in a folder with its own
+    default. Empty when nothing says, and on Auto, which names no model.
+    """
+    backend, saved, level = cfg.agent.acp_backend, cfg.agent.model, cfg.agent.reasoning_effort
+    if is_unpinned_pick(saved):
+        return {}
+    # circular import: this module loads while the handlers package does.
+    from kiro_crew.dashboard.handlers.core import _active_advertised_ids, _read_kas_vault_identity
+
+    model = cfg.acp_effective_model(None, None)
+    if backend in ACP_BACKENDS_MODEL_AT_LAUNCH and await asyncio.to_thread(
+        strands_model_is_foreign, saved
+    ):
+        model = ""
+    await _read_kas_vault_identity(request)
+    advertised = _active_advertised_ids(request, backend=backend) or []
+    # A list that names only `auto` is one whose models have not come in yet.
+    if model and any(model_id != "auto" for model_id in advertised):
+        served_as = resolve_pin_spelling_on(model, advertised, backend=backend)
+        # A start on the shared runtime drops a model its list lacks. The others can send
+        # it and leave the answer to the adapter, so there the list proves nothing.
+        if served_as or backend in ACP_BACKENDS_ACP_RUNTIME:
+            model = served_as
+    harness = {"default_harness": backend_to_stored(backend)}
+    if not model:
+        return {**harness, "default_model_unapplied": saved}
+    live = _live_on(request.app.get("state"), backend, crew)
+    if live is None or live.served_model != model or not live.supports_effort():
+        return {}
+    offered = live.get_valid_effort_levels()
+    if (
+        not offered
+        or not is_valid_effort(level)
+        or effort_config_option_value(backend, level, offered) in offered
+    ):
+        return {}
+    return {**harness, "default_effort_unapplied": level}

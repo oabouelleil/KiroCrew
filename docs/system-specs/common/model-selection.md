@@ -925,6 +925,17 @@ its own once the cache refreshes with a list that carries it.
   editor shows a stored pin the harness serves as one of its own rows AS that row,
   rather than listing one model twice, and labels a pin no row carries as running
   as that id, or as not offered by the harness.
+- Settings > Chat > Model says when the harness in use does not offer the saved
+  Default Model or Default Reasoning Effort. `resolved-model` judges the model the
+  way a session start on `agent.acp_backend` does, and the effort by the levels an
+  open chat on that model lists (`saved_default_unapplied` in
+  `dashboard/handlers/agents_harness_effort.py`). It reports `default_harness` with
+  `default_model_unapplied` or `default_effort_unapplied`, and neither while nothing
+  says: no list yet, a model only the adapter judges, no open chat on that model.
+  What runs instead is never named, because an open chat is no proof of it: it can
+  be an older one, have fallen back, or run in a folder with its own default. The
+  page never changes the saved value, and says nothing where an agent's own model or
+  effort decides.
 - Clearing a slot's effort to Default goes live where it can: `clear_effort`
   pushes a kiro-family workspace default, or writes the harness's own clear value
   (`effort_config_option_clear_value`; claude's `default`) when the session

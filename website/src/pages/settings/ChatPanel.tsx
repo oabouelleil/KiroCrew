@@ -12,6 +12,7 @@ import { FOLLOWUP_START_SENDS_KEY } from '../chat/followupStartSends'
 import { loadChatConfig, saveChatConfig, MIN_MESSAGE_FONT_SIZE, MAX_MESSAGE_FONT_SIZE, type ChatConfig, type ContentWidth, type DashboardConfig, type MemoryMode, type SendMode } from '../chat/ChatSettings'
 import { CARD_LINE_OPTIONS, isCardLineCount } from '../chat/cardLineCount'
 import { api } from '../../api/client'
+import { acpBackendName } from '../../api/acpBackend'
 import { fmtNumber } from '../../i18n/format'
 import { useOptimisticConfigPaths, setConfigPathValue } from './useOptimisticConfigPaths'
 import { FieldHint, LinkPatternsEditor, type LinkPatternsDraft } from './ChatPanelLinkPatternsEditor'
@@ -44,7 +45,7 @@ import { KasAutoBackgroundRow } from './KasAutoBackgroundRow'
 import { FeatureTipsList } from './FeatureTipsList'
 import { usePlainDiff } from '../../hooks/usePlainDiff'
 import { useDiffSplit } from '../../hooks/useDiffSplit'
-import { EFFORT_LEVELS } from '../../lib/effort'
+import { EFFORT_LEVELS, effortLabel } from '../../lib/effort'
 import { isMac } from '../../utils/platform'
 import { readBusySendDefault, setBusySendDefault, type BusySendMode } from '../../components/BusySendButton'
 import { platformShortcut } from '../../utils/platform'
@@ -332,6 +333,7 @@ export function ChatPanel({ basePath }: { basePath?: string } = {}) {
     subagentModelMut, shownBackgroundEffort, shownSubagentEffort, bgEffortSupported,
     subEffortSupported, effortLabels, backgroundEffortMut, subagentEffortMut,
     memberEffortPinOverrides, showEffortPinNotice, resolvedEffortLabel, clearAgentEffortPinMut,
+    showModelUnapplied, showEffortUnapplied,
     clearAgentEffortPinError, shownOptimizerModel, optimizerModelOpts, optimizerModelLabels,
     optimizerModelMut, shownOptimizerEffort, optimizerEffortLabels, optimizerEffortSupported,
     optimizerResolvedQ,
@@ -594,6 +596,15 @@ export function ChatPanel({ basePath }: { basePath?: string } = {}) {
               )}
             </div>
           )}
+          {showModelUnapplied && (
+            <p className="mt-1 mb-3 break-words text-[13px] text-warn-text" role="status" data-testid="default-model-unapplied">
+              <Trans
+                i18nKey="pages.settings.chatPanel.default_model_unapplied"
+                values={{ harness: acpBackendName({ id: resolvedQ.data?.default_harness ?? '' }) }}
+                components={{ model: <span className="font-mono">{shownDefaultModel}</span> }}
+              />
+            </p>
+          )}
           <FollowDefaultModelAction />
           {/* Selectable Models: label prefers the backend's native name
               (e.g. Opus 5.5 for the id opus) when it sent one, with the id
@@ -695,6 +706,18 @@ export function ChatPanel({ basePath }: { basePath?: string } = {}) {
                 </>
               )}
             </div>
+          )}
+          {showEffortUnapplied && (
+            <p className="mt-1 mb-3 break-words text-[13px] text-warn-text" role="status" data-testid="default-effort-unapplied">
+              <Trans
+                i18nKey="pages.settings.chatPanel.default_effort_unapplied"
+                values={{
+                  harness: acpBackendName({ id: resolvedQ.data?.default_harness ?? '' }),
+                  level: effortLabel(shownDefaultEffort),
+                }}
+                components={{ model: <span className="font-mono">{shownDefaultModel}</span> }}
+              />
+            </p>
           )}
         </SettingsCard>
         </div>

@@ -157,6 +157,7 @@ async def api_kirocrew_agent_resolved_model(request: web.Request) -> web.Respons
     from kiro_crew.dashboard.handlers.agents_harness_effort import (
         harness_effort,
         own_models_backend,
+        saved_default_unapplied,
     )
     from kiro_crew.dashboard.handlers.source_providers import is_owner_dashboard_request
 
@@ -207,6 +208,8 @@ async def api_kirocrew_agent_resolved_model(request: web.Request) -> web.Respons
         # Whether and at which levels a pair-id harness's build takes an effort pin; null
         # until a live session on it answers. Otherwise the editor judges the model.
         body.update(effort)
+    # Present only while the harness does not offer a saved default, for Settings to say so.
+    body.update(await saved_default_unapplied(request, cfg, alias))
 
     # The crewmate's harness pin is served HERE and nowhere else on the dashboard
     # (GET /api/agents and GET /api/members leave it out), and only to the owner.

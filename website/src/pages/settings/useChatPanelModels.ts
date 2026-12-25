@@ -287,7 +287,7 @@ export function useChatPanelModelDefaults({
   // agent") can answer for a different agent than a roster read that has not
   // caught up with a default-agent change, and the button would then clear
   // the wrong agent's pin.
-  const resolvedQ = useQuery<{ model?: string; pinned?: boolean; reasoning_effort?: string; effort_pinned?: boolean }>({
+  const resolvedQ = useQuery<Partial<AgentResolvedModel>>({
     queryKey: ['resolved-model', pinAgentName],
     queryFn: () => api.agentResolvedModel(pinAgentName),
     enabled: agentsQ.isSuccess,
@@ -429,6 +429,15 @@ export function useChatPanelModelDefaults({
       : i18nT('pages.settings.chatPanel.failed_to_clear_agent_effort_pin_no_reason'))
     : ''
 
+  // ── A saved default the harness does not offer ──
+  // The same resolver read says so. Only while new chats would take the value the row shows:
+  // not where the agent's own model or effort decides, nor over a pick still in flight.
+  const showModelUnapplied = resolvedQ.data?.default_model_unapplied === shownDefaultModel &&
+    !agentPinOverrides
+  const showEffortUnapplied = resolvedQ.data?.default_effort_unapplied === shownDefaultEffort &&
+    resolvedEffort === shownDefaultEffort &&
+    resolvedKey === normalizeModelKey(shownDefaultModel) && effortSupported
+
   // ── Per-role model defaults (agent.role_models) ──
   // Same picker as the chat default above, but NOT the same precedence:
   // `RoleModels.resolve_model` returns the role's own pin or "auto" and
@@ -543,6 +552,7 @@ export function useChatPanelModelDefaults({
     subagentModelMut, shownBackgroundEffort, shownSubagentEffort, bgEffortSupported,
     subEffortSupported, effortLabels, backgroundEffortMut, subagentEffortMut,
     memberEffortPinOverrides, showEffortPinNotice, resolvedEffortLabel, clearAgentEffortPinMut,
+    showModelUnapplied, showEffortUnapplied,
     clearAgentEffortPinError, shownOptimizerModel, optimizerModelOpts, optimizerModelLabels,
     optimizerModelMut, shownOptimizerEffort, optimizerEffortLabels, optimizerEffortSupported,
     optimizerEffortMut, optimizerResolvedQ,

@@ -316,6 +316,12 @@ export interface AgentResolvedModel {
   effort_supported?: boolean | null
   /** The levels that build takes, when it answered. */
   effort_levels?: string[]
+  /** `agent.acp_backend` as it runs, sent only with a `default_*_unapplied` below. */
+  default_harness?: string
+  /** The saved Default Model, only while that harness does not offer it. */
+  default_model_unapplied?: string
+  /** The saved Default Reasoning Effort, only while the saved model does not offer it there. */
+  default_effort_unapplied?: string
 }
 
 export interface MemberActivityEntry {

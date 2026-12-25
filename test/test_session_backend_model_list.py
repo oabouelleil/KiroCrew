@@ -15,6 +15,7 @@ one, and ``GET /api/models?backend=`` serves it.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -24,6 +25,10 @@ from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 from chat_test_helpers import pin_harness_choice
 
+from kiro_crew.acp.engine_fallback import ModelFallbackNotice
+from kiro_crew.acp.session_handle import AcpSessionHandle
+from kiro_crew.acp.session_provider import AcpSessionProvider
+from kiro_crew.acp_backends import effort_config_option_id
 from kiro_crew.dashboard import chat_handlers
 from kiro_crew.dashboard.chat_handlers import api_chat_slot_selection_capabilities
 from kiro_crew.dashboard.handlers import agents
@@ -295,3 +300,140 @@ async def test_the_crew_editor_learns_what_the_harness_serves_its_pin_as(crew, l
     body = await _resolved(crew, default="", member="claude", state=state)
 
     assert body.get("pin_served_as") == served
+
+
+# ── resolved-model: the saved defaults that the harness in use does not offer ──
+
+_OPUS, _SONNET, _GPT = "claude-opus-5.5", "claude-sonnet-5.5", "gpt-5.5"
+_LISTS = {
+    "acp": ["auto", _OPUS, _SONNET],
+    "claude_code": ["default", "claude-opus-5-5"],
+    "codex": [f"{_GPT}[medium]", f"{_GPT}[high]"],
+}
+
+
+def _session(tmp_path, backend: str, runs: str, *levels: str) -> AcpProvider:
+    """An open chat as *backend* reported it: the model it runs and the levels offered."""
+    provider = AcpProvider(acp_backend=backend, work_dir=tmp_path)
+    client = provider._client
+    served = [{"modelId": "auto"}, {"modelId": runs}]
+    client._capture_available_models(
+        {"models": {"currentModelId": runs, "availableModels": served}}
+    )
+    effort = {"id": effort_config_option_id(backend), "options": [{"value": v} for v in levels]}
+    client._acp_config_options = [effort]
+    client._sync_effort_levels()
+    return provider
+
+
+async def _told(crew, monkeypatch, harness: str, model: str, effort: str, *chats) -> dict:
+    """What Settings learns about the saved *model* and *effort* while *chats* are open."""
+    from kiro_crew.config.loader import KiroCrewConfig
+
+    cfg = KiroCrewConfig.load()
+    cfg.agent.model, cfg.agent.reasoning_effort = model, effort
+    cfg.save()
+    monkeypatch.setattr(chat_handlers.model_registry, "_ADVERTISED_MODELS", _LISTS)
+    state = SimpleNamespace(sessions=SimpleNamespace(active_providers=lambda: list(chats)))
+
+    body = await _resolved(crew, default=harness, member=harness, state=state)
+
+    saved = KiroCrewConfig.load().agent
+    assert (saved.model, saved.reasoning_effort) == (model, effort)
+    return {key: value for key, value in body.items() if key.startswith("default_")}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("harness", "model", "effort", "live", "not_offered"),
+    [
+        pytest.param("claude", _OPUS, "max", None, None, id="served-under-another-id"),
+        pytest.param("codex", _OPUS, "max", None, "model", id="only-another-harness-has-it"),
+        pytest.param("strands", _OPUS, "max", None, "model", id="its-own-model-setting-runs"),
+        pytest.param("kas", "my-model", "max", None, None, id="nobody-lists-it"),
+        pytest.param("kas", "my-model", "max", (_SONNET,), "model", id="its-own-list-lacks-it"),
+        pytest.param("kas", "my-model", "max", ("auto",), None, id="its-list-is-not-in-yet"),
+        pytest.param("goose", _OPUS, "max", None, None, id="its-list-is-not-known"),
+        pytest.param(
+            "claude", "my-model", "max", ("claude-opus-5-5",), None, id="only-the-adapter-judges-it"
+        ),
+        pytest.param("codex", "auto", "max", None, None, id="auto"),
+        pytest.param(
+            "kas", _SONNET, "max", (_SONNET, "low", "high"), "effort", id="a-level-it-lacks"
+        ),
+        pytest.param("kas", _SONNET, "high", (_SONNET, "low", "high"), None, id="a-level-it-has"),
+        pytest.param("kas", _SONNET, "", (_SONNET, "low", "high"), None, id="no-level-saved"),
+        pytest.param("goose", "m", "max", ("other", "low"), None, id="no-open-chat-on-that-model"),
+        pytest.param("codex", _GPT, "max", (_GPT, "low", "high"), "effort", id="codex-steps-down"),
+        pytest.param(
+            "claude", _OPUS, "max", ("claude-opus-5-5", "high"), "effort", id="claude-steps-down"
+        ),
+        pytest.param("goose", "m", "max", ("m", "low", "high"), "effort", id="goose-keeps-its-own"),
+        pytest.param("pi", "m", "max", ("m", "low", "xhigh"), None, id="pi-runs-it-as-xhigh"),
+        pytest.param("goose", "m", "max", ("m", "off"), None, id="takes-no-level"),
+        pytest.param(
+            "claude", _OPUS, "max", ("claude-opus-5-5",), None, id="its-levels-are-not-in-yet"
+        ),
+    ],
+)
+async def test_settings_learns_which_saved_default_the_harness_does_not_offer(
+    crew, tmp_path, monkeypatch, harness, model, effort, live, not_offered
+):
+    chats = [_session(tmp_path, harness, *live)] if live else []
+
+    told = await _told(crew, monkeypatch, harness, model, effort, *chats)
+
+    saved = {"model": model, "effort": effort}
+    assert told == (
+        {"default_harness": harness, f"default_{not_offered}_unapplied": saved[not_offered]}
+        if not_offered
+        else {}
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("chat_was", ["reopened", "moved-for-a-turn", "moved-for-good"])
+async def test_an_open_chat_is_no_proof_of_what_new_chats_run(
+    crew, tmp_path, monkeypatch, chat_was
+):
+    """It can be an older one or have fallen back, so what it runs is never named."""
+    runtime = MagicMock(acp_backend="kas")
+    handle = AcpSessionHandle("chat", asyncio.Queue(), runtime)
+    # Kiro Agent lists only the model a chat runs when it reopens it.
+    listed = [_SONNET] if chat_was == "reopened" else ["auto", _OPUS, _SONNET]
+    select = {"type": "select", "id": "model", "currentValue": _SONNET}
+    options = [{"value": model_id, "name": model_id} for model_id in listed]
+    handle.store_session_config({"configOptions": [{**select, "options": options}]})
+    if chat_was != "reopened":
+        for_good = chat_was == "moved-for-good"
+        notice = ModelFallbackNotice(_SONNET, _OPUS, "refused", promoted=for_good, engine="kas")
+        handle._engine_fallback.apply(handle, [notice])
+    chat = AcpProvider(acp_backend="kas", work_dir=tmp_path)
+    chat._client = AcpSessionProvider(handle, runtime)
+
+    told = await _told(crew, monkeypatch, "kas", _GPT, "max", chat)
+
+    assert told == {"default_harness": "kas", "default_model_unapplied": _GPT}
+
+
+@pytest.mark.asyncio
+async def test_a_level_is_judged_while_the_model_list_is_not_known(crew, tmp_path, monkeypatch):
+    """Kiro Agent sends its list apart from the session, and it can stay unread."""
+    chat = _session(tmp_path, "kas", _SONNET, "low")
+    chat._client._available_models = []
+
+    told = await _told(crew, monkeypatch, "kas", _SONNET, "max", chat)
+
+    assert told == {"default_harness": "kas", "default_effort_unapplied": "max"}
+
+
+@pytest.mark.asyncio
+async def test_a_runs_step_session_does_not_fail_the_answer(crew, tmp_path, monkeypatch):
+    """It has no client and reports no effort, and it can serve the saved model."""
+    chat = _session(tmp_path, "kas", _SONNET, "max")
+    runtime = MagicMock(acp_backend="kas")
+    handle = AcpSessionHandle("step", asyncio.Queue(), runtime)
+    handle._resolved_model_id = _SONNET
+    step = AcpSessionProvider(handle, runtime)
+
+    assert await _told(crew, monkeypatch, "kas", _SONNET, "max", chat, step) == {}
