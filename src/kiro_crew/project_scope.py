@@ -214,17 +214,22 @@ def _walk_to_repo_root(root: Path) -> list[Path]:
     ``is_dir()`` because a worktree's ``.git`` is a FILE, and a worktree is exactly
     where this repository's own contributors work.
 
-    With no ``.git`` anywhere above it, only *root* itself is offered: a fragment
+    A jj repository can have no ``.git``, so a ``.jj`` marks the boundary when no
+    folder above holds a ``.git``. ``.git`` is looked for first: a jj workspace kept
+    inside a git checkout belongs to that checkout.
+
+    With neither anywhere above it, only *root* itself is offered: a fragment
     that identifies a repository cannot be confirmed against a directory that is
     not in one, and answering from an unbounded walk is what made a scoped entry
     global. Fails closed, like every other branch of the gate.
     """
-    chain: list[Path] = []
-    for candidate in (root, *root.parents):
-        chain.append(candidate)
-        try:
-            if (candidate / ".git").exists():
-                return chain
-        except OSError:
-            break
+    for marker in (".git", ".jj"):
+        chain: list[Path] = []
+        for candidate in (root, *root.parents):
+            chain.append(candidate)
+            try:
+                if (candidate / marker).exists():
+                    return chain
+            except OSError:
+                break
     return [root]

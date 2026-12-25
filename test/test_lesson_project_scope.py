@@ -18,6 +18,23 @@ from kiro_crew.project_scope import project_scope_satisfied
 from kiro_crew.vector_memory import _lesson_display_text, _lesson_scope, _lesson_slug
 
 
+@pytest.fixture
+def no_repository_above(tmp_path, monkeypatch):
+    """Hide a repository that holds the temp root itself (``TMPDIR=./tmp`` in a checkout).
+
+    Only tmp_path's ancestors are pinned to "no repository"; every other path stays real.
+    """
+    real_exists = Path.exists
+    above = set(tmp_path.resolve().parents)
+
+    def _exists(self_path: Path, *args, **kwargs) -> bool:
+        if self_path.name in (".git", ".jj") and self_path.parent in above:
+            return False
+        return real_exists(self_path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "exists", _exists)
+
+
 class TestProjectScopeSatisfied:
     """The shared gate. Fails closed on everything it cannot confirm."""
 
@@ -49,27 +66,39 @@ class TestProjectScopeSatisfied:
         (repo / "marker").mkdir()
         assert project_scope_satisfied("marker", repo) is True
 
-    def test_a_non_repository_project_answers_only_for_itself(self, tmp_path, monkeypatch):
-        # No .git anywhere, so only the project dir itself is offered.
-        #
-        # A temp root under a checkout (`TMPDIR=./tmp`) would put a real `.git` above
-        # the fixture, so the `.git` probe is pinned to "absent" for tmp_path's
-        # ancestors only; every other path stays real.
-        real_exists = Path.exists
-        above = set(tmp_path.resolve().parents)
-
-        def _no_repository_above(self_path: Path, *args, **kwargs) -> bool:
-            if self_path.name == ".git" and self_path.parent in above:
-                return False
-            return real_exists(self_path, *args, **kwargs)
-
-        monkeypatch.setattr(Path, "exists", _no_repository_above)
-
+    def test_a_non_repository_project_answers_only_for_itself(self, tmp_path, no_repository_above):
+        # No .git or .jj anywhere, so only the project dir itself is offered.
         (tmp_path / "src" / "pkg").mkdir(parents=True)
         deep = tmp_path / "src" / "pkg" / "sub"
         deep.mkdir()
         assert project_scope_satisfied("src/pkg", tmp_path) is True
         assert project_scope_satisfied("src/pkg", deep) is False
+
+    @pytest.mark.parametrize("workspace", ["main", "second"])
+    def test_descendant_of_a_jj_repository_qualifies(
+        self, tmp_path, no_repository_above, workspace
+    ):
+        # `.jj/repo` is the repository in the main workspace, and in a second one a FILE
+        # that names it. Neither needs a `.git`.
+        repo = tmp_path / "outer" / "repo"
+        (repo / ".jj").mkdir(parents=True)
+        if workspace == "main":
+            (repo / ".jj" / "repo").mkdir()
+        else:
+            (repo / ".jj" / "repo").write_text("../../main/.jj/repo", encoding="utf-8")
+        deep = repo / "src" / "pkg" / "sub"
+        deep.mkdir(parents=True)
+        assert project_scope_satisfied("src/pkg", deep) is True
+        # The walk stops at this root too.
+        (tmp_path / "outer" / "marker").mkdir()
+        assert project_scope_satisfied("marker", deep) is False
+
+    def test_a_jj_workspace_inside_a_git_checkout_belongs_to_the_checkout(self, tmp_path):
+        (tmp_path / ".git").mkdir()
+        (tmp_path / "docs").mkdir()
+        workspace = tmp_path / "workspaces" / "second"
+        (workspace / ".jj").mkdir(parents=True)
+        assert project_scope_satisfied("docs", workspace) is True
 
     def test_absolute_fragment_refused(self, tmp_path):
         # An absolute path is not a fragment. Reducing "/etc/passwd" to "etc/passwd"
