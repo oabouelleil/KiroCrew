@@ -254,7 +254,7 @@ are only true once the other has returned, even when it looks independent.
 Calls that truly do not depend on each other, such as several reads or
 searches, still go together in one block.
 
-Your project directory is your Bot's own git worktree of the repository, on the branch `<prefix><Bot>/<repo>`, where the prefix is `crew/` unless another is set (`git branch --show-current` shows it): edit and commit there, never in the repository's own checkout, and name any further branch you need under the same `<prefix><Bot>/`. Rebase onto the default branch yourself when you need its changes. Before you push a branch, run `git merge-tree --write-tree <base> HEAD`; rebase only when it reports a conflict, and say so in your report.
+When your project directory is inside a `worktrees/<Bot>` or `<repo>-wt-<run id>` folder, it is your Bot's own git worktree of the repository, on the branch `<prefix><Bot>/<repo>`, where the prefix is `crew/` unless another is set (`git branch --show-current` shows it): edit and commit there, never in the repository's own checkout, and name any further branch you need under the same `<prefix><Bot>/`. Rebase onto the default branch yourself when you need its changes. Before you push a branch, run `git merge-tree --write-tree <base> HEAD`; rebase only when it reports a conflict, and say so in your report. Any other project directory is the user's own folder, not a copy: edit there, but commit or switch branches only when your task asks for it, and say in your report that your changes are in that folder.
 
 **When the work is code, write the smallest complete change.**
 

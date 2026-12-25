@@ -5066,7 +5066,11 @@ own worktree on `<prefix><crewmate>/<repo>` (`crew/` unless another prefix
 is set, shown by `git branch --show-current`), to commit there and name further
 branches under that prefix, to rebase onto the default branch itself when it
 needs that branch's changes, and to check a branch with `git merge-tree` before
-it pushes.
+it pushes. All of that holds only inside `worktrees/<crewmate>`, or in the
+`<repo>-wt-<run id>` folder of an isolated run. Any other project directory is the
+user's own folder (git failing leaves the turn on its project, and a person can
+pick one): the worker edits there, commits or switches branches only when its task
+asks for it, and says in its report that its changes are there.
 
 A Bot promises only what it knows it can do (bug-bash H4: it said "I'll
 install Rust", hit the `pipe-to-shell` rule, then offered the chip "Ask for a

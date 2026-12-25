@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from kiro_crew import crewmate_prompts
+from kiro_crew import crewmate_prompts, crewmate_worktree
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "kiro_crew"
@@ -392,6 +392,20 @@ def test_the_worker_hands_a_blocked_command_back_for_the_user() -> None:
     assert "exact command in a code block" in text
     assert "what it installs or does, and from where" in text
     assert "no persuasion" in text
+
+
+def test_the_worker_can_tell_its_own_worktree_from_the_users_folder() -> None:
+    """A worker the gateway made no worktree for runs in the user's own folder."""
+    text = crewmate_prompts.text("worker.principles")
+    run = f"<repo>{crewmate_worktree.RUN_WORKTREE_INFIX}<run id>"
+    assert f"inside a `worktrees/<Bot>` or `{run}` folder, it is your Bot's own" in text
+    assert "Any other project directory is the user's own folder" in text
+    assert "commit or switch branches only when your task asks for it" in text
+    # `worktrees/<Bot>` is where the gateway puts a Bot's worktree, in both layouts.
+    shared = crewmate_worktree.path_for("/ws", "atlas", "/repos/app")
+    per_worker = crewmate_worktree.worker_path_for("/ws", "atlas", "chat-1", ("app",))
+    for made in (shared, per_worker):
+        assert "/worktrees/atlas/" in Path(made).as_posix()
 
 
 # -- ledger tracking and the gated patrol, only where the ledger is mounted ---- #
