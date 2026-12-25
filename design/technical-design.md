@@ -75,6 +75,9 @@ How Kiro Crew recognises a jj repository, reads it, writes to it and cleans up. 
 - **Finding it.** Kiro Crew already has a rule for `gh`, `glab` and `az`: use a copy that your own user could run, and refuse one that belongs to another account, that anyone can change, or that is inside the project ([decided on 3 December](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/decisions/2026-12-03-pull-request-monitors-run-a-user-owned-gh-glab-or-az-by-default.md?plain=1#L8)). jj should get the same rule, and [the issue asks for that](pr-plan.md#what-the-issue-asks). The stricter rule for git accepts only system folders. It would miss a jj from Homebrew, cargo, mise or a download.
 - **Version.** Read `jj --version` once and compare the three numbers. Too old is a reason of its own, and the text names both versions.
 - **One runner.** In Kiro Crew itself, all jj commands go through one function: strict sandbox, fixed flags, a time limit, a limit on output, and only one write at a time per repository. A test fails if jj is started anywhere else. The pull request skill's scripts can't import it, so they get [one small command](pr-plan.md#pr-12-the-pull-request-skill-and-conductors-checks) that calls it.
+- **Only local work runs there.** The strict sandbox [hides your sign-ins](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/architecture/security-deep-dive.md?plain=1#L98-L104), SSH keys included. A read, a look, a commit and a new workspace don't need them, and the follow-up card [makes its git worktree there](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/dashboard/handlers/worktree.py#L181-L191) today. Two things can need them:
+  - *The fetch of `kirocrew update`* stays git's, with the checks it has now. Then `jj git import` takes over what git fetched. In a test, with and without `.git`, the new version was on disk afterwards, and edits that weren't recorded before were safe in their own change.
+  - *A push* is started by an agent, in the agent's own sandbox.
 - **Flags.** A read has `--ignore-working-copy --at-operation=@`. A look has `--no-integrate-operation`. Both have `--no-pager --color never`, and a template that prints JSON.
 - **Fixed fields only, with one exception.** jj names the files it refused to record only in text meant for people. Kiro Crew needs those names, so CI checks that text on both versions.
 - **Git LFS.** jj doesn't apply LFS. In a repository that uses it, jj would see every large file as changed. So Kiro Crew shows git's view there and says why.
@@ -230,7 +233,7 @@ Not in that test: git submodules in step 6, a folder kept by step 7, and jj refu
 ## Push
 
 - **jj pushes through git,** so your sign-in, SSH keys and git's own server rules work as before.
-- **When Kiro Crew itself publishes,** it first runs `jj git push --dry-run` and shows what would move.
+- **The pull request skill shows first what would move,** with `jj git push --dry-run`.
 - **`gh` needs two names.** Without a git branch it can't tell which pull request is yours. Kiro Crew passes the repository and the bookmark.
 - **No force option is needed.** jj refuses a push when the remote has moved.
 
@@ -331,7 +334,7 @@ Reviewers raised these points on [#52949](https://github.com/kirodotdev/KiroCrew
 
 ## Not proven yet
 
-- **Looks, writes, fetches and pushes in the strict sandbox,** where Kiro Crew runs its own jj. Only one read has been tried there. In the default sandbox on Linux, which is what agents get, commits and pushes from a jj workspace worked, with the main repository in another folder. The stricter levels weren't tried.
+- **Looks and writes in the strict sandbox,** where Kiro Crew runs its own jj. Only one read has been tried there. I expect both to work, because the follow-up card makes its git worktree there today. In the default sandbox on Linux, which is what agents get, commits and pushes from a jj workspace worked, with the main repository in another folder. The stricter levels weren't tried.
 - **macOS and Windows.**
 - **Very large repositories.** In a clone with 29,878 commits, the label for a change with no bookmark near took about 50 ms outside the sandbox, twice the usual. A look at more than 5,000 files wasn't timed.
 - **Whether the list of settings to pass in is complete.**

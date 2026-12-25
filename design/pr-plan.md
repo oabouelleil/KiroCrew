@@ -316,7 +316,7 @@ The app must still start on an older Kiro Crew. So it checks which calls exist w
 ### PR 21. `kirocrew update`
 
 - **Today:** with `.git` it does a hard reset, and edits that jj hasn't recorded are gone. Without it, a source checkout is taken for a pip install.
-- **After:** it fetches and starts a new change on the remote bookmark. Your work stays as its own change. The update skill says how to go back with jj.
+- **After:** git fetches as it does today. Then jj [takes the result over](technical-design.md#finding-and-starting-jj) and starts a new change on the remote bookmark. Your work stays as its own change. The update skill says how to go back with jj.
 - **First part, early:** refuse in a jj checkout, and name the jj commands to use instead. About 60 lines. It only says no, so it needs no RFC and goes up with stage 1. If the maintainers don't want the rest, this is where it stops.
 - **Size:** 550 to 1,500 lines. **Needs:** 10 and the RFC, because it moves your working copy.
 - **Risk:** an update that fails half way must leave a running Kiro Crew.
