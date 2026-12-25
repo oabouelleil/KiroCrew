@@ -2,14 +2,14 @@
 
 [Back to the summary](README.md)
 
-How Kiro Crew recognises a jj repository, reads it, writes to it and cleans up. jj behaviour was tested on 0.47.1 and 0.48.0 unless a line says otherwise. [Six small scripts, with their results](checks/README.md), are here to read or run.
+How Kiro Crew recognises a jj repository, reads it, writes to it and cleans up. jj behaviour was tested on 0.47.1 and 0.48.0 unless a line says otherwise. [Seven small scripts, with their results](checks/README.md), are here to read or run. That page also says what was tested without one.
 
 - [Words](#words)
 - [Five kinds of checkout](#five-kinds-of-checkout)
 - [Recognising a repository](#recognising-a-repository) · [Did git move last?](#did-git-move-last)
 - [Finding and starting jj](#finding-and-starting-jj)
-- [Settings](#settings)
-- [When Kiro Crew reads](#when-kiro-crew-reads) · [If a look can't run in the sandbox](#if-a-look-cant-run-in-the-sandbox) · [What each screen reads](#what-each-screen-reads)
+- [Settings](#settings) · [What apps can call](#what-apps-can-call)
+- [When Kiro Crew reads](#when-kiro-crew-reads) · [If a look fails](#if-a-look-fails) · [What each screen reads](#what-each-screen-reads)
 - [Writing](#writing)
 - [Making a workspace](#making-a-workspace) · [Removing a workspace](#removing-a-workspace)
 - [Push](#push) · [Undo](#undo)
@@ -31,7 +31,7 @@ How Kiro Crew recognises a jj repository, reads it, writes to it and cleans up. 
 | Workspace | Another folder with its own working copy of the same repository |
 | Operation | One entry in the list of everything jj did. Any of them can be undone |
 | Record, or snapshot | jj copies the files on disk into `@`. Every ordinary jj command does this first |
-| Stale | jj's word for a folder whose files don't match what jj expects there, because something else moved `@`. jj refuses to work in it until that's sorted out |
+| Stale | jj's word for a folder whose files don't match what jj expects there. There are two causes. git moved `HEAD` and changed files: the next ordinary jj command repairs that by itself. Or another workspace rewrote the files of your change: then you run `jj workspace update-stale` |
 | Read | This design's word for a jj command that shows only what is recorded |
 | Look | This design's word for a jj command that also sees the files on disk, and still doesn't record them |
 
@@ -61,10 +61,13 @@ How Kiro Crew recognises a jj repository, reads it, writes to it and cleans up. 
 
 ### Did git move last?
 
-This is only asked where `.jj` and `.git` share a folder. Both tools can move the repository there. Git moved last when one of these is true:
+This is only asked where `.jj` and `.git` share a folder. Both tools can move the repository there. git keeps a log of `HEAD`, and adds a line with the time each time `HEAD` moves. When jj moves it, the line ends with "export from jj". Kiro Crew asks in this order, and stops at the first answer:
 
-1. **git's `HEAD` isn't a parent of `@`,** and jj hasn't replaced that commit itself.
-2. **The last line in git's log of `HEAD` isn't jj's, and is newer than jj's newest operation.** git adds a line with the time each time `HEAD` moves. When jj moves it, the line ends with "export from jj". The log is `.git/logs/HEAD`. For a workspace it's `.git/worktrees/<name>/logs/HEAD` in the main folder. Its times are whole seconds, and the same second counts as jj's. Without a log, only the first sign counts.
+1. **Is the last line of that log jj's?** Then jj moved last.
+2. **Is that line newer than jj's newest operation?** Then git moved last. The log's times are whole seconds, so the same second is no answer.
+3. **Is git's `HEAD` a parent of `@`, or a commit that jj has replaced itself?** Then jj moved last. If it's neither, git did.
+
+The first two only read that log, and the name and time of jj's newest operation. The third starts jj, for one read. That happens when jj ran after git without moving `HEAD`, or when there is no log. The log is `.git/logs/HEAD`, and for a workspace `.git/worktrees/<name>/logs/HEAD` in the main folder.
 
 | What happened last | What is shown |
 |---|---|
@@ -74,7 +77,7 @@ This is only asked where `.jj` and `.git` share a folder. Both tools can move th
 | Someone tried jj once, left the `.jj` folder there and uses only git | git's view, from their first of those commands on |
 | Another workspace rewrote the parent of `@` | jj's view |
 
-- **[Tested](checks/README.md) in 39 states:** right in 38, on both versions. The one it missed is a git user's repository copied with `cp -r`. That gives jj's files a new time, so it shows jj's view until git moves again. With only the first sign, 31 were right. Comparing the times of the files gave 35, because `git gc` makes git's log look new.
+- **[Tested](checks/README.md) in 39 states:** right in 38, on both versions, and in 31 of them without starting jj. The one it missed is a git user's repository copied with `cp -r`. That gives jj's files a new time, so it shows jj's view until git moves again. With only the third question, 31 were right. Comparing the times of the files gave 35, because `git gc` makes git's log look new.
 - **Why git's view?** After a `git commit`, `git pull` or `git switch` that changed files, a [look](#when-kiro-crew-reads) fails, and says that the working copy is stale. The next ordinary jj command sorts that out by itself. So this is checked before every look, and nobody gets advice they don't need. Someone who went back to git also expects branches and staged files, not change IDs.
 - **The price:** a jj user sees git's view for a while after an agent types `git commit` or `git switch`.
 
@@ -85,7 +88,7 @@ This is only asked where `.jj` and `.git` share a folder. Both tools can move th
 - **One runner.** In Kiro Crew itself, all jj commands go through one function: strict sandbox, fixed flags, a time limit, a limit on output, and only one write at a time per repository. A test fails if jj is started anywhere else. [#52949](https://github.com/kirodotdev/KiroCrew/pull/52949) puts it beside the Git tab's code. [PR 1a](pr-plan.md#pr-1-run-jj-from-one-place-and-the-project-chip) moves it to a place that everything can use, before anything else needs it.
 - **Two programs can't import it:**
   - *The scripts of the pull request skill* get [one small `kirocrew` command](pr-plan.md#pr-12-the-pull-request-skill-and-conductors-checks) that calls it.
-  - *The program on a remote machine* is [one file that needs only Python 3.9](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/remote_session/workspace_tools.py#L1-L6). It carries a short list of its own: a jj that isn't inside the project, and its version. The checks on the repository: its owner, links, settings that came with it, and a `.jj` folder that git tracks. A settings folder of its own and the same fixed flags. Limits on time and output. A test gives both the same repositories and compares the answers.
+  - *The program on a remote machine* is [one file that needs only Python 3.9](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/remote_session/workspace_tools.py#L1-L6). It carries a short list of its own: a jj that isn't inside the project, and its version. The checks on the repository: its owner, links, settings that came with it, and a `.jj` folder that git tracks. A settings folder of its own and the same fixed flags. Limits on time and output. A test gives both the same repositories and compares the answers. The rule that jj runs only in a sandbox [has to be settled for that machine first](pr-plan.md#pr-23-remote-sessions).
 - **Only local work runs there.** The strict sandbox [hides your sign-ins](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/architecture/security-deep-dive.md?plain=1#L98-L104), SSH keys included. A read, a look, a commit and a new workspace don't need them, and the follow-up card [makes its git worktree there](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/dashboard/handlers/worktree.py#L181-L191) today. Two things can need them:
   - *The fetch of `kirocrew update`* stays git's, with the checks it has now. Then `jj git import` takes over what git fetched. In a test, with and without `.git`, the new version was on disk afterwards, and edits that weren't recorded before were safe in their own change.
   - *A push* is started by an agent, in the agent's own sandbox.
@@ -107,9 +110,25 @@ jj reads your settings to decide what `trunk()` is, which files it leaves alone 
 
 - **Why not your settings as they are?** They also hold templates and aliases, which could change what Kiro Crew reads.
 - **What is passed in:** all revset aliases, which include `trunk()` and `immutable_heads()`; your name and email; `snapshot.auto-track` and the size limit for new files; the working copy settings; and which commits are private.
-- **How they're read:** one `jj config list`, kept until a settings file changes. It took 13 to 14 ms.
+- **How they're read:** one `jj config list` in the repository's folder. It's the only command that sees your settings, and it only prints them. It took 13 to 14 ms. Kiro Crew keeps the answer until one of the settings files changes: yours, the repository's or the workspace's.
+- **How they're passed in:** each one as `--config=<name>=<value>`, on every command.
 - **Repositories last used with a jj before 0.38.** Those versions kept settings inside `.jj`. The first newer jj that runs there [moves them](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L1444-L1451) to the settings folder it was given. If Kiro Crew's read did that, your own jj would no longer find them. So Kiro Crew doesn't start jj there. It names the file, so you can read it first. After your own jj has taken it over, Kiro Crew works normally.
 - **Repositories where git tracks the `.jj` folder.** jj tells git to leave that folder out, so its files only get there when someone adds them on purpose. Kiro Crew shows git's view there and doesn't start jj.
+
+## What apps can call
+
+Apps use Kiro Crew through its SDK, not through its inner code. [PR 19](pr-plan.md#pr-19-make-live-and-two-functions-for-apps) adds two functions there, if the RFC agrees. They follow [the one that apps have for git](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/apps/backend_sdk/git_isolated.py#L178-L217).
+
+| | `repository_kind(path)` | `run_jj_isolated(args, cwd)` |
+|---|---|---|
+| What it does | [Walks up](#recognising-a-repository) and reads files. It never starts jj | Runs one jj command through the runner, with all its checks, flags and limits |
+| What it takes | A folder | The command and its arguments as a list, and a folder |
+| What it gives back | `git`, `jj` or nothing, the top folder, whether there is a `.git`, and whether it's a second workspace | jj's exit code, output and error text |
+| When it can't | It still says `jj` when jj is missing or git moved last, because the folder is still a jj repository | It raises an error with one of the reasons under [What can go wrong](#what-can-go-wrong). No jj was started then |
+
+- **Only commands on a list,** by their full names, and only with the options that the list allows. It starts with what Dev Fleet needs. To read: `log`, `diff`, `op log` and `workspace list`. To write: `git import`, `new`, `rebase`, `workspace add` and `workspace remove`. Anything else is refused.
+- **`workspace remove` always runs [every check](#removing-a-workspace) first,** and gives back the reason when it keeps the folder. So an app can't skip them.
+- **Fetching stays git's,** with the function that apps already have.
 
 ## When Kiro Crew reads
 
@@ -119,7 +138,7 @@ jj learns about an edit when someone runs a jj command, and that command also re
 - **Reading only what is recorded isn't enough.** After an agent has edited files, that list can be empty.
 - **A look solves both.** With the option [`--no-integrate-operation`](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L1108-L1109), jj compares the files on disk with your change and keeps the result to itself.
 
-**What a look leaves behind.** A look adds nothing to your change, your history or an ordinary push. It leaves a copy of the edited files in jj's store, and `git log --all` shows one commit for each look after an edit.
+**What a look leaves behind.** A look adds nothing to your change, your history or an ordinary push. It leaves a copy of the edited files in jj's store. Until jj records your newest edits, every look also leaves one commit, on no branch, that `git log --all` shows.
 
 | [Tested](checks/README.md) with and without `.git` | Result of a look |
 |---|---|
@@ -129,7 +148,9 @@ jj learns about an edit when someone runs a jj command, and that command also re
 | A new file that's too large to record | jj names it in a warning, so the page can say so |
 | `git commit` typed last, with no file changed | The right parent |
 | `git commit` typed last, with an edit that jj hadn't recorded | An error, "The working copy is stale". An ordinary jj command then works. [Checking who moved last](#did-git-move-last) comes first, so the page never gets here |
-| Another workspace rewrote your change | The same error. The page then shows what is recorded, and says so |
+| Another workspace rewrote the files of your change | The same error. The page then shows what is recorded, and says so. If only a description was rewritten, the look works |
+| One edit, then five looks | Five commits in `git log --all`, one for each look |
+| A new file, a look, and then the file is deleted | The file stays in that look's commit |
 | Ten edits, with a look after each | `git log` still had 3 commits, and `git log --all` had 10 more. An ordinary `git push` sent the 3. `jj util gc` removes such leftovers when they're older than two weeks. jj doesn't run it by itself |
 
 **When the page looks**
@@ -144,7 +165,8 @@ jj learns about an edit when someone runs a jj command, and that command also re
 **What to know**
 
 - **Without `.git`, nothing announces an edit** in the middle of an agent's turn. The list is then as old as the last look or the last jj command. That's why the page shows the time, as in "No changes at 14:02". If people find it too old, the chat knows when an agent's tool writes a file, and that could start a look too.
-- **Never on a timer alone.** Each look after an edit gives `@` another commit ID and leaves a little behind. A jj tool that looked every two seconds [took it back](https://github.com/idursun/jjui/issues/694). The page never shows that commit ID, only the change ID, which stays the same.
+- **Never on a timer alone.** Each look after an edit gives `@` another commit ID and leaves a little behind. One jj tool, jjui, looked every two seconds and [stopped doing it](https://github.com/idursun/jjui/issues/694). The page never shows that commit ID, only the change ID, which stays the same.
+- **How often jj starts for one look:** once, or twice when the files alone can't say [who moved last](#did-git-move-last). If the look fails, there's one read more.
 - **One look for everyone.** The chip, the header and the changed files share one command, and so do several pages with the same folder.
 - **Two jj commands at the same moment** can leave a repository with two newest operations. The next ordinary jj command joins them. A look would do that too, so Kiro Crew counts them first. While there are two, the page keeps its last answer with the time, and looks again as soon as the small file changes. If it has no answer yet, it reads one of the two by its ID, which joins nothing. It says something only when there are still two after a minute.
 
@@ -158,18 +180,18 @@ jj learns about an edit when someone runs a jj command, and that command also re
 | Every file has new content | 1.8 to 2.6 s | 0.3 to 0.6 s |
 | 10,000 new files that nobody ignored | 5.1 to 8.3 s | 0.2 to 0.4 s |
 
-**A look that is stopped isn't wasted,** because jj keeps what it has stored so far. Stopped after 1.5 seconds each time, 10,000 new files were done at the third or fourth look. So the page tries up to four times and then waits for the next reason to look. Until one succeeds, it shows what is recorded, and says so.
+**A look that is stopped isn't wasted,** because jj keeps what it has stored so far. Stopped after 1.5 seconds each time, 10,000 new files were done at the third or fourth look. So the page tries up to four times and then waits for the next reason to look. That was outside the sandbox, where everything starts faster, so PR 4 counts again inside it. Until a look succeeds, the page shows the next best thing.
 
-### If a look can't run in the sandbox
+### If a look fails
 
-A look has to write into jj's store, and a read doesn't. Only a read has been tried in the strict sandbox. If a look fails there, the sandbox isn't opened up for it. PR 4 then shows less:
+A look has to write into jj's store, and a read doesn't. Only a read has been tried in the strict sandbox. If looks fail there, the sandbox isn't opened up for them. The page then shows less, as it does after four looks that took too long:
 
 | | The change, its description and bookmark | The changed files |
 |---|---|---|
 | With `.git` | From a read | From the `git status` that runs anyway. It compares the files on disk with the parent of your change, so your newest edits are in it. If the parent has a conflict, git's list is full of names that jj made up. Then it's the list below |
 | Without `.git` | From a read | What jj has recorded, with its time and "Newer edits may be missing. Run `jj status` to see them." |
 
-The same goes for the chip, Files (PR 7) and "since trunk" (PR 6). Everything else in stage 1 needs only a read.
+The same goes for the chip, Files (PR 7) and "since trunk" (PR 6). Everything else in stage 1 needs only a read. A workspace that is stale, and two newest operations, are [cases of their own](#what-can-go-wrong).
 
 ## What each screen reads
 
@@ -179,12 +201,16 @@ The same goes for the chip, Files (PR 7) and "since trunk" (PR 6). Everything el
 | Git tab, header and changed files | The same command, plus the changed files of `@` | Look | As above |
 | Files tree | The list of files, and the changed files from the header's command | Look | As above |
 | Git tab, history | `@`, the changes after it and the newest ones before it | Read | When it's open and something changed |
-| Git tab, operations | The newest operations: number, time, description | Read | Only when you open it |
+| Git tab, operations | The newest operations: number, time, description, and [Kiro Crew's mark](#writing) | Read | Only when you open it |
 | Git tab, since trunk | The difference from `trunk()` to `@` | Look | Only when you open it |
-| File diff | The file in `@-` | Read | When the file is open |
+| File diff | The file in `@-`. In a merge, `@-` is two changes. Then the left side comes from `jj diff` with all lines, which compares with both parents merged | Read | When the file is open |
 | About, doctor | Bookmark and change of Kiro Crew's own checkout | Read | Once per visit |
+| Build stamp (PR 18) | The commit of `@`. git then reads its tree ID from the store | Look | When a pod starts, or when its build is checked |
 
-**Which bookmark?** The nearest one at or below `@`. After a fetch there may be none, because the bookmark has moved ahead of your work. The chip then shows how far you are from `trunk()` instead: in a test, "3 ahead, 3 behind". **Without a remote it shows no distance,** because it would count every commit you ever made.
+- **The build stamp needs a look.** In a [test](checks/README.md), a read gave the tree without the newest edits, so a pod would call an old build current. A look gave the tree of the files on disk.
+- **In a merge whose parents conflict in a file,** the left side has conflict markers.
+
+**Which bookmark?** The nearest one at or below `@`. After a fetch there may be none, because the bookmark has moved ahead of your work. The chip then shows how far you are from `trunk()` instead: in a test, "3 ahead, 3 behind". Your current change counts only when something is in it. **Without a remote it shows no distance,** because it would count every commit you ever made.
 
 **What git ideas become:**
 
@@ -193,7 +219,7 @@ The same goes for the chip, Files (PR 7) and "since trunk" (PR 6). Everything el
 | Current branch | The nearest bookmark, or the change ID |
 | Uncommitted, staged, clean | "3 files changed", or "No changes at 14:02". jj has no staging area |
 | Detached HEAD | Never shown. It's normal in jj |
-| Ahead and behind | Changes in `trunk()..@` and in `@..trunk()`, if there is a remote |
+| Ahead and behind | Changes in `trunk()..@`, without `@` while it's empty, and in `@..trunk()`, if there is a remote |
 | Worktree | "jj workspace", always with both words, because Kiro Crew already uses "workspace" for something else |
 
 ## Writing
@@ -205,7 +231,7 @@ The same goes for the chip, Files (PR 7) and "since trunk" (PR 6). Everything el
 - **Check for conflicts after every write.** jj doesn't stop at a conflict. It exits with 0 and records it.
 - **After a failure, read again.** Don't assume that nothing happened.
 - **No bookmark until something is published.** Extra bookmarks are clutter in everyone's list. The one exception is the last step of a task run, which gets a branch today too.
-- **Each write carries a mark,** `kirocrew.run=<id>`, that shows up in jj's list of operations. Undo uses it.
+- **Each write carries a mark:** `--config=kirocrew.run=<id>`. jj ignores that setting, and keeps it with the operation, where the template `attributes()` shows it. The list of operations (PR 5) uses it to say which ones Kiro Crew made, and the update (PR 21b) to find the ones to take back.
 
 ## Making a workspace
 
@@ -223,8 +249,11 @@ The same goes for the chip, Files (PR 7) and "since trunk" (PR 6). Everything el
 2. your local `main`
 3. `@-`, your last finished change
 
-jj finds it with one expression: `coalesce(trunk() ~ root(), present(main), @- ~ root())`. The card, or the Bot's or channel's first note, says which one it was. If there is none, nobody has finished a change yet. Then no copy is made, and the text says why. This [gave the right files](checks/README.md) in six repositories: a new one, two without a remote, one that was git's before, and clones whose main branch is `main` or `develop`.
+jj finds it with one expression: `coalesce(trunk() ~ root(), present(main), @- ~ root())`. The card, or the Bot's or channel's first note, says which one it was. If there is none, nobody has finished a change yet. Then no copy is made, and the text says why. This [gave the right files](checks/README.md) in five repositories: two without a remote, one that was git's before, and clones whose main branch is `main` or `develop`. In a new one it found nothing to start from.
 
+- **The folder goes where today's git worktree goes,** with the same name. For a follow-up card that's beside your repository: `<repository>-wt-<title>`.
+- **The workspace gets the folder's name and a few random letters,** and a name is never used twice. In a test, a folder of a colocated repository was deleted by hand and its workspace forgotten. After that, the same name failed.
+- **After a try that failed,** Kiro Crew removes the folder only if it's empty, and then forgets the workspace. If anything is in the folder, both stay, and the card says so. From PR 14 on, the [checks before a removal](#removing-a-workspace) can clear them.
 - **Always with `-r`.** The default start changed in 0.48.0.
 - **With a `.git` file when the main folder has one.** That's jj's default, and tools that only know git keep working there.
 - **jj starts git for that,** with the same limits as Kiro Crew's own git calls.
@@ -269,7 +298,7 @@ So Kiro Crew checks in this order. Every "no", every error and every time limit 
 | An ignored file | Kept, step 5 |
 | A file over 1 MiB | Kept, step 4 |
 | A new file, while automatic tracking is off | Kept, step 4 |
-| Another workspace rewrote its change | Kept, step 3 |
+| Another workspace rewrote the files of its change | Kept, step 3 |
 | A limited checkout | Kept, step 6 |
 | Someone cloned a git repository into it, or made a jj one | Kept, step 5 |
 
@@ -287,7 +316,7 @@ Not in that test: git submodules in step 6, a folder kept by step 7, and jj refu
 
 ## Undo
 
-- **Take back one operation:** find it by its mark, then `jj op revert <id>`. What others did since stays.
+- **Take back one operation:** find it by its [mark](#writing) or its ID, then `jj op revert <id>`. What others did since stays.
 - **Never `jj op restore`.** It puts the whole repository back to one moment. In a test it also dropped work that another workspace had finished after that.
 - **Never plain `jj undo`,** because the last operation may be someone else's, and because it can take your newest edits off the disk.
 - **A step of a task run is dropped with `jj abandon`.** That isn't an undo. It's one more operation, on a change that the run made itself.
@@ -297,24 +326,26 @@ Not in that test: git submodules in step 6, a folder kept by step 7, and jj refu
 
 Every reason gets its own text, in all languages, in the pull request that first shows it.
 
-| Reason | What the person reads | With `.git` | Without |
-|---|---|---|---|
-| jj isn't installed | "jj isn't installed. Showing git's view." | git's view | "This is a jj repository. Install jj 0.47.1 or later to see it." |
-| jj is too old | "jj 0.45.1 is too old. Kiro Crew needs 0.47.1 or later." | git's view | The text only |
-| No sandbox here, as on a default Windows install | "jj can't run here, because this computer has no sandbox that Kiro Crew can use." | git's view | The text only |
-| The jj that was found can't be used | "Kiro Crew found jj but can't use it", with its path and why | git's view | The text only |
-| The repository belongs to another account, or has links inside `.jj` | "Kiro Crew doesn't run jj here", and which of the two it is | git's view | The text only |
-| Settings inside `.jj`, as a jj before 0.38 kept them | "This repository brings its own jj settings, in `.jj/repo/config.toml`. Kiro Crew doesn't start jj here. Read that file before you run jj here yourself." | git's view | The text only |
-| git tracks the `.jj` folder | "git tracks the `.jj` folder here, so its files came with the repository. Kiro Crew doesn't start jj here. Check that folder before you run jj here yourself." | git's view | Can't happen |
-| Git LFS | "This repository uses Git LFS, which jj doesn't support." | git's view | The text only |
-| [git moved last](#did-git-move-last) | "The last command here was git's. Showing git's view until the next jj command." | git's view | Can't happen |
-| jj reports an error, or a read is too slow or too large | "jj couldn't read this repository", "jj took too long", or "There is too much to show" | git's view | The text only |
-| A look fails, or takes too long four times | "Showing what jj recorded at 13:40. Newer edits may be missing." | What is recorded | The same |
-| Two newest operations, for more than a minute | "Two jj commands ran at the same time. Run any jj command here to join them." | The last answer, with its time | The same |
-| The workspace is stale | "This workspace is out of date. Run `jj workspace update-stale` in it. Edits that jj hasn't recorded go into a second version of your change." | What is recorded | The same |
-| No remote, in "since trunk" | "This repository has no remote, so there's no main branch to compare with." | The text only | The same |
-| Nothing to start a copy from, from PR 13 on | "There's no finished change here yet. Run `jj commit` first." | Nothing is written | The same |
-| jj doesn't know your name and email, from PR 13 on | "jj doesn't know who you are yet. Run `jj config set --user user.name "Your Name"`, and the same for `user.email`." | Nothing is written | The same |
+| Reason | First in PR | What the person reads | With `.git` | Without |
+|---|---|---|---|---|
+| jj isn't installed | 1a | "jj isn't installed. Showing git's view." | git's view | "This is a jj repository. Install jj 0.47.1 or later to see it." |
+| jj is too old | 1a | "jj 0.45.1 is too old. Kiro Crew needs 0.47.1 or later." | git's view | The text only |
+| No sandbox here, as on a default Windows install | 1a | "jj can't run here, because this computer has no sandbox that Kiro Crew can use." | git's view | The text only |
+| The jj that was found can't be used | 1a | "Kiro Crew found jj but can't use it", with its path and why | git's view | The text only |
+| The repository belongs to another account, or has links inside `.jj` | 1a | "Kiro Crew doesn't run jj here", and which of the two it is | git's view | The text only |
+| Settings inside `.jj`, as a jj before 0.38 kept them | 1a | "This repository brings its own jj settings, in `.jj/repo/config.toml`. Kiro Crew doesn't start jj here. Read that file before you run jj here yourself." | git's view | The text only |
+| git tracks the `.jj` folder | 1a | "git tracks the `.jj` folder here, so its files came with the repository. Kiro Crew doesn't start jj here. Check that folder before you run jj here yourself." | git's view | Can't happen |
+| Git LFS | 1a | "This repository uses Git LFS, which jj doesn't support." | git's view | The text only |
+| jj reports an error, or a read is too slow | 1a | "jj couldn't read this repository", or "jj took too long" | git's view | The text only |
+| [git moved last](#did-git-move-last) | 1b | "The last command here was git's. Showing git's view until the next jj command." | git's view | Can't happen |
+| [A look fails](#if-a-look-fails), or takes too long four times | 4a | With `.git`: "jj couldn't look at your files, so this list is git's." Without: "Showing what jj recorded at 13:40. Newer edits may be missing. Run `jj status` to see them." | Your change from a read, and git's list of files | What is recorded |
+| Too much to show | 4a | "Showing the first 500 files. There are more." | jj's view, cut short | The same |
+| Two newest operations, for more than a minute | 4b | "Two jj commands ran at the same time. Run any jj command here to join them." | The last answer, with its time | The same |
+| Two versions of one change | 4b | "This change has two versions. Keep one, and run `jj abandon` with the ID of the other." | jj's view, with the ID of each version | The same |
+| The workspace is stale | 4b | "This workspace is out of date. Run `jj workspace update-stale` in it. Edits that jj hasn't recorded go into a second version of your change." | What is recorded | The same |
+| No remote, in "since trunk" | 6 | "This repository has no remote, so there's no main branch to compare with." | The text only | The same |
+| Nothing to start a copy from | 13b | "There's no finished change here yet. Run `jj commit` first." | Nothing is written | The same |
+| jj doesn't know your name and email | 13b | "jj doesn't know who you are yet. Run `jj config set --user user.name "Your Name"`, and the same for `user.email`." | Nothing is written | The same |
 
 - git's view always says that it's git's, because it describes the parent of your change.
 - None of the rows that end in git's view or in text only counts as jj support.
@@ -355,7 +386,7 @@ In a repository without `.git`, git can still read the store inside `.jj`, but o
 - **Every kind of checkout** is tested: the five above, one inside another repository, and a plain git one as a control.
 - **States:** empty, conflict, two versions of one change, merge, first commit, stale, git moved last, two newest operations, no remote, another name for `trunk()`, a file that's too large, an ignored file.
 - **A read must change nothing, and a look nothing but [what it leaves behind](#when-kiro-crew-reads).** Every test of one compares the list of operations, git's branches and the files before and after.
-- **Git users see no change.** For plain git repositories, each route must return the same values as before. New fields may be there, but empty.
+- **Git users keep today's answers.** For plain git repositories, each route must return the same values as before, except in the two rare cases that [PR 3](pr-plan.md#pr-3-recognise-a-jj-repository-everywhere) names. New fields may be there, but empty.
 - **One test looks for jj anywhere outside the runner.**
 - **A missing jj fails in CI** and skips on a contributor's computer.
 - **Removing a workspace** has a test for each step in the table above, and one that stops Kiro Crew half way.
@@ -374,7 +405,7 @@ Reviewers raised these points on [#52949](https://github.com/kirodotdev/KiroCrew
 | The change ID and the bookmark can be told apart, also when they're cut short | PR 1b |
 | The change ID is a field of its own, not cut out of the text on screen | PR 1b |
 | Screenshots of every changed state, tooltips included, and of a repository without `.git` | PR 1a and 1b for the chip, then each one that changes a screen |
-| One search for the top of a repository, instead of a second copy of git's | PR 3 |
+| One search for the top of a repository, instead of a second copy of git's | PR 3, or PR 1a if #52949 merges after PR 3 |
 
 **Settled there, and kept here**
 
@@ -388,7 +419,7 @@ Reviewers raised these points on [#52949](https://github.com/kirodotdev/KiroCrew
 
 ## Not proven yet
 
-- **Looks and writes in the strict sandbox,** where Kiro Crew runs its own jj. Only one read has been tried there. I expect both to work, because the follow-up card makes its git worktree there today. If a look fails, the page [shows less](#if-a-look-cant-run-in-the-sandbox). If a write fails, stage 3 and PR 21b need another way to run jj. Agents' own jj commands worked in the default sandbox on Linux.
+- **Looks and writes in the strict sandbox,** where Kiro Crew runs its own jj. Only one read has been tried there. I expect both to work, because the follow-up card makes its git worktree there today. If a look fails, the page [shows less](#if-a-look-fails). If a write fails, stage 3 and PR 21b need another way to run jj. Agents' own jj commands worked in the default sandbox on Linux.
 - **macOS and Windows.**
 - **Network disks.** Their clocks can differ from the computer's, and [who moved last](#did-git-move-last) compares two times.
 - **Very large repositories.** In a clone with 29,878 commits, the label for a change with no bookmark near took about 50 ms outside the sandbox, twice the usual. The largest folder in which a look was timed had about 25,000 files.

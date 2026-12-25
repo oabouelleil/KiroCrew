@@ -25,7 +25,7 @@ No number is strong, and they all say the same: a small, real group.
 - **3.1%** of the Arch Linux systems that report their packages have jj (1,048 of 33,571). git is on 95.2% ([source](https://pkgstats.archlinux.de/api/packages/jujutsu), November 2026). Arch users try tools early.
 - **5,730 installs** from Homebrew in 30 days ([jj](https://formulae.brew.sh/api/formula/jj.json)), against 193,301 of git ([git](https://formulae.brew.sh/api/formula/git.json)).
 - **At least 402 people** opened public GitHub pull requests in November 2026 from branches with [the name that jj gives by default](https://github.com/jj-vcs/jj/blob/v0.48.0/cli/src/commands/git/push.rs#L215-L219), `push-` and a change ID. People who name their own branches don't show up.
-- **Growth has slowed.** The same count was 131 in November 2024, 417 in November 2025 and 486 in May 2026.
+- **It has stopped growing by that count.** It was 131 in November 2024, 417 in November 2025, 486 in May 2026 and 402 in November 2026.
 - **Other tools:** [Workmux](https://workmux.dev/guide/jj/), [Sculptor](https://github.com/imbue-ai/sculptor/blob/5752f4a2d47f71bd2452b76af0065c1ac10ca199/docs/development/jujutsu.md) and [Moontors](https://moontors.com/docs/worktrees/) make jj workspaces for agents. The request for jj in [Zed](https://github.com/zed-industries/zed/issues/21538) has 593 votes, in [Orca](https://github.com/stablyai/orca/issues/1082) 72 and in [Codex](https://github.com/openai/codex/issues/26648) 39.
 - **Nobody has asked for it in Kiro Crew.** No upstream issue mentions jj. The only two pull requests that do come from one author.
 - **A warning:** T3 Code [closed a jj pull request](https://github.com/pingdotgg/t3code/pull/16380) of 14,048 lines. This plan can come out at more than twice that, in 34 pull requests.
@@ -133,7 +133,7 @@ So "don't harm jj repositories" is well supported. Full jj screens are a bet.
 - **Who has it:** people who develop Kiro Crew with jj.
 - **Evidence:** run on test checkouts. The October prototype covered part of Dev Fleet.
 - **Why here:** pods and "make live" are part of Kiro Crew. Dev Fleet is [its own app](https://github.com/KiroCrewCaptain/kirocrew-app-dev-fleet), so its part goes there.
-- **Cost:** 600 to 2,300 lines here, and 950 to 2,700 in the app. Two new names that apps can call have to keep working for years.
+- **Cost:** 600 to 2,300 lines here, and 950 to 2,700 in the app. [Two functions for apps](technical-design.md#what-apps-can-call) have to keep working for years.
 - **Alternatives:** use a colocated repository. Then most of it works today, except for jj workspaces without `.git`.
 - **Without it:** contributors who use jj need `.git` in every workspace.
 - **Weak:** few people, and there is a way around it.

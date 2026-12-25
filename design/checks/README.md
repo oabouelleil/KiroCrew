@@ -2,13 +2,14 @@
 
 [Back to the technical design](../technical-design.md)
 
-Six small scripts that show what jj does in the cases the design depends on. They use throwaway repositories, need only Python, git and jj, and start no part of Kiro Crew.
+Seven small scripts that show what jj does in the cases the design depends on. They use throwaway repositories, need only Python, git and jj, and start no part of Kiro Crew.
 
 | Script | What it answers | Results |
 |---|---|---|
 | [`looking_without_recording.py`](looking_without_recording.py) | Can jj show your newest edits without recording them? What stays behind? What happens after a `git commit`? | [0.47.1](looking-0.47.1.txt) · [0.48.0](looking-0.48.0.txt) |
 | [`who_moved_last.py`](who_moved_last.py) | In a folder with both `.jj` and `.git`, [which tool moved last](../technical-design.md#did-git-move-last)? It compares three rules in 39 states | [0.47.1](last-0.47.1.txt) · [0.48.0](last-0.48.0.txt) |
 | [`starting_a_copy.py`](starting_a_copy.py) | [Where does a separate copy start](../technical-design.md#making-a-workspace), with and without a remote? | [0.47.1](start-0.47.1.txt) · [0.48.0](start-0.48.0.txt) |
+| [`trees_and_merges.py`](trees_and_merges.py) | Does a look give the [build stamp](../technical-design.md#what-each-screen-reads) of the files on disk? What is a file compared with in a merge? | [0.47.1](trees-0.47.1.txt) · [0.48.0](trees-0.48.0.txt) |
 | [`how_long_a_look_takes.py`](how_long_a_look_takes.py) | How long does a look take with thousands of files? What if it's stopped and tried again? | [0.47.1](time-0.47.1.txt) · [0.48.0](time-0.48.0.txt) |
 | [`repositories.py`](repositories.py) | When does the name of jj's newest operation change? Which bookmark is near after a fetch? When does a copy break? What does `jj workspace remove` delete? | [0.47.1](results-0.47.1.txt) · [0.48.0](results-0.48.0.txt) |
 | [`removing_a_workspace.py`](removing_a_workspace.py) | What do steps 3 to 9 of [Removing a workspace](../technical-design.md#removing-a-workspace) keep, and what can still be lost? | In the same two files |
@@ -32,6 +33,7 @@ Your own settings and repositories aren't touched.
 - "newest operations: 1" after a look means that it joined two newest operations, as any jj command does. That's why Kiro Crew counts them first.
 - "last | parent | file times | last line": which tool did move last, and what each of the three rules says. The design uses the third.
 - "stale" under "a look" means that jj refused, because git had changed the files. An ordinary jj command then works.
+- "other parent" there means that jj looked without a complaint, but the parent it names isn't git's `HEAD`. That's right: another workspace had only reworded it.
 - "a copy from trunk(): exit 0, no files" is what goes wrong without a remote.
 - "kept at step 5" means that the check said no, and the folder stayed.
 - "work is in `uokp`" is the change that holds the file. It was found again after the folder was gone.
@@ -39,4 +41,11 @@ Your own settings and repositories aren't touched.
 
 `repositories.py` is from the first version of this design. It asks "did git move last?" with the older rule, called "parent" in the newer script.
 
-**What they don't show:** steps 1 and 2 of the removal, a Kiro Crew that stops half way, jj inside the sandbox, macOS, Windows, a real remote server, network disks and repositories with more than about 25,000 files.
+**Tested on both versions, but without a script here**
+
+- [Which settings](../technical-design.md#settings) jj needs to give the right answer, and how long reading them takes.
+- [Undo](../technical-design.md#undo): what `jj op revert`, `jj op restore` and `jj undo` take back.
+- [The update](../technical-design.md#finding-and-starting-jj): git fetches, then `jj git import` and `jj new`.
+- `jj workspace update-stale`, which [took a late edit off the disk](../technical-design.md#removing-a-workspace).
+
+**What the scripts don't show:** steps 1 and 2 of the removal, a Kiro Crew that stops half way, jj inside the sandbox, macOS, Windows, a real remote server, network disks and repositories with more than about 25,000 files.

@@ -52,3 +52,5 @@ jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
    parent     31
    file times 35
    last line  38
+
+## The third rule answered from files alone, without starting jj, in 31 of 39

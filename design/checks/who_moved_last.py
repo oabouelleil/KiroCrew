@@ -53,10 +53,9 @@ def main(top):
     def by_parent(repo):
         """git moved last when HEAD is not a parent of the change, and jj has not replaced that commit itself."""
         now = run(["git", "rev-parse", "--verify", "-q", "HEAD"], repo, ok=False).stdout.strip() or EMPTY
-        if now in jj(repo, *READ, "log", "--no-graph", "-r", "@-", "-T", 'commit_id ++ "\\n"').stdout.split():
-            return "jj"
-        known = jj(repo, *READ, "log", "--no-graph", "-r", now, "-T", 'if(self.hidden(), "replaced", "shown")', ok=False).stdout
-        return "jj" if known == "replaced" else "git"
+        seen = jj(repo, *READ, "log", "--no-graph", "-r", f"@- | present({now})", "-T",
+                  'commit_id ++ if(self.contained_in("@-"), " parent") ++ if(self.hidden(), " replaced") ++ "\\n"').stdout
+        return "jj" if any(now in line and " " in line for line in seen.splitlines()) else "git"
 
     def by_file_times(repo):
         """The same, or git's HEAD or its log is newer than jj's newest operation."""
@@ -65,19 +64,21 @@ def main(top):
         return "git" if by_parent(repo) == "git" or max(times) > newest_operation(repo) else "jj"
 
     def by_last_line(repo):
-        """The same, or the last line of git's log of HEAD isn't jj's and is newer than jj's newest operation."""
-        if by_parent(repo) == "git":
-            return "git"
+        """The last line of git's log of HEAD: jj's, or newer than jj's newest operation? Only if neither, by_parent, which starts jj."""
+        nonlocal without_jj
         log = git_folder(repo) / "logs" / "HEAD"
         lines = log.read_text().splitlines() if log.exists() else []
-        if not lines or lines[-1].endswith("\texport from jj"):
+        without_jj += 1
+        if lines and lines[-1].endswith("\texport from jj"):
             return "jj"
-        written = int(lines[-1].split("\t")[0].split()[-2])
-        return "git" if written > int(newest_operation(repo)) else "jj"
+        if lines and int(lines[-1].split("\t")[0].split()[-2]) > int(newest_operation(repo)):
+            return "git"
+        without_jj -= 1
+        return by_parent(repo)
 
     rules = (by_parent, by_file_times, by_last_line)
     right = {rule: 0 for rule in rules}
-    total = 0
+    total = without_jj = 0
 
     def state(label, repo, last):
         nonlocal total
@@ -213,6 +214,7 @@ def main(top):
     print(f"\n## Right, of {total} states")
     for rule, name in zip(rules, ("parent", "file times", "last line")):
         print(f"   {name:10} {right[rule]}")
+    print(f"\n## The third rule answered from files alone, without starting jj, in {without_jj} of {total}")
 
 
 with tempfile.TemporaryDirectory(prefix="jj-last-") as folder:
