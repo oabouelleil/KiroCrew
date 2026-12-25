@@ -4,9 +4,10 @@ The kind exists so work that ends in a local commit can be accepted on the commi
 itself, instead of on a hand-over file written only so a ``file`` bar can pass.
 Pinned here:
 
-* **Verdicts on a real repository.** A branch with a commit past its base passes;
-  no such branch, or nothing past the base, is ``pending``; a base the repository
-  does not hold is ``error``.
+* **Verdicts on a real repository.** A branch with a commit past its base that
+  changes a file passes; no such branch, nothing past the base, or only commits
+  that change no file, is ``pending``; a base the repository does not hold is
+  ``error``.
 * **Spec validation.** A relative repo is ``refused``; a malformed field is an
   ``error`` and costs no subprocess.
 * **No spec text in argv.** Every argv is the fixed template with only the
@@ -88,7 +89,8 @@ def test_a_branch_with_a_commit_past_its_base_passes(repo):
 def test_an_abbreviated_base_is_accepted(repo):
     path, base = repo
     _git(path, "switch", "-q", "-c", "feat/x")
-    _git(path, "commit", "-q", "--allow-empty", "-m", "work")
+    (path / "a.txt").write_text("changed", encoding="utf-8")
+    _git(path, "commit", "-q", "-a", "-m", "work")
     assert _load()._evaluate({"accept": _spec(path, base[:10])})[0] == "pass"
 
 
@@ -98,6 +100,46 @@ def test_a_branch_with_nothing_past_its_base_is_pending(repo):
     verdict, evidence = _load()._evaluate({"accept": _spec(path, base)})
     assert verdict == "pending", evidence
     assert "no commit past" in evidence
+
+
+def test_a_branch_whose_commits_change_no_file_is_pending(repo):
+    """The evidence still names the file the worker left out of its commit."""
+    path, base = repo
+    _git(path, "switch", "-q", "-c", "feat/x")
+    _git(path, "commit", "-q", "--allow-empty", "-m", "work")
+    _git(path, "commit", "-q", "--allow-empty", "-m", "more work")
+    (path / "b.txt").write_text("b", encoding="utf-8")
+    verdict, evidence = _load()._evaluate({"accept": _spec(path, base)})
+    assert verdict == "pending", evidence
+    assert "2 commit(s)" in evidence and "no file changed" in evidence
+    assert "files: none" in evidence and "untracked (1): b.txt" in evidence
+
+
+def test_merging_the_base_into_an_empty_commit_is_still_pending(repo):
+    """The merge brings in only files the base already has."""
+    path, _base = repo
+    _git(path, "switch", "-q", "-c", "feat/x")
+    _git(path, "commit", "-q", "--allow-empty", "-m", "work")
+    _git(path, "switch", "-q", "main")
+    (path / "theirs.txt").write_text("t", encoding="utf-8")
+    _git(path, "add", "theirs.txt")
+    _git(path, "commit", "-q", "-m", "main moved")
+    newer = _git(path, "rev-parse", "HEAD")
+    _git(path, "switch", "-q", "feat/x")
+    _git(path, "merge", "-q", "--no-edit", "main")
+    verdict, evidence = _load()._evaluate({"accept": _spec(path, newer)})
+    assert verdict == "pending", evidence
+
+
+def test_an_empty_commit_on_top_of_work_still_passes(repo):
+    path, base = repo
+    _git(path, "switch", "-q", "-c", "feat/x")
+    (path / "a.txt").write_text("changed", encoding="utf-8")
+    _git(path, "commit", "-q", "-a", "-m", "work")
+    _git(path, "commit", "-q", "--allow-empty", "-m", "trigger ci")
+    verdict, evidence = _load()._evaluate({"accept": _spec(path, base)})
+    assert verdict == "pass", evidence
+    assert "2 commit(s)" in evidence and "files (1): a.txt" in evidence
 
 
 def test_a_branch_that_does_not_exist_yet_is_pending(repo):
@@ -193,6 +235,7 @@ def test_every_argv_is_the_fixed_template(monkeypatch):
         ["git", "-C", "/r", "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
         ["git", "-C", "/r", "rev-parse", "--verify", "--quiet", ref],
         ["git", "-C", "/r", "rev-list", "--count", ref, "--not", base],
+        ["git", "-C", "/r", "rev-list", "--max-count=1", ref, "--not", base, "--", ":/"],
         [
             "git",
             "-C",
@@ -229,9 +272,12 @@ def test_a_pass_lists_the_committed_and_the_untracked_files(repo):
 
 
 def test_a_clean_tree_says_none_untracked(repo):
+    """The branch's two commits undo each other, so no file is listed either."""
     path, base = repo
     _git(path, "switch", "-q", "-c", "feat/x")
-    _git(path, "commit", "-q", "--allow-empty", "-m", "work")
+    (path / "a.txt").write_text("changed", encoding="utf-8")
+    _git(path, "commit", "-q", "-a", "-m", "work")
+    _git(path, "revert", "--no-edit", "HEAD")
     verdict, evidence = _load()._evaluate({"accept": _spec(path, base)})
     assert verdict == "pass", evidence
     assert "files: none" in evidence and "untracked: none" in evidence
@@ -318,6 +364,24 @@ def test_a_listing_that_fails_leaves_the_pass_standing(monkeypatch):
     verdict, evidence = mod._evaluate({"accept": _spec("/r", "b" * 40)})
     assert verdict == "pass"
     assert "files: unknown" in evidence and "untracked: unknown" in evidence
+
+
+def test_commits_git_cannot_compare_are_an_error(monkeypatch):
+    mod = _load()
+
+    class _Proc:
+        def __init__(self, code, stdout):
+            self.returncode, self.stdout, self.stderr = code, stdout, "unable to read tree"
+
+    def _fake_run(argv, **kwargs):
+        if "--max-count=1" in argv:
+            return _Proc(128, "")
+        return _Proc(0, "1" if "rev-list" in argv else "f" * 40)
+
+    monkeypatch.setattr(mod.subprocess, "run", _fake_run)
+    verdict, evidence = mod._evaluate({"accept": _spec("/r", "b" * 40)})
+    assert verdict == "error"
+    assert "unable to read tree" in evidence
 
 
 def test_git_is_the_one_binary_this_kind_adds():

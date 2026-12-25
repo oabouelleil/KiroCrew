@@ -34,8 +34,9 @@ the same object: write one of those, exactly; there is nothing else to look up.
 - **`git_commit`**: `{"kind": "git_commit", "repo": "/absolute/repo",
   "branch": "<name>", "base": "<hex sha>"}`, for work that ends in a local
   commit with no pull request. Passes once `refs/heads/<branch>` holds a commit
-  `base` does not (`git rev-list --count <branch> --not <base>`), and the
-  evidence names the branch head. No such branch yet, or nothing past `base`,
+  `base` does not (`git rev-list --count <branch> --not <base>`) that changes a
+  file, and the evidence names the branch head. No such branch yet, nothing past
+  `base`, or only commits that change no file (`git commit --allow-empty`)
   reads `pending`; a `base` the repository does not hold, or a path that is not
   a repository, reads `error`. Take `base` from `git rev-parse` before you
   dispatch. `repo` must be absolute: a relative one is `refused`, and the

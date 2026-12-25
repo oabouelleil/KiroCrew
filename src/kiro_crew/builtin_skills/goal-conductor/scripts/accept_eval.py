@@ -47,10 +47,11 @@ Kinds:
     human_approval  never machine-evaluated; always ``pending``.
     edition_check   an installed edition answers a named check (below).
     git_commit      a local branch carries at least one commit that its base
-                    commit does not (``git rev-list --count``); none yet, or no
-                    such branch yet, is pending. ``repo`` must be an absolute
-                    path (a relative one is refused), ``branch`` a branch name,
-                    ``base`` the commit's hex id. A pass's evidence also lists
+                    commit does not (``git rev-list --count``) and that changes
+                    a file; none yet, or no such branch yet, is pending.
+                    ``repo`` must be an absolute path (a relative one is
+                    refused), ``branch`` a branch name, ``base`` the commit's
+                    hex id. A pass's evidence also lists
                     the files the branch changes (``diff --name-only``) and the
                     untracked paths (``ls-files --others``). Read-only and
                     offline: only ``rev-parse``, ``rev-list``, ``diff`` and
@@ -508,9 +509,10 @@ def _git_commit(accept):
     """Does a local branch carry a commit its base does not?
 
     For work that ends in a local commit rather than a pull request. Passes when
-    ``git rev-list --count refs/heads/<branch> --not <base>`` is at least 1, and
-    the pass names what the commit holds (``_commit_contents``); a
-    branch that does not exist yet, or holds nothing past its base, is
+    ``git rev-list --count refs/heads/<branch> --not <base>`` is at least 1 and
+    one of those commits changes a file; the pass names what the commit holds
+    (``_commit_contents``). A branch that does not exist yet, holds nothing past
+    its base, or holds only commits that change no file, is
     ``pending``. A base that is not a commit in the repository, or a path that is
     not a repository, is ``error``: neither says anything about the work.
 
@@ -576,10 +578,26 @@ def _git_commit(accept):
         count = int(proc.stdout.strip())
     except ValueError:
         return ("error", f"git rev-list gave no count for {branch} in {repo}: {output}")
-    if count > 0:
-        found = f"{branch} in {repo} has {count} commit(s) past {base}; head {head}"
-        return ("pass", _commit_contents(found, repo, base, ref))
-    return ("pending", f"{branch} in {repo} has no commit past {base} yet")
+    if count == 0:
+        return ("pending", f"{branch} in {repo} has no commit past {base} yet")
+
+    # With a path, rev-list skips a commit that changes no file, and from a merge
+    # equal to one of its parents it follows only that parent.
+    problem, proc = _exec(
+        ["git", "-C", repo, "rev-list", "--max-count=1", ref, "--not", base, "--", ":/"]
+    )
+    if proc is None:
+        return problem or ("error", "could not run")
+    if proc.returncode != 0:
+        output = _tail(proc.stdout + "\n" + proc.stderr)
+        return (
+            "error",
+            f"could not read what {branch} changes in {repo}: exit {proc.returncode}: {output}",
+        )
+    found = f"{branch} in {repo} has {count} commit(s) past {base}; head {head}"
+    if not proc.stdout.strip():
+        return ("pending", _commit_contents(f"{found}; no file changed", repo, base, ref))
+    return ("pass", _commit_contents(found, repo, base, ref))
 
 
 def _name_list(label, names, room):
@@ -603,7 +621,7 @@ def _name_list(label, names, room):
 def _commit_contents(found, repo, base, ref):
     """``found`` plus the files the branch changes and the untracked paths beside it.
 
-    Evidence only: the verdict is already ``pass``, and neither read can change it.
+    Evidence only: the verdict is already settled, and neither read can change it.
     Both reads list names and never read file content through the repo's config:
     ``diff --name-only <base>...<ref>`` (from the merge base, so a branch rebased
     onto a newer base lists only its own files) compares two commits and

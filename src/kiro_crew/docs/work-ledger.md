@@ -108,7 +108,7 @@ six kinds: `pr_checks` (a pull request's checks are all green), `pr_merged` (a
 pull request has merged), `edition_check` (a check an installed edition
 provides through `kirocrew acceptance-check`, for work that lands where the
 evaluator cannot read it itself), `git_commit` (a local branch, named by an
-absolute repository path, has a commit past a base sha), `file` (a path
+absolute repository path, has a commit past a base sha that changes a file), `file` (a path
 exists), or `human_approval`
 (you accept it — legitimate for a design review,
 and never machine-evaluated). There is deliberately no "run this command" kind,

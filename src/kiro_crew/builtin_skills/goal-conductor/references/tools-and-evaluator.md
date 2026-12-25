@@ -20,7 +20,8 @@ from a spec**: it builds every argv from a fixed template (`pr_checks` becomes
 `gh pr view <n> [--repo <owner/name>] --json isDraft -q .isDraft`, `pr_merged` becomes `gh pr view <n> --repo <owner/name>
 --json state,headRefOid,mergeCommit`, `edition_check` becomes `kirocrew acceptance-check --json <check>
 <ref>`, `git_commit` becomes `git -C <repo> rev-parse --verify` and `git -C
-<repo> rev-list --count`, and on a pass `git -C <repo> diff --name-only
+<repo> rev-list --count`, and once that counts a commit `git -C <repo> rev-list
+--max-count=1 refs/heads/<branch> --not <base> -- :/`, `git -C <repo> diff --name-only
 --no-renames --no-ext-diff --no-textconv <base>...refs/heads/<branch> --` and `git -C
 <repo> ls-files --others --exclude-standard --directory`), and nothing else runs. A spec that could name a command would make this
 approved wrapper a general way to run one, which the denied-command floor cannot
