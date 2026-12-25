@@ -196,7 +196,8 @@ def classify(exc: BaseException, scope: str = "") -> DependencySignal | None:
             detail=cut_head(str(exc), 200),
         )
     # A spent limit whose reset is known is a wait on the account's one scope until
-    # then, not a terminal quota (the rule: kiro_crew.usage_limit_pause). Anything
+    # then, not a terminal quota (the rule: kiro_crew.usage_limit_pause). A "Quota
+    # exceeded" error with no known reset is terminal, whatever its words. Anything
     # else keeps the text verdict below.
     from kiro_crew.usage_limit_pause import SCOPE as USAGE_LIMIT_SCOPE
     from kiro_crew.usage_limit_pause import limit_reset_at, note_hold
@@ -210,6 +211,13 @@ def classify(exc: BaseException, scope: str = "") -> DependencySignal | None:
             dependency_scope=USAGE_LIMIT_SCOPE,
             source=SOURCE,
             retry_at=reset_at,
+            detail=cut_head(str(exc), 200),
+        )
+    if getattr(exc, "quota_exceeded", False) is True:
+        return DependencySignal(
+            kind=KIND_QUOTA_EXHAUSTED,
+            dependency_scope=effective_scope,
+            source=SOURCE,
             detail=cut_head(str(exc), 200),
         )
     transient = getattr(exc, "transient", None)

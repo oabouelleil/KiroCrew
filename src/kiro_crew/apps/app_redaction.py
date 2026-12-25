@@ -227,6 +227,7 @@ _CARRIED = frozenset(
         "usage_limit",
         "usage_limit_reset_at",
         "kiro_usage_limit",
+        "quota_exceeded",
         "structural_terminal",
         "context_overflow",
         "malformed_request",

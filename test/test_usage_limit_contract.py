@@ -36,6 +36,7 @@ def _entry(name: object = "5-hour limit", percent: object = 42.5, reset: object 
         (NOW + c.USAGE_RESET_MAX_AHEAD_SECS + 1, None),
         (float("nan"), None),
         (float("inf"), None),
+        pytest.param(10**400, None, id="past-the-largest-float"),
         (True, None),
         (None, None),
         ([NOW + 60], None),

@@ -85,9 +85,11 @@ from kiro_crew.acp.structured_error_data import (
     CREDENTIALS_REFUSED_TEXT,
     OVERSIZE_REPLY_DATA,
     _error_kind_from_frame,
+    frame_is_quota_exceeded,
     frame_is_unknown_session,
     frame_names_authentication_failure,
     provider_data_text,
+    quota_reset_at,
     structured_data_prose,
 )
 from kiro_crew.acp.thinking_binding_errors import (
@@ -225,13 +227,17 @@ class AcpError(Exception):
         # retry that reproduces the rejection. Terminal like ``auth_required``
         # and, like it, decided from the raw frame rather than the prose.
         self.usage_limit: bool = False
-        # When that limit opens again (epoch seconds), read from the provider's own
-        # "resets ..." clause at raise time. ``None`` when the frame names no clause
-        # :func:`kiro_crew.limit_reset.parse_limit_reset` reads.
+        # When that limit opens again (epoch seconds), read at raise time from the
+        # provider's own "resets ..." clause, or for a "Quota exceeded" frame from its
+        # ``data`` alone. ``None`` when the frame names no time
+        # :func:`kiro_crew.limit_reset.parse_limit_reset` or :func:`quota_reset_at` reads.
         self.usage_limit_reset_at: float | None = None
         # Whether that limit is Kiro's own (``acp/usage_limit_window.py``): its reset
         # may then come from the next GetUsageLimits reading's spent window.
         self.kiro_usage_limit: bool = False
+        # Whether that limit came as a "Quota exceeded" frame: its code says the quota is
+        # spent, so a task step stops at once even when no reset is known.
+        self.quota_exceeded: bool = False
         # Structural-rejection tag, set by :func:`_raise_acp_error` when the raw
         # frame says the request shape is deterministic: malformed request, or
         # an unsupported image already embedded in the conversation. Unlike a
@@ -972,6 +978,7 @@ def _format_acp_error_worded(
         prose = structured_data_prose(error)
         message = str(error.get("message", "") or "")
         haystack = f"{data} {message}"
+        quota_frame = frame_is_quota_exceeded(error)
 
         req_id_match = re.search(
             r"request(?:_|\s+)id\s*[:=]\s*([0-9a-fA-F-]+)", data, re.IGNORECASE
@@ -1052,12 +1059,12 @@ def _format_acp_error_worded(
         # Bedrock model alias resolved to a version that is currently
         # unavailable (capacity throttle, region rollout in progress,
         # deprecated, etc.).
-        elif _RE_USAGE_LIMIT.search(haystack) or _is_kiro_limit(error, backend):
+        elif quota_frame or _RE_USAGE_LIMIT.search(haystack) or _is_kiro_limit(error, backend):
             # Plan allowance exhausted. Quote the provider's own sentence rather
             # than paraphrasing it: it is the authoritative statement of WHICH
             # limit was hit, and the CLI shows exactly this, so the dashboard
             # matching it means the two surfaces cannot tell different stories.
-            _limit_detail = _provider_detail(prose or data)
+            _limit_detail = _provider_detail(message if quota_frame else prose or data)
             # The provider sentence has no trailing period, so add one before
             # appending guidance or the two run together as one sentence.
             if _limit_detail and _limit_detail[-1] not in ".!?":
@@ -1534,7 +1541,8 @@ def _raise_acp_error(
     # happens to carry a 401/403 is not a Kiro sign-in problem. The card is gated on
     # a harness signing in through Crew (harness parity H6); the Kiro CLI harness
     # gets kiro-cli's commands, any other only ``sign_in_needed`` and its own remedy.
-    limit_frame = bool(_RE_USAGE_LIMIT.search(raw_data)) or kiro_limit
+    quota_frame = frame_is_quota_exceeded(error)
+    limit_frame = quota_frame or bool(_RE_USAGE_LIMIT.search(raw_data)) or kiro_limit
     err.sign_in_needed = (
         not rejected
         and (_is_session_expired(raw_data) or frame_names_authentication_failure(error))
@@ -1550,7 +1558,10 @@ def _raise_acp_error(
     # two tags are exclusive and the row's kind is unambiguous.
     if limit_frame and not _model_is_unentitled(raw_data_field, available_models):
         err.usage_limit = True
-        err.usage_limit_reset_at = parse_limit_reset(raw_data)
+        err.quota_exceeded = quota_frame
+        err.usage_limit_reset_at = (
+            quota_reset_at(error) if quota_frame else parse_limit_reset(raw_data)
+        )
         if kiro_limit:
             # The 402 names no window and no reset: the next usage reading does.
             err.kiro_usage_limit = True
