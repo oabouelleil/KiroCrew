@@ -148,8 +148,8 @@ from pathlib import Path
 #: `gh` serves `pr_checks`, its head and draft probes and `pr_merged`'s `pr view`;
 #: `kirocrew` serves `edition_check` and runs exactly one fixed subcommand,
 #: `acceptance-check --json <check> <ref>`; `git` serves `git_commit` and runs
-#: only `rev-parse --verify`, `rev-list --count`, `diff --name-only` between two
-#: commits and `ls-files --others`.
+#: only `rev-parse --verify`, `rev-list --count`, `rev-list --max-count=1`,
+#: `diff --name-only` between two commits and `ls-files --others`.
 _SELF_BUILT_COMMANDS = {"gh", "kirocrew", "git"}
 
 TIMEOUT_SECS = 300
