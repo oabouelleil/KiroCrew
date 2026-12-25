@@ -22809,6 +22809,7 @@
       "fullDiffPrompt": "{{name}} adlı çalışma alanında {{path}} dosyasının son commit'e göre tam farkını göster. Git panelinin gösteremeyeceği kadar büyüktü.",
       "fullStatusPrompt": "{{name}} adlı çalışma alanındaki değişikliklerin tam listesini göster. Git paneli bunun yalnızca bir kısmını okuyabildi.",
       "history": "Geçmiş",
+      "jjRepo": "Çalışma dizini bir Jujutsu (jj) deposunun içinde. Git görünümü bu deponun değişikliklerini gösteremez.",
       "logFailed": "Geçmiş okunamadı.",
       "noDiff": "Bu dosyada değişiklik yok.",
       "noUpstream": "Upstream yok",

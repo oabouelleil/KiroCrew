@@ -23380,6 +23380,7 @@
       "panelLoadFailed": "Não foi possível carregar a visualização do Git. Verifique a conexão com o gateway e tente novamente.",
       "title": "Git em {{name}}",
       "notRepo": "O diretório de trabalho não é um repositório Git.",
+      "jjRepo": "O diretório de trabalho está em um repositório Jujutsu (jj). A visualização do Git não consegue mostrar as alterações dele.",
       "changes": "Alterações",
       "clean": "Nenhuma alteração desde o último commit.",
       "noDiff": "Nenhuma alteração neste arquivo.",

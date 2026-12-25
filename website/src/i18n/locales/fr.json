@@ -23380,6 +23380,7 @@
       "panelLoadFailed": "Impossible de charger la vue Git. Vérifie la connexion à la passerelle, puis réessaie.",
       "title": "Git sur {{name}}",
       "notRepo": "Le répertoire de travail n’est pas un dépôt Git.",
+      "jjRepo": "Le répertoire de travail est dans un dépôt Jujutsu (jj). La vue Git ne peut pas afficher ses modifications.",
       "changes": "Modifications",
       "clean": "Aucune modification depuis le dernier commit.",
       "noDiff": "Aucune modification dans ce fichier.",

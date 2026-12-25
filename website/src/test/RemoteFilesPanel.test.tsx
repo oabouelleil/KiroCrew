@@ -1000,6 +1000,15 @@ describe('RemoteGitPanel', () => {
     expect(await screen.findByText(/not a Git repository/)).toBeInTheDocument()
   })
 
+  it('names a jj repository and does not offer to create another one', async () => {
+    vi.spyOn(api, 'chatSlotEnvironmentGit').mockResolvedValue({ root: '/w', git: false, jj: true })
+    setGatewayConnected(true)
+    wrap(<RemoteGitPanel slot="chat-1" name="Coder MicroVM" />)
+    expect(await screen.findByText("The working directory is in a Jujutsu (jj) repository. The Git view can't show its changes.")).toBeInTheDocument()
+    expect(screen.queryByText(/not a Git repository/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Draft a request/ })).not.toBeInTheDocument()
+  })
+
   function header(label: string) {
     return screen.getAllByTestId('panel-section-header').find((el) => el.textContent?.startsWith(label))!
   }

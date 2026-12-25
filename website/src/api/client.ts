@@ -1118,6 +1118,8 @@ export interface RemoteGitResult {
   root: string
   /** False for a non-repository, or a failure accompanied by error_text. */
   git: boolean
+  /** Set when git finds no repository but the workdir is inside a jj repository. */
+  jj?: boolean
   output?: string
   code?: 'git_failed'
   /** Subprocess failure only; a non-repository or unborn branch is not an error. */

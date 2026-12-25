@@ -22324,6 +22324,7 @@
       "panelLoadFailed": "无法加载 Git 视图。请检查与网关的连接，然后重试。",
       "title": "{{name}} 上的 Git",
       "notRepo": "工作目录不是 Git 仓库。",
+      "jjRepo": "工作目录位于 Jujutsu（jj）仓库中。Git 视图无法显示其更改。",
       "changes": "更改",
       "clean": "自上次提交以来没有更改。",
       "noDiff": "此文件没有更改。",

@@ -195,6 +195,9 @@ function RemoteGitView({ slot, name }: { slot: string; name: string }) {
   if (!status.data) {
     return <div className="h-full flex flex-col">{header}<div className="p-3 text-[12.5px] text-muted" aria-busy="true">{t('sessionEnvironments.remoteFiles.loading')}</div></div>
   }
+  if (status.data.jj) {
+    return <div className="h-full flex flex-col">{header}<div className="p-6 text-center text-[13px] text-muted">{t('sessionEnvironments.remoteGit.jjRepo')}</div></div>
+  }
   if (!status.data.git) {
     return (
       <div className="h-full flex flex-col">

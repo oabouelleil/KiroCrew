@@ -246,6 +246,33 @@ def test_only_not_repository_diagnostic_is_a_non_repo_state(tmp_path, monkeypatc
     assert result == {"root": str(tmp_path.resolve()), "git": False}
 
 
+@pytest.mark.parametrize("workdir", [".", "src/app"])
+def test_a_workdir_in_a_jj_repository_without_git_is_reported_as_jj(tmp_path, monkeypatch, workdir):
+    (tmp_path / ".jj").mkdir()
+    root = tmp_path / workdir
+    root.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(
+        workspace_tools,
+        "_run_grouped",
+        _git_reply(b"fatal: not a git repository (or any of the parent directories): .git\n"),
+    )
+    result = workspace_tools.browse(workspace_tools.Workspace(str(root)), {"op": "git_status"})
+    assert result == {"root": str(root.resolve()), "git": False, "jj": True}
+
+
+def test_a_jj_repository_with_git_keeps_the_git_answer(tmp_path):
+    import shutil
+
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("git is required")
+    (tmp_path / ".jj").mkdir()
+    subprocess.run([git, "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    result = workspace_tools.browse(workspace_tools.Workspace(str(tmp_path)), {"op": "git_status"})
+    assert result["git"] is True
+    assert "jj" not in result
+
+
 def test_unborn_history_is_empty_not_a_process_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(
         workspace_tools,

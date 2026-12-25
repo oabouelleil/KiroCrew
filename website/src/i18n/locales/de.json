@@ -22852,6 +22852,7 @@
       "panelLoadFailed": "Die Git-Ansicht konnte nicht geladen werden. Prüfe die Verbindung zum Gateway und versuche es erneut.",
       "title": "Git auf {{name}}",
       "notRepo": "Das Arbeitsverzeichnis ist kein Git-Repository.",
+      "jjRepo": "Das Arbeitsverzeichnis liegt in einem Jujutsu-Repository (jj). Die Git-Ansicht kann dessen Änderungen nicht anzeigen.",
       "changes": "Änderungen",
       "clean": "Keine Änderungen seit dem letzten Commit.",
       "noDiff": "Keine Änderungen in dieser Datei.",

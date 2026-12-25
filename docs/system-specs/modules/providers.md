@@ -1399,6 +1399,10 @@ unwound `run_command` does). The status
 and history reads are streamed to the same bound, so one huge commit subject or
 untracked list is never buffered whole. When `timeout` is present but `git` is
 not, the read still reports "git is not installed".
+A workdir outside any git repository is answered with `git: false`, and the
+panel offers a draft that asks the agent to clone or create a repository. When
+the workdir or one of its parents holds a `.jj` folder, the guest adds
+`jj: true`, and the panel names the jj repository without that offer.
 The worktree read has the same bound. When the two bodies together exceed
 `MAX_READ_BYTES`, the guest sets `truncated` and sends no body, only `git`, the
 path, the modes and any `old_path`. The gateway builds no hunks for a truncated

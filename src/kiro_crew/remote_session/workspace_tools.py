@@ -23,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 SERVER_NAME = "kirocrew-workspace"
@@ -1702,6 +1703,10 @@ def _git_read(ws: Workspace, op: str, path: str, source: Optional[str] = None) -
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", "replace").strip()
         if proc.returncode == 128 and err.startswith("fatal: not a git repository"):
+            root = Path(ws.root)
+            # As git does with .git, jj looks for .jj in the folder and then in each parent.
+            if any(os.path.isdir(folder / ".jj") for folder in (root, *root.parents)):
+                return {"root": ws.root, "git": False, "jj": True}
             return {"root": ws.root, "git": False}
         return failure(err[-300:] or f"git exited with status {proc.returncode}")
     return {

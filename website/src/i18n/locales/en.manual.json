@@ -13088,6 +13088,7 @@
       "panelLoadFailed": "The Git view couldn't load. Check the connection to the gateway, then try again.",
       "title": "Git on {{name}}",
       "notRepo": "The working directory is not a Git repository.",
+      "jjRepo": "The working directory is in a Jujutsu (jj) repository. The Git view can't show its changes.",
       "changes": "Changes",
       "clean": "No changes since the last commit.",
       "noDiff": "No changes in this file.",
