@@ -1473,7 +1473,7 @@ export function PierreWorkspaceTreeImpl({ projectDir, onFileOpen, onAddToContext
     const rootTruncated = markers?.truncated === true
     const [Icon, message, testId] =
       mode === 'changed'
-        ? ([FileDiff, i18nT('pages.chat.folderPanel.no_changes'), undefined] as const)
+        ? ([FileDiff, i18nT(status?.repo === false ? 'components.gitPanel.not_a_repository' : 'pages.chat.folderPanel.no_changes'), undefined] as const)
         : rootTruncated
           ? ([FolderOpen, i18nT('components.workspaceTree.root_truncated'), 'workspace-tree-root-truncated'] as const)
           : rootHiddenOnly

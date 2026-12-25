@@ -592,13 +592,14 @@ export function useMarkdownPanelDiff({ filePath, isRichType, canTextDiff, partia
   // A dirty editor keeps its own view, but past the pair budget the gateway
   // sends no baseline: a live diff against '' would draw every line as added
   // and hide the real deletions. The editor then gets no baseline, and a note.
-  // The same holds for a repo whose named driver git must not run: the note
-  // then gives that reason.
+  // The same holds for a repo whose named driver git must not run, and for a
+  // file outside any repository: the note then gives that reason.
   const liveDiffTooLarge = diffMode && editing && dirty && gatewayOnly
   // A refused driver is a failed comparison, which the panel shows as an error.
   const liveDiffRefused = liveDiffTooLarge && !tooLarge
-  const liveDiffTooLargeText = !liveDiffTooLarge ? null
-    : i18nT(tooLarge ? 'components.markdownPanel.diff_live_too_large' : 'components.largeDiff.reason_unsafe_repo_driver')
+  const liveDiffTooLargeText = liveDiffTooLarge
+    ? i18nT(tooLarge ? 'components.markdownPanel.diff_live_too_large' : 'components.largeDiff.reason_unsafe_repo_driver')
+    : editing ? diffNoBaselineText : null
   // Auto-open diff mode once for a genuine edit unless this file tab already
   // carries an explicit choice. File-tab metadata survives ChatPage unmounts,
   // so returning to a session restores preview/source instead of re-enabling

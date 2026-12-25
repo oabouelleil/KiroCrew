@@ -513,6 +513,18 @@ describe('MarkdownPanel — diff surface wiring', () => {
     expect(editor).toHaveAttribute('data-value', 'in the buffer\n')
   })
 
+  it('gives the editor no baseline outside a repository, and says so', async () => {
+    // An empty baseline is a brand-new file to the editor: every line would
+    // show as added against a repository that does not exist.
+    vi.mocked(api.fileDiff).mockResolvedValue({ diff: '', original: '', status: 'not_git' } as never)
+    mountPanel({ initialDiffMode: true, content: 'in the buffer\n' })
+    fireEvent.click(screen.getByText('Edit'))
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      "This file isn't in a git repository, so there is no baseline to diff against",
+    )
+    expect(screen.getByTestId('pierre-editor')).toHaveAttribute('data-diff-base', 'none')
+  })
+
   it('forwards an edit made on the editable diff surface to the owner', async () => {
     vi.mocked(api.fileDiff).mockResolvedValue({ diff: 'x', original: 'from HEAD\n', status: 'clean' } as never)
     const onContentChange = vi.fn()

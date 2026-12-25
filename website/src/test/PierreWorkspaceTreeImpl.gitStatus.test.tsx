@@ -170,6 +170,14 @@ describe('PierreWorkspaceTreeImpl — changed mode', () => {
     expect(screen.queryByTestId('file-tree')).not.toBeInTheDocument()
   })
 
+  it('says a folder is not a repository instead of calling it clean', async () => {
+    vi.mocked(api.projectGitStatus).mockResolvedValue(mkStatus([], { repo: false, repoRoot: undefined }))
+    renderTree({ mode: 'changed' })
+
+    expect(await screen.findByText('Not a Git repository')).toBeInTheDocument()
+    expect(screen.queryByText('Working tree clean')).not.toBeInTheDocument()
+  })
+
   it('names a filter refusal instead of wearing the generic failed copy', async () => {
     // Turning the refusal into a 503 made these two surfaces render their
     // generic "failed" notice on every LFS-configured repository, forever, with
