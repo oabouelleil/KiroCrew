@@ -65,9 +65,9 @@ def _kiro_402() -> AcpError:
     return _raised(kas_402_error(), "kas")
 
 
-def _other_harness_limit() -> AcpError:
+def _limit_that_names_its_reset(backend: str) -> AcpError:
     message = "You've hit your usage limit. It resets in 24 hours."
-    return _raised({"code": -32000, "message": message, "data": {}}, "claude")
+    return _raised({"code": -32000, "message": message, "data": {}}, backend)
 
 
 def _stored(base: Path) -> CronJob:
@@ -212,9 +212,13 @@ async def test_a_run_saved_after_the_change_does_not_bring_the_hold_back(tmp_pat
 
 
 @pytest.mark.asyncio
-async def test_a_reset_another_harness_named_outlives_the_kiro_hold(tmp_path: Path) -> None:
-    await _held(tmp_path, _kiro_402(), _other_harness_limit())
-    assert _waits(tmp_path) == 6.0, "the later of the two"
+@pytest.mark.parametrize("backend, before", [("kas", 6.0), ("claude", 1.0)])
+async def test_a_reset_the_error_named_outlives_the_reading(
+    tmp_path: Path, backend: str, before: float
+) -> None:
+    """On one harness the later of the two holds; a limit on another replaces the first."""
+    await _held(tmp_path, _kiro_402(), _limit_that_names_its_reset(backend))
+    assert _waits(tmp_path) == before
     _publish("b", weekly=5.0)
     assert _waits(tmp_path) == 1.0
 
@@ -242,11 +246,13 @@ async def test_after_a_restart_the_hold_stands_until_a_reading_disproves_it(tmp_
 
 @pytest.mark.asyncio
 async def test_a_success_clears_both_resets_and_the_store_names_no_account(tmp_path: Path) -> None:
-    await _held(tmp_path, _kiro_402(), _other_harness_limit())
+    await _held(tmp_path, _kiro_402(), _limit_that_names_its_reset("kas"))
     job = _stored(tmp_path)
     assert job.usage_hold_account and "a@example.com" not in job.usage_hold_account
+    assert job.limit_hold_until and job.limit_hold_plan == "kiro"
     job.record_success()
     assert (job.limit_hold_until, job.usage_hold_until, job.usage_hold_account) == (0.0, 0.0, "")
+    assert job.limit_hold_plan == ""
 
 
 def _publish_key(key: str) -> None:

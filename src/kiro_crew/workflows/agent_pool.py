@@ -55,7 +55,7 @@ from kiro_crew.taskq.dependency import DEFAULT_MAX_ATTEMPTS as DEPENDENCY_MAX_AT
 from kiro_crew.taskq.dependency import DependencySignal, classify_exception
 from kiro_crew.taskq.model import KIND_WORKFLOW_AGENT, SIDE_EFFECT_UNKNOWN
 from kiro_crew.unattended_fail_closed import unattended_kwargs
-from kiro_crew.usage_limit_pause import SCOPE as LIMIT_SCOPE
+from kiro_crew.usage_limit_pause import is_limit_scope
 
 # Per-step tool-call ceiling is imported from agent_exec so the pooled and cold
 # paths cannot diverge; ``test_workflows_agent_pool.py`` pins them equal.
@@ -765,7 +765,9 @@ def admitted_agent_fn(
     run_ends = None if run_secs is None else time.monotonic() + run_secs
 
     def _resets_after_the_run(signal: DependencySignal) -> bool:
-        if run_ends is None or signal.retry_at is None or signal.dependency_scope != LIMIT_SCOPE:
+        if run_ends is None or signal.retry_at is None:
+            return False
+        if not is_limit_scope(signal.dependency_scope):
             return False
         return signal.retry_at - time.time() >= run_ends - time.monotonic()
 

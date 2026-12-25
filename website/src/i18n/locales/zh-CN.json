@@ -10106,6 +10106,7 @@
         "feature_request_form": "打开 GitHub 表单（不消耗本月用量）",
         "feature_request_form_hint": "本月用量已用完 — 可以改为通过此表单在 GitHub 上提交请求。此表单不经过代理：它会打开 GitHub 的 Issue 表单，由你自行填写，不消耗本月用量。",
         "limit_resets_at": "额度将于 {{time}} 重置。",
+        "limit_resets_at_harness": "{{harness}} 的额度将于 {{time}} 重置。",
         "limit_continue": "在 {{time}} 之后自动继续",
         "limit_continue_armed": "此对话将在 {{time}} 自动继续一次。在此之前发送消息会取消。",
         "limit_continue_cancel": "取消自动继续",
@@ -16018,7 +16019,8 @@
       "deny_offer_allow_job": "对此任务始终允许 {{rule}}",
       "host_sign_in_waits": "等待登录",
       "host_sign_in_dont_wait": "不再等待登录",
-      "usage_limit_wait": "正在等待用量限额重置，{{time}} 后运行"
+      "usage_limit_wait": "正在等待用量限额重置，{{time}} 后运行",
+      "usage_limit_wait_harness": "正在等待 {{harness}} 的用量限额重置，{{time}} 后运行"
     },
     "servicesTab": {
       "channels": "聊天平台",

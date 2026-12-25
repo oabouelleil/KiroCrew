@@ -9,14 +9,20 @@ before it fails the same way. This module is the one rule every surface follows
    chat's "continue after the reset" stays the person's opt-in
    (``dashboard/limit_continue.py``).
 2. A Crew sub-agent (``spawn_run``) and a TaskRunner step wait on ONE dependency
-   scope, :data:`SCOPE`, until the reset, then resume (``taskq/adapters/acp_provider``).
+   scope per plan, :func:`limit_scope`, until the reset, then resume
+   (``taskq/adapters/acp_provider``).
 3. A scheduled agent job's run is not counted toward auto-pause; its next run
    waits for the reset; the bell rings once per window, not once per job
    (``kiro_crew.usage_limit_cron_hold``).
-4. Background passes (consolidation, the chat title, tips, suggestions) send
-   nothing until the reset (:func:`hold_in_force`).
+4. Background passes (consolidation, the chat title, tips, suggestions) that would
+   run on that plan send nothing until the reset (:func:`hold_in_force`).
 5. Failover wins: a run whose ``agent.acp_failover`` chain moves it to another
    backend hops there instead of waiting.
+
+A limit pauses the work of its own plan only (:func:`limit_plan`): each harness is one
+plan, except that Kiro CLI and Kiro Agent share the Kiro account's. The error names its
+harness (``AcpError.usage_limit_backend``). When a limit or a caller names none, nothing
+tells whose limit it is, so the hold counts for every harness.
 
 The reset is the error's own "resets ..." clause when it has one. A Kiro 402
 (``AcpError.kiro_usage_limit``) has none: it names neither its window nor its
@@ -34,9 +40,7 @@ consolidation pass read usage once before they decide (:func:`resolve_reset`,
 through the dashboard's own refresh), and callers that meet the limit together share
 that read; a process with no dashboard reads none, so its request keeps the plain
 stop. The chat's error card waits for the same read, at most
-:data:`CHAT_RESOLVE_SECS`. The hold is not per backend either: a limit on one harness
-pauses background passes on another until its reset; split it by backend once
-the error names its harness.
+:data:`CHAT_RESOLVE_SECS`.
 """
 
 from __future__ import annotations
@@ -55,9 +59,12 @@ from kiro_crew.usage_limit_contract import UsageWindowReading, spent_reset_at
 
 logger = logging.getLogger(__name__)
 
-#: The dependency scope every Crew sub-agent and TaskRunner step waits on for a
-#: spent limit: the allowance is the account's, not one model's.
+#: The dependency scope a Crew sub-agent or TaskRunner step waits on for a spent limit
+#: whose harness is not known; :func:`limit_scope` adds the plan when it is. The
+#: allowance is the account's, not one model's.
 SCOPE: Final[str] = "provider:usage_limit"
+#: The plan both Kiro harnesses spend.
+_KIRO_PLAN: Final[str] = "kiro"
 
 #: Two resets this close are the same window (one bell, not one per job).
 _SAME_WINDOW_SECS: Final[float] = 60.0
@@ -67,8 +74,9 @@ _SAME_WINDOW_SECS: Final[float] = 60.0
 _LIMIT_MET_SECS: Final[float] = 1200.0
 
 _lock = threading.Lock()
-_hold_until: float | None = None
-_noticed_reset: float | None = None
+#: By plan (:func:`limit_plan`); ``None`` holds a limit whose harness is not known.
+_hold_until: dict[str | None, float] = {}
+_noticed_reset: dict[str | None, float] = {}
 _windows: tuple[UsageWindowReading, ...] = ()
 _refresh_requested = False
 _limit_met_at: float | None = None
@@ -92,6 +100,42 @@ _refreshing: set[asyncio.Future[object]] = set()
 _RESOLVE_SECS: Final[float] = 30.0
 #: The same wait for a chat, whose error card waits on it: shorter, as a person watches.
 CHAT_RESOLVE_SECS: Final[float] = 10.0
+
+
+def limit_plan(backend: object) -> str | None:
+    """The plan harness *backend* spends, which its holds and waits are kept by; ``None`` unknown.
+
+    Kiro CLI and Kiro Agent spend the one Kiro account whose usage this process reads.
+    Every other harness signs in on its own. shortcut: two sign-ins on one harness share
+    its plan here, as no error names its account; split them once one does.
+    """
+    if not isinstance(backend, str):
+        return None
+    # lazy: acp imports this module
+    from kiro_crew.acp_backends import ACP_BACKEND_KAS, ACP_BACKEND_KIRO
+
+    return _KIRO_PLAN if backend in (ACP_BACKEND_KIRO, ACP_BACKEND_KAS) else backend
+
+
+def limit_scope(plan: str | None) -> str:
+    """The dependency scope work on *plan* waits on: :data:`SCOPE`, with the plan when known."""
+    return f"{SCOPE}:{plan}" if plan else SCOPE
+
+
+def is_limit_scope(scope: str) -> bool:
+    """Whether *scope* is a wait for a usage limit's reset, on any plan."""
+    return scope == SCOPE or scope.startswith(f"{SCOPE}:")
+
+
+def limit_label(plan: str | None) -> str:
+    """*plan* as a person reads it ("Claude Code"), "" when it is not known."""
+    if not plan:
+        return ""
+    if plan == _KIRO_PLAN:
+        return "Kiro"
+    from kiro_crew.crewmate_harness import display_stored_harness, harness_label
+
+    return harness_label(plan) if display_stored_harness(plan) == plan else ""
 
 
 def request_usage_refresh() -> None:
@@ -137,7 +181,7 @@ def note_usage_windows(windows: Sequence[UsageWindowReading]) -> None:
         else:
             reset_at = None
     if reset_at is not None:
-        note_hold(reset_at)
+        note_hold(reset_at, _KIRO_PLAN)  # the reading is the Kiro account's
 
 
 def note_published_windows(published: object) -> None:
@@ -156,7 +200,7 @@ def note_published_windows(published: object) -> None:
 
 
 def forget_account() -> None:
-    """The signed-in account changed: drop its windows, its hold and any 402 not yet read."""
+    """The Kiro account changed: drop its windows, its hold and any 402 not yet read."""
     global _hold_account, _spent_until
     _drop_account_state()
     with _lock:
@@ -165,11 +209,13 @@ def forget_account() -> None:
 
 
 def _drop_account_state() -> None:
-    global _windows, _hold_until, _limit_met_at, _account
+    global _windows, _limit_met_at, _account
     with _lock:
         _account = None
         _windows = ()
-        _hold_until = None
+        # A hold that names no harness may be this account's; another plan's is not.
+        for plan in (_KIRO_PLAN, None):
+            _hold_until.pop(plan, None)
         _limit_met_at = None
 
 
@@ -324,27 +370,37 @@ async def resolve_reset(exc: BaseException, timeout: float = _RESOLVE_SECS) -> N
         logger.debug("Usage read after a usage limit failed", exc_info=True)
 
 
-def note_hold(reset_at: float) -> None:
-    """Hold background passes until *reset_at*; a later reset extends the hold."""
-    global _hold_until
-    with _lock:
-        if _hold_until is None or reset_at > _hold_until:
-            _hold_until = float(reset_at)
+def limit_plan_of(exc: BaseException) -> str | None:
+    """The plan the spent limit on *exc* is on, ``None`` when the error names no harness."""
+    return limit_plan(getattr(exc, "usage_limit_backend", None))
 
 
-def hold_until(now: float | None = None) -> float | None:
-    """The reset background passes wait for, or ``None`` when none is in force."""
+def note_hold(reset_at: float, plan: str | None = None) -> None:
+    """Hold background passes on *plan* until *reset_at*; a later reset extends its hold.
+
+    With no *plan* the limit's harness is not known, and the hold counts for every plan.
+    """
     with _lock:
-        at = _hold_until
+        _hold_until[plan] = max(float(reset_at), _hold_until.get(plan, 0.0))
+
+
+def hold_until(now: float | None = None, *, backend: str | None = None) -> float | None:
+    """The reset background passes on *backend* wait for, or ``None`` when none is in force.
+
+    Its own plan's hold or one that names no harness, the later of the two. With no
+    *backend* the caller cannot tell where it would run, so it waits for every hold.
+    """
+    plan = limit_plan(backend)
+    with _lock:
+        ends = [at for held, at in _hold_until.items() if plan is None or held in (plan, None)]
     current = time.time() if now is None else now
-    if at is None or at <= current:
-        return None
-    return at
+    at = max(ends, default=0.0)
+    return at if at > current else None
 
 
-def hold_in_force(now: float | None = None) -> bool:
-    """Whether background passes send nothing now (:func:`hold_until` is set)."""
-    return hold_until(now) is not None
+def hold_in_force(now: float | None = None, *, backend: str | None = None) -> bool:
+    """Whether background passes on *backend* send nothing now (:func:`hold_until` is set)."""
+    return hold_until(now, backend=backend) is not None
 
 
 async def record_hold(exc: BaseException) -> None:
@@ -352,28 +408,28 @@ async def record_hold(exc: BaseException) -> None:
     await resolve_reset(exc)
     reset_at = limit_reset_at(exc)
     if reset_at is not None:
-        note_hold(reset_at)
+        note_hold(reset_at, limit_plan_of(exc))
 
 
-def refuse_while_held(error: type[Exception]) -> None:
-    """Raise *error* while background passes hold for a spent limit's reset."""
-    if hold_in_force():
+def refuse_while_held(error: type[Exception], *, backend: str | None = None) -> None:
+    """Raise *error* while background passes on *backend* hold for a spent limit's reset."""
+    if hold_in_force(backend=backend):
         raise error("usage limit spent until its reset")
 
 
-def first_notice(reset_at: float) -> bool:
-    """True once per window: the first caller for a reset rings the bell, later ones do not."""
-    global _noticed_reset
+def first_notice(reset_at: float, plan: str | None = None) -> bool:
+    """True once per window of *plan*: the first caller for a reset rings the bell, no later one."""
     with _lock:
-        if _noticed_reset is not None and abs(reset_at - _noticed_reset) <= _SAME_WINDOW_SECS:
+        noticed = _noticed_reset.get(plan)
+        if noticed is not None and abs(reset_at - noticed) <= _SAME_WINDOW_SECS:
             return False
-        _noticed_reset = float(reset_at)
+        _noticed_reset[plan] = float(reset_at)
         return True
 
 
 def reset_state() -> None:
-    """Forget the hold, the notice, the windows, any refresh request and the refresher. Test helper."""
-    global _hold_until, _noticed_reset, _windows, _refresh_requested, _limit_met_at, _refresher
+    """Forget the holds, the notices, the windows, any refresh request and the refresher. Test helper."""
+    global _windows, _refresh_requested, _limit_met_at, _refresher
     global _account, _hold_account, _spent_until
     _refresher = None
     _refreshing.clear()
@@ -381,8 +437,8 @@ def reset_state() -> None:
         _account = None
         _hold_account = ""
         _spent_until = None
-        _hold_until = None
-        _noticed_reset = None
+        _hold_until.clear()
+        _noticed_reset.clear()
         _windows = ()
         _refresh_requested = False
         _limit_met_at = None
@@ -396,7 +452,12 @@ __all__ = [
     "hold_account",
     "hold_in_force",
     "hold_until",
+    "is_limit_scope",
+    "limit_label",
+    "limit_plan",
+    "limit_plan_of",
     "limit_reset_at",
+    "limit_scope",
     "note_account",
     "note_hold",
     "note_published_windows",

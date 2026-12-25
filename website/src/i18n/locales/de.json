@@ -10307,6 +10307,7 @@
         "feature_request_form": "GitHub-Formular öffnen (verbraucht kein monatliches Kontingent)",
         "feature_request_form_hint": "Dein monatliches Kontingent ist aufgebraucht — reiche deinen Vorschlag stattdessen auf GitHub über dieses Formular ein. Dieses Formular umgeht den Agenten: Es öffnet das GitHub-Issue-Formular, das du selbst ausfüllst, und verbraucht nichts von deinem monatlichen Kontingent.",
         "limit_resets_at": "Das Limit wird am {{time}} zurückgesetzt.",
+        "limit_resets_at_harness": "Das Limit für {{harness}} wird am {{time}} zurückgesetzt.",
         "limit_continue": "Nach {{time}} automatisch fortsetzen",
         "limit_continue_armed": "Dieser Chat wird um {{time}} einmal von selbst fortgesetzt. Eine vorher gesendete Nachricht bricht das ab.",
         "limit_continue_cancel": "Automatisches Fortsetzen abbrechen",
@@ -16449,7 +16450,8 @@
       "deny_offer_allow_job": "{{rule}} für diesen Job immer erlauben",
       "host_sign_in_waits": "Wartet auf Anmeldung",
       "host_sign_in_dont_wait": "Nie auf die Anmeldung warten",
-      "usage_limit_wait": "Wartet auf dein Nutzungslimit, läuft nach {{time}}"
+      "usage_limit_wait": "Wartet auf dein Nutzungslimit, läuft nach {{time}}",
+      "usage_limit_wait_harness": "Wartet auf dein Nutzungslimit für {{harness}}, läuft nach {{time}}"
     },
     "servicesTab": {
       "channels": "Chat-Plattformen",

@@ -238,7 +238,7 @@ def _stopped_in_a_bound_tab(chat, _monkeypatch):
 
 
 def _account_limit(_chat, monkeypatch):
-    monkeypatch.setattr(usage_limit_pause, "hold_in_force", lambda: True)
+    monkeypatch.setattr(usage_limit_pause, "hold_in_force", lambda **_harness: True)
 
 
 def _ended_on_a_limit(chat, _monkeypatch):

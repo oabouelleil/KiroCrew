@@ -148,13 +148,17 @@ const limitResetIso = (meta: ChatMessage['meta']): string | undefined =>
   limitResetAt(meta) === undefined ? undefined : String((meta as { reset_at?: unknown }).reset_at)
 
 /** The one read-only line a usage-limit card adds under the provider's sentence.
- *  A Kiro 402 names no reset: the usage bars show its window's instead. */
+ *  A Kiro 402 names no reset: the usage bars show its window's instead. It names the
+ *  harness whose limit it is, when the row does: work on another one goes on. */
 function LimitResetLine({ meta }: { meta: ChatMessage['meta'] }) {
   const time = limitResetTime(meta)
   if (!time) return null
+  const harness = (meta as { limit_harness?: unknown } | undefined)?.limit_harness
   return (
     <div className="text-[12px] leading-5 text-muted mt-1" data-testid="error-card-limit-reset">
-      {i18nT('pages.chat.errorCard.limit_resets_at', { time })}
+      {typeof harness === 'string' && harness
+        ? i18nT('pages.chat.errorCard.limit_resets_at_harness', { harness, time })
+        : i18nT('pages.chat.errorCard.limit_resets_at', { time })}
     </div>
   )
 }

@@ -392,6 +392,8 @@ class TestAntiDrift:
             "last_error_kind",
             # Set only by a run that met a Kiro limit: a digest the gateway computes.
             "usage_hold_account",
+            # Set only by a run that met a usage limit, from the harness its error names.
+            "limit_hold_plan",
         }
     )
 

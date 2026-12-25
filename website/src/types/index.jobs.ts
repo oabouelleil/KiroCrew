@@ -26,6 +26,8 @@ export interface CronJob {
   usage_limit_held?: boolean
   /** Epoch seconds of that reset while it is still ahead; null once it has passed. */
   usage_limit_held_until?: number | null
+  /** The harness whose limit that is, as a person reads it ("Claude Code"); empty when not known. */
+  usage_limit_harness?: string
   /** When true, this cron's runs do not appear as a chat session in the active
    * session list (results still go to Slack/notifications + History). Default false. */
   hide_in_chat?: boolean

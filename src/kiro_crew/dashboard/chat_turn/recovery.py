@@ -392,13 +392,13 @@ def _terminal_error_meta(exc: BaseException) -> dict[str, object] | None:
             }
         return {"kind": SIGN_IN_REQUIRED_KIND}
     if getattr(exc, "usage_limit", False):
-        # The turn ends on its limit row; background passes wait for the reset too
-        # (the usage_limit_pause rule, a no-op while the reset is unknown).
-        from kiro_crew.usage_limit_pause import limit_reset_at, note_hold
+        # The turn ends on its limit row; background passes on its plan wait for the reset
+        # too (the usage_limit_pause rule, a no-op while the reset is unknown).
+        from kiro_crew.usage_limit_pause import limit_plan_of, limit_reset_at, note_hold
 
         reset_at = limit_reset_at(exc)
         if reset_at is not None:
-            note_hold(reset_at)
+            note_hold(reset_at, limit_plan_of(exc))
         return {"kind": USAGE_LIMIT_KIND, **_limit_reset_meta(exc, reset_at)}
     if getattr(exc, "image_dimension_wedge", False) is True:
         return {"kind": IMAGE_REPAIR_KIND}
@@ -458,15 +458,23 @@ def _limit_reset_meta(exc: BaseException, resolved: float | None = None) -> dict
     *resolved* is the pause rule's reset (``usage_limit_pause.limit_reset_at``): for
     a Kiro 402, which names none, the newest reading's spent window. Else the
     error's own clause (``AcpError.usage_limit_reset_at``). Empty when neither is
-    known, so such a limit row keeps exactly ``{"kind": ...}``.
+    known, so such a limit row keeps exactly ``{"kind": ...}``. ``limit_harness`` is
+    the name of the harness whose limit it is, when the error names one.
     """
+    from kiro_crew.usage_limit_pause import limit_label, limit_plan_of
+
     at = resolved if resolved is not None else getattr(exc, "usage_limit_reset_at", None)
     if isinstance(at, bool) or not isinstance(at, (int, float)):
         return {}
     try:
-        return {"reset_at": datetime.fromtimestamp(at, tz=timezone.utc).isoformat()}
+        meta: dict[str, object] = {
+            "reset_at": datetime.fromtimestamp(at, tz=timezone.utc).isoformat()
+        }
     except (OverflowError, OSError, ValueError):
         return {}
+    if harness := limit_label(limit_plan_of(exc)):
+        meta["limit_harness"] = harness
+    return meta
 
 
 def _relay_takes_crew_sign_in(text: str) -> bool | None:

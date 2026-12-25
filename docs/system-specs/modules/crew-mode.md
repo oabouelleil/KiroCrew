@@ -7054,8 +7054,9 @@ not a new request, and to end with `nothing_to_do` when they change nothing.
   running (`terminal_run_wake.hold`, a mark on the `Run` each terminal tab keeps from
   its opening); the person's next message in the dashboard
   lifts it, a turn the gateway or an agent starts does not. A batch is held only if
-  each still-queued run is. While held, at a spent usage limit, or when the tab
-  was closed under the command, no turn starts and a row says the output goes
+  each still-queued run is. While held, at a spent usage limit of the harness of the
+  chat's open session or of its configured one, or when the tab was closed under the
+  command, no turn starts and a row says the output goes
   with the next message (`terminal_output_waiting`). Discarding the conversation
   without replay drops its terminal output and owed turn, in every tab of that
   session, and so does binding the chat to another session. A closed chat,

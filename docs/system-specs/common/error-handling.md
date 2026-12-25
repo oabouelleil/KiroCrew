@@ -753,14 +753,23 @@ whose reset stays unknown, and for every other error (a monthly or overage limit
 reset clause, a throttle 429, a per-user rate limit) nothing below applies and
 each surface does what it did before.
 
+A limit pauses only the work of its own plan (`usage_limit_pause.limit_plan`). Each
+harness is one plan, except that Kiro CLI and Kiro Agent share the Kiro account's, whose
+usage the gateway reads for both. The error names the harness that met the limit
+(`AcpError.usage_limit_backend`, set by `_raise_acp_error`). An error that names none
+tells nobody whose limit it is, so its hold counts for every harness. Two sign-ins on one
+harness share its plan, since no error names its account.
+
 1. **The turn that met it ends once.** The main chat's turn ends on its
-   `usage_limit` row (one card, which names the reset); no retry. The chat's
+   `usage_limit` row (one card, which names the reset and the harness); no retry. The chat's
    "continue after the reset" stays the person's opt-in
    (`dashboard/limit_continue.py`); this rule does not arm it.
 2. **Crew's own sub-agents and TaskRunner steps wait.** The dependency adapter
    (`taskq/adapters/acp_provider.classify`) reads the limit as a retryable
-   `quota_exhausted` signal on the one scope `provider:usage_limit`, with
-   `retry_at` at the reset. A `spawn_run` run parks on that scope from the turn
+   `quota_exhausted` signal on the plan's one scope, `provider:usage_limit:<plan>`
+   (`limit_scope`; plain `provider:usage_limit` when the harness is not known), with
+   `retry_at` at the reset. The signal's detail opens with the harness's name, so the
+   Tasks page and the Task Runner's notice name it. A `spawn_run` run parks on that scope from the turn
    loop (`subagent_manager/usage_limit_park.py`), a row-less run included, its
    lane slot released; a TaskRunner step and a workflow agent call park through
    their own dependency waits. A workflow call waits only when the reset comes
@@ -803,7 +812,10 @@ each surface does what it did before.
    schedule judges this on every read (`usage_limit_pause.usage_hold_ends`) and writes
    nothing. The readings live in the
    gateway process: after a restart the hold counts until a reading disproves it, and
-   `cron_list` in another process still names the wait. The
+   `cron_list` in another process still names the wait. `limit_hold_plan` saves whose
+   limit the job waits for, and the board row (`usage_limit_harness`), `cron_list`, the
+   tab row and the bell name that harness. A run that meets a limit on another plan first
+   drops the old plan's holds, since the job runs on another harness now. The
    Schedule board's failure-backoff note (`backoff_delaying_next_run`) leaves the
    hold out, since it is no failure; the board's next run names the reset. The run's
    history row is `held`, not `failure` (`execution.close_run`, through
@@ -812,16 +824,27 @@ each surface does what it did before.
    instead of the red Failed badge and the rail does not flag it. The run's tab gets
    one row naming the reset, in the job's own zone as its run stamp and
    schedule label are; a job that follows the host reads the host's clock. The
-   bell rings once per window (two resets within a minute are one window), not
+   bell rings once per window of a plan (two resets within a minute are one window), not
    once per job, and never for a silent job; it names the reset in the zone of the
    job it rings for. A command
    or script job and a one-shot (`at`, `delete_after_run`) are not held: a
    one-shot never runs again after a failed run, so it keeps its failure alert.
-4. **Background passes wait.** Every surface that sees the limit records the
-   reset (`note_hold`); while it is ahead, memory consolidation does not dispatch
-   (it backs off without charging, as for a throttle), and the chat title, title
-   refresh, tips and welcome suggestions send nothing
-   (`agent_sdk/user_rate_limit_pause.user_rate_limit_pauses_background`).
+4. **Background passes wait.** Every surface that sees the limit records its plan's
+   reset (`note_hold`). While the reset of the harness they would run on is ahead
+   (`hold_in_force(backend=...)`), memory consolidation does not dispatch
+   (it backs off without charging, as for a throttle), a finished terminal command starts
+   no turn in its chat (`dashboard/terminal_run_wake.py`; a chat whose harness cannot be
+   read waits for every plan's hold), and while Kiro is the default harness the chat
+   title, title refresh, tips and welcome suggestions send nothing
+   (`agent_sdk/user_rate_limit_pause.user_rate_limit_pauses_background`). On another
+   default those one-liners go on: its limit can be one model's, and they may run on
+   another. A background session that is open when the default harness moves keeps its
+   own. Memory consolidation reuses its session, so that harness's hold counts for it. The
+   one-liners still go by the default: what the old harness refuses counts towards the
+   restart that puts their session on the new one (`recycle_background`, after 40
+   requests), and a wait would not. A terminal command's
+   turn may close the chat's open session and start on the configured harness, so a hold
+   on either stops it.
 5. **Failover wins over the wait.** When the operator's `agent.acp_failover`
    chain would move a sub-agent to another backend (`runtime_hop_verdict`), the run
    hops there instead of waiting: the next backend has its own allowance. Crons,
@@ -831,9 +854,10 @@ each surface does what it did before.
 Not covered: sub-agents KAS runs itself (`invoke_sub_agent`, the `kas_subagents`
 preview) are the engine's, not Kiro Crew's to pause. The hold, the
 once-per-window notice and the newest reading's windows live in the gateway process: a restart forgets them, and
-the first request after it meets the limit once more and records it again. The
-hold is not split by harness: a limit on one harness holds background passes on
-another until its reset.
+the first request after it meets the limit once more and records it again. A scheduled
+job that already waits keeps its wait when it is moved to another harness: the schedule
+does not work out a job's harness on every tick. A run started by hand ends that wait
+when it succeeds.
 
 ## Model-Side Refusals
 

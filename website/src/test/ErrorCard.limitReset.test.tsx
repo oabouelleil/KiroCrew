@@ -25,6 +25,20 @@ describe('ErrorCard — a usage limit that names when it resets', () => {
     expect(screen.getByTestId('error-card-continue')).toBeVisible()
   })
 
+  it('names the harness whose limit it is, when the row carries its name', () => {
+    render(<ErrorCard content={PROSE} meta={{ kind: 'usage_limit', reset_at: AT, limit_harness: 'Claude Code' }} onContinue={() => undefined} />)
+    expect(screen.getByTestId('error-card-limit-reset')).toHaveTextContent(
+      `The limit on Claude Code resets on ${fmtDateTime(Date.parse(AT))}.`,
+    )
+  })
+
+  it.each([[''], [5]])('keeps the plain line when that name is %j', harness => {
+    render(<ErrorCard content={PROSE} meta={{ kind: 'usage_limit', reset_at: AT, limit_harness: harness }} onContinue={() => undefined} />)
+    expect(screen.getByTestId('error-card-limit-reset')).toHaveTextContent(
+      `The limit resets on ${fmtDateTime(Date.parse(AT))}.`,
+    )
+  })
+
   it('shows it on the row with no Resume and on the feature-request form row too', () => {
     render(<ErrorCard content={PROSE} meta={{ kind: 'usage_limit', reset_at: AT }} />)
     expect(screen.getByTestId('error-card-limit-reset')).toBeVisible()

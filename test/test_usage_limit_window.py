@@ -132,7 +132,11 @@ class TestRaisePath:
         assert exc.usage_limit is True and exc.kiro_usage_limit is True
         assert exc.usage_limit_reset_at is not None
         reset_iso = datetime.fromtimestamp(exc.usage_limit_reset_at, tz=timezone.utc).isoformat()
-        assert _meta(exc) == {"kind": "usage_limit", "reset_at": reset_iso}
+        assert _meta(exc) == {
+            "kind": "usage_limit",
+            "reset_at": reset_iso,
+            "limit_harness": "Kiro",
+        }
 
     def test_the_older_kiro_cli_shape_reads_too(self):
         frame = {

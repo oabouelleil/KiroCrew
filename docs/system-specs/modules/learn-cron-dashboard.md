@@ -1470,6 +1470,8 @@ state the alert exists to prevent.
   and one bell per window rather than per job (`error-handling.md`, "Usage limit
   mid-turn"). The run's history row is `held` rather than `failure`, and the board
   row's `usage_limit_held_until` makes the Schedule list show the wait, not Failed.
+  `limit_hold_plan` saves whose limit it is, and the board row's `usage_limit_harness`,
+  `cron_list`, the tab row and the bell name that harness.
 - **A recurring job that pauses itself is announced on every surface, silent
   included.** The notice has ONE owner: the store save's rising-edge detector
   (`store_sync._save`), which announces when a save writes `auto_paused` True

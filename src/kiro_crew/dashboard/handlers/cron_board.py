@@ -36,6 +36,7 @@ from kiro_crew.dashboard.state import DashboardState
 from kiro_crew.loop_lock import LoopBoundLock
 from kiro_crew.security import redact_credentials, redact_exfiltration_urls
 from kiro_crew.usage_limit_cron_hold import usage_limit_wait
+from kiro_crew.usage_limit_pause import limit_label
 from kiro_crew.validation import MAX_SHORT_STRING
 
 from ._shared import guard_owner_surface_routes, read_bounded_json
@@ -390,9 +391,10 @@ async def _jobs_response(request: web.Request, job_id: str | None) -> web.Respon
                 # its jitter: `is_running` is true and nothing has run yet.
                 "waiting_until": live[j.id][3],
                 # The last run met a spent usage limit (a wait, not a failure),
-                # and the reset it still waits for, if ahead.
+                # the reset it still waits for, if ahead, and whose limit it is.
                 "usage_limit_held": usage_limit_wait(j, now)[0],
                 "usage_limit_held_until": usage_limit_wait(j, now)[1],
+                "usage_limit_harness": limit_label(j.limit_hold_plan),
             }
             for j in jobs
         ]

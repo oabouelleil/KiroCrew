@@ -41,12 +41,14 @@ function Ago({ ts, word = t => t }: { ts: number; word?: (time: string) => strin
 
 /** A run that met a spent usage limit: the wait for its reset while the reset is
  *  ahead, read against the shared clock so the line clears on a page left open,
- *  then the plain last-ran line. Never the red Failed badge. */
-function UsageLimitWait({ until, ranAt }: { until?: number | null; ranAt: number }) {
+ *  then the plain last-ran line. Never the red Failed badge. It names the harness
+ *  whose limit it is: jobs on another one keep running. */
+function UsageLimitWait({ until, harness, ranAt }: { until?: number | null; harness?: string; ranAt: number }) {
   const at = typeof until === 'number' && until > 0 ? until : 0
+  const time = fmtDateTimeNumeric(at)
   const waiting = useSecondClock(nowMs => at * 1000 > nowMs, at > 0)
   return waiting && at > 0
-    ? <span className="block whitespace-normal text-[11px] leading-tight" data-testid="cron-usage-limit-wait">{i18nT('pages.schedulePage.usage_limit_wait', { time: fmtDateTimeNumeric(at) })}</span>
+    ? <span className="block whitespace-normal text-[11px] leading-tight" data-testid="cron-usage-limit-wait">{harness ? i18nT('pages.schedulePage.usage_limit_wait_harness', { harness, time }) : i18nT('pages.schedulePage.usage_limit_wait', { time })}</span>
     : <span className="block truncate text-[11px]"><Ago ts={ranAt} word={time => i18nT('pages.schedulePage.last_ran_at', { time })} /></span>
 }
 
@@ -171,7 +173,7 @@ export function JobWhen({ job: j, pillInRow = false, onOpenLog }: { job: CronJob
           // Met a spent usage limit: a wait for the reset, never red, and after
           // the reset the plain last-ran line until the next run.
           : j.usage_limit_held
-            ? <UsageLimitWait until={j.usage_limit_held_until} ranAt={ranAt} />
+            ? <UsageLimitWait until={j.usage_limit_held_until} harness={j.usage_limit_harness} ranAt={ranAt} />
             : <>
               {isTimedOut(j)
                 ? ended('err', i18nT('components.executionsView.timeout'), 'cron-timed-out-note')

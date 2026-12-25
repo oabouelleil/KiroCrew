@@ -10508,6 +10508,7 @@
         "feature_request_form": "Abrir o formulário do GitHub (não consome uso mensal)",
         "feature_request_form_hint": "Seu uso mensal acabou — envie sua sugestão no GitHub por este formulário em vez disso. Este formulário dispensa o agente: ele abre o formulário de issue do GitHub para você preencher e não consome nada do seu uso mensal.",
         "limit_resets_at": "O limite é redefinido em {{time}}.",
+        "limit_resets_at_harness": "O limite do {{harness}} é redefinido em {{time}}.",
         "limit_continue": "Continuar automaticamente após {{time}}",
         "limit_continue_armed": "Este chat continuará sozinho uma vez às {{time}}. Enviar uma mensagem antes cancela isso.",
         "limit_continue_cancel": "Cancelar a continuação automática",
@@ -16880,7 +16881,8 @@
       "deny_offer_allow_job": "Sempre permitir {{rule}} para este job",
       "host_sign_in_waits": "Aguardando login",
       "host_sign_in_dont_wait": "Nunca esperar pelo login",
-      "usage_limit_wait": "Aguardando seu limite de uso, executa depois de {{time}}"
+      "usage_limit_wait": "Aguardando seu limite de uso, executa depois de {{time}}",
+      "usage_limit_wait_harness": "Aguardando seu limite de uso do {{harness}}, executa depois de {{time}}"
     },
     "servicesTab": {
       "channels": "Plataformas de chat",

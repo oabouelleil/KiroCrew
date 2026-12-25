@@ -9,8 +9,8 @@ Pinned here:
   not a limit with no known reset, not a non-Kiro limit through the windows, not a
   throttle 429;
 * the usage reading holds background passes only after a Kiro 402 asked for it;
-* the dependency adapter: a retryable ``quota_exhausted`` on one scope with the
-  reset as ``retry_at``, or the terminal verdict;
+* the dependency adapter: a retryable ``quota_exhausted`` on the plan's one scope with
+  the reset as ``retry_at``, or the terminal verdict;
 * the coordinator: a 5-hour wait outlives the one-hour budget and wakes one probe
   at the reset;
 * the main turn: one limit row, and background passes held to the reset;
@@ -212,7 +212,10 @@ class TestUsageRefresh:
 
         exc = _limit(MONTHLY_NO_RESET)
         assert _limit_reset_meta(exc) == {}
-        assert _limit_reset_meta(exc, 1_797_400_000.0) == {"reset_at": "2026-12-16T05:46:40+00:00"}
+        assert _limit_reset_meta(exc, 1_797_400_000.0) == {
+            "reset_at": "2026-12-16T05:46:40+00:00",
+            "limit_harness": "Kiro",
+        }
 
     def test_resolve_reset_reads_usage_before_the_caller_decides(self):
         exc = _limit(MONTHLY_NO_RESET)
@@ -339,7 +342,7 @@ class TestDependencyAdapter:
         signal = acp_provider.classify(exc)
         assert signal is not None
         assert signal.kind == KIND_QUOTA_EXHAUSTED
-        assert signal.dependency_scope == usage_limit_pause.SCOPE
+        assert signal.dependency_scope == usage_limit_pause.limit_scope("kiro")
         assert signal.retry_at == exc.usage_limit_reset_at
         assert not signal.terminal
 
@@ -347,7 +350,7 @@ class TestDependencyAdapter:
         signal = acp_provider.classify(_limit(MONTHLY_NO_RESET))
         assert signal is not None and signal.kind == KIND_QUOTA_EXHAUSTED
         assert signal.terminal and signal.retry_at is None
-        assert signal.dependency_scope != usage_limit_pause.SCOPE
+        assert not usage_limit_pause.is_limit_scope(signal.dependency_scope)
 
     def test_a_kiro_limit_waits_for_the_spent_window_of_the_reading(self):
         exc = _limit(MONTHLY_NO_RESET)
@@ -355,7 +358,7 @@ class TestDependencyAdapter:
         usage_limit_pause.note_usage_windows([UsageWindowReading("5-hour limit", 100.0, reset)])
         signal = acp_provider.classify(exc)
         assert signal is not None and signal.kind == KIND_QUOTA_EXHAUSTED
-        assert signal.dependency_scope == usage_limit_pause.SCOPE
+        assert signal.dependency_scope == usage_limit_pause.limit_scope("kiro")
         assert signal.retry_at == reset and not signal.terminal
 
     def test_a_throttle_429_is_unchanged(self):
@@ -578,7 +581,8 @@ class TestCronHold:
             assert not job.auto_paused
         assert state.notify.call_count == 1
         assert tab.call_count == 3
-        assert tab.call_args.args[2].startswith("Usage limit reached. The next run starts after")
+        ending = tab.call_args.args[2]
+        assert ending.startswith("Usage limit on Kiro reached. The next run starts after")
         assert usage_limit_pause.hold_until() == reset
 
     def test_the_held_job_is_not_due_until_the_reset(self):

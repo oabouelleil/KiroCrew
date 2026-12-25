@@ -12,7 +12,8 @@ whose reset is known), the run:
   schedule reader honours through ``CronJob.failure_backoff_until`` (the
   Schedule board does not show it as failures);
 - writes its ending into the job's tab, and rings the bell once per window,
-  not once per job (:func:`kiro_crew.usage_limit_pause.first_notice`).
+  not once per job (:func:`kiro_crew.usage_limit_pause.first_notice`). Both name the
+  harness whose limit it is.
 
 A command or script job and a one-shot (``at``, ``delete_after_run``) are not held.
 Anything else returns ``None`` and the failure path runs as before.
@@ -53,6 +54,8 @@ def hold_for_usage_limit(job: Any, exc: BaseException, dashboard_state: Any) -> 
     from kiro_crew.usage_limit_pause import (
         first_notice,
         hold_account,
+        limit_label,
+        limit_plan_of,
         limit_reset_at,
         note_hold,
         reset_from_usage,
@@ -65,6 +68,11 @@ def hold_for_usage_limit(job: Any, exc: BaseException, dashboard_state: Any) -> 
     reset_at = limit_reset_at(exc)
     if reset_at is None:
         return None
+    plan = limit_plan_of(exc)
+    if plan and job.limit_hold_plan and plan != job.limit_hold_plan:
+        # The job runs on another harness now: the old one's reset is no wait of its own.
+        job.limit_hold_until, job.usage_hold_until, job.usage_hold_account = 0.0, 0.0, ""
+    job.limit_hold_plan = plan or ""
     if reset_from_usage(exc):
         # The newest reading replaces an older one's reset, another account's included.
         job.usage_hold_until, job.usage_hold_account = reset_at, hold_account()
@@ -76,8 +84,12 @@ def hold_for_usage_limit(job: Any, exc: BaseException, dashboard_state: Any) -> 
         job.limit_hold_until = reset_at
     # This run's own outcome: its history row reads ``held`` (``execution.close_run``).
     job.usage_limit_held_run = True
-    note_hold(reset_at)
+    note_hold(reset_at, plan)
     when = _when(reset_at, job)
+    on, jobs, title = "", "Scheduled jobs", "Scheduled jobs wait for your usage limit"
+    if harness := limit_label(plan):  # jobs on another harness keep running
+        on, jobs = f" on {harness}", f"{harness} jobs"
+        title = f"{jobs} wait: usage limit"  # short: the bell's list cuts a longer one
     logger.warning(
         "Cron '%s': usage limit spent; its next run waits for the reset at %s", job.name, when
     )
@@ -89,17 +101,17 @@ def hold_for_usage_limit(job: Any, exc: BaseException, dashboard_state: Any) -> 
         inject_cron_run_ending_to_dashboard(
             dashboard_state,
             job,
-            f"Usage limit reached. The next run starts after {when}.",
+            f"Usage limit{on} reached. The next run starts after {when}.",
         )
     except Exception:
         logger.debug("Cron '%s': usage-limit tab row failed", job.name, exc_info=True)
-    if job.silent or not first_notice(reset_at):
+    if job.silent or not first_notice(reset_at, plan):
         return reset_at
     try:
         dashboard_state.notify(
             "cron",
-            "Scheduled jobs wait for your usage limit",
-            f"Scheduled jobs run again after {when}. These runs don't count as failures.",
+            title,
+            f"{jobs} run again after {when}. These runs don't count as failures.",
             meta={"job_id": job.id},
         )
     except Exception:

@@ -475,6 +475,9 @@ class CronJob:
     # (:func:`limit_hold_ends`).
     usage_hold_until: float = 0.0
     usage_hold_account: str = ""
+    # The plan whose limit those holds wait for (``usage_limit_pause.limit_plan``), so the
+    # lists can name the harness. "" = not known, a hold an older version saved included.
+    limit_hold_plan: str = ""
     # How many consecutive failed runs auto-pause this job. 0 = never auto-pause
     # (the job keeps running however often it fails, on the failure backoff of
     # :meth:`failure_backoff_until` from the default threshold on). Read it through
@@ -909,6 +912,7 @@ class CronJob:
         self.consecutive_failures = 0
         self.limit_hold_until = 0.0
         self.usage_hold_until, self.usage_hold_account = 0.0, ""
+        self.limit_hold_plan = ""
         self.last_failure_hash = ""
         self.last_failure_at = 0.0
         if self.auto_paused:

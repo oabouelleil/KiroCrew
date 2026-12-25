@@ -195,22 +195,30 @@ def classify(exc: BaseException, scope: str = "") -> DependencySignal | None:
             source=SOURCE,
             detail=cut_head(str(exc), 200),
         )
-    # A spent limit whose reset is known is a wait on the account's one scope until
+    # A spent limit whose reset is known is a wait on its plan's one scope until
     # then, not a terminal quota (the rule: kiro_crew.usage_limit_pause). Anything
     # else keeps the text verdict below.
-    from kiro_crew.usage_limit_pause import SCOPE as USAGE_LIMIT_SCOPE
-    from kiro_crew.usage_limit_pause import limit_reset_at, note_hold
+    from kiro_crew.usage_limit_pause import (
+        limit_label,
+        limit_plan_of,
+        limit_reset_at,
+        limit_scope,
+        note_hold,
+    )
 
     reset_at = limit_reset_at(exc, _http.observed_now(exc))
     if reset_at is not None:
+        plan = limit_plan_of(exc)
         # Every runner that parks reads its signal here, so background passes hold too.
-        note_hold(reset_at)
+        note_hold(reset_at, plan)
+        harness = limit_label(plan)
         return DependencySignal(
             kind=KIND_QUOTA_EXHAUSTED,
-            dependency_scope=USAGE_LIMIT_SCOPE,
+            dependency_scope=limit_scope(plan),
             source=SOURCE,
             retry_at=reset_at,
-            detail=cut_head(str(exc), 200),
+            # The provider's sentence names no harness, and the task's row shows this text.
+            detail=cut_head(f"{harness}: {exc}" if harness else str(exc), 200),
         )
     transient = getattr(exc, "transient", None)
     return classify_text(

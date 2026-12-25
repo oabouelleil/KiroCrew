@@ -32,6 +32,11 @@ describe('JobWhen for a run held by the usage limit', () => {
     expect(container.querySelector(FAILED)).toBeNull()
   })
 
+  it('names the harness whose limit it is', () => {
+    const { container } = renderWithProviders(<JobWhen job={job({ usage_limit_held: true, usage_limit_held_until: RESET, usage_limit_harness: 'Claude Code' })} />)
+    expect(container.querySelector(WAIT)?.textContent).toMatch(/^Waiting for your usage limit on Claude Code, runs after /)
+  })
+
   it('after the reset, before the next run, reads as a plain last run, not Failed', () => {
     const { container } = renderWithProviders(<JobWhen job={job({ usage_limit_held: true, usage_limit_held_until: null })} />)
     expect(container.querySelector(WAIT)).toBeNull()

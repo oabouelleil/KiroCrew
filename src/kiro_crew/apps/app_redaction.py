@@ -226,6 +226,7 @@ _CARRIED = frozenset(
         "kiro_cli_sign_in",
         "usage_limit",
         "usage_limit_reset_at",
+        "usage_limit_backend",
         "kiro_usage_limit",
         "structural_terminal",
         "context_overflow",

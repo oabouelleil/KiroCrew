@@ -764,13 +764,24 @@ async def _rewrite_lite_spec(sessions: Any) -> None:
         _lite_rewrites["running"] -= 1
 
 
-def _background_spawn_backend(sessions: Any) -> str | None:
+def _background_spawn_backend(sessions: Any, open_key: str = "") -> str | None:
     """The backend a background session on *sessions* starts under, or ``None``.
 
     ``agent.acp_backend``, read the way the background runtime reads it
     (``_configured_bg_backend_raw``). ``None`` when it cannot be read, which the
     pre-spawn check treats as "not KAS", so it judges the file as before.
+
+    With *open_key*, the backend the next turn on that key runs on: an open session
+    whose process lives keeps the one it started on when ``agent.acp_backend`` moves.
     """
+    find = getattr(sessions, "get_provider", None)
+    opened = find(open_key) if open_key and callable(find) else None
+    if opened is not None:
+        from kiro_crew.apps.agent_launch import launch_provider_backend
+        from kiro_crew.session_parts import provider_probes
+
+        if provider_probes._provider_effectively_alive(opened):
+            return launch_provider_backend(opened)
     read = getattr(sessions, "_configured_bg_backend_raw", None)
     if not callable(read):
         return None

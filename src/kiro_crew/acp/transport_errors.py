@@ -232,6 +232,9 @@ class AcpError(Exception):
         # Whether that limit is Kiro's own (``acp/usage_limit_window.py``): its reset
         # may then come from the next GetUsageLimits reading's spent window.
         self.kiro_usage_limit: bool = False
+        # The harness that met that limit ("" is Kiro CLI), so that only its plan's work
+        # waits for the reset. ``None`` when the raise path named none.
+        self.usage_limit_backend: str | None = None
         # Structural-rejection tag, set by :func:`_raise_acp_error` when the raw
         # frame says the request shape is deterministic: malformed request, or
         # an unsupported image already embedded in the conversation. Unlike a
@@ -1394,12 +1397,12 @@ def _raise_acp_error(
     classifier so a model-rejection's wording and its retry verdict are decided
     from the same evidence.
 
-    *backend* only reaches the formatter, where an auth-expiry needs the failing
-    harness's own sign-in message. It defaults to empty, which is the KIRO id
+    *backend* gives an auth-expiry the failing harness's own sign-in message, tells a
+    Kiro limit from another provider's, and is the harness a spent usage limit names
+    (``usage_limit_backend``). It defaults to empty, which is the KIRO id
     rather than a sentinel: a caller with no backend in reach is on the shared
     runtime, and both harnesses there resolve tokens from kiro-cli's own store,
-    so kiro's message is the right answer for it. The retry verdict does not
-    depend on it.
+    so kiro's message is the right answer for it.
 
     A KAS model-gateway error skips all of this and raises in KAS's own words
     (``acp/kas_gateway_errors.py``).
@@ -1550,6 +1553,7 @@ def _raise_acp_error(
     # two tags are exclusive and the row's kind is unambiguous.
     if limit_frame and not _model_is_unentitled(raw_data_field, available_models):
         err.usage_limit = True
+        err.usage_limit_backend = backend
         err.usage_limit_reset_at = parse_limit_reset(raw_data)
         if kiro_limit:
             # The 402 names no window and no reset: the next usage reading does.

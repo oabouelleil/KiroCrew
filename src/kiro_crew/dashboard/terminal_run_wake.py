@@ -10,10 +10,10 @@ starts that turn when nobody else does:
 * **Never into a running turn.** It waits for the chat to be idle: no turn, no
   queued message, no open approval or question (a card its turn went on without is
   not waited for), no sub-agent holding messages, no Pause.
-* **Not at all** after a person's Stop or while a usage limit is spent: the output
-  stays queued and a row says it goes with the next message. A closed chat and a
-  stopping gateway start nothing. The wake lives in memory, so a restart starts
-  nothing either.
+* **Not at all** after a person's Stop or while a harness the turn may run on has a usage
+  limit spent: the output stays queued and a row says it goes with the next message. A closed
+  chat and a stopping gateway start nothing. The wake lives in memory, so a restart
+  starts nothing either.
 
 The turn is the gateway's (``enqueue_or_run_prompt``, as a workflow's follow-up): an
 ``inject`` row, no user authority, and the chat's own approval mode.
@@ -171,14 +171,41 @@ def _still_queued(slot: Any, entries: _Owed) -> list[Run]:
     ]
 
 
-def _held(slot: Any, runs: list[Run]) -> bool:
-    """A person's Stop, or a spent usage limit, keeps the output for the next message."""
+async def _limit_holds(state: Any, slot: Any) -> bool:
+    """A spent usage limit holds a harness a turn in *slot* may run on.
+
+    That is the open session's, or the configured one: the turn closes the open session
+    first when the settings moved off it (``live_session_settle``). When either cannot be
+    read, any harness's limit does.
+    """
     from kiro_crew import usage_limit_pause
+    from kiro_crew.apps.agent_launch import app_agent_turn_backend
+    from kiro_crew.config.loader import KiroCrewConfig
+    from kiro_crew.dashboard.chat_handlers import (
+        configured_backend_for_session,
+        effective_session_key,
+    )
+
+    if not usage_limit_pause.hold_in_force():
+        return False
+    key = effective_session_key(slot)
+    backends: tuple[str | None, ...] = (None,)
+    try:
+        cfg = await asyncio.to_thread(KiroCrewConfig.load)
+        backends = (
+            await app_agent_turn_backend(state.sessions, key, cfg),
+            configured_backend_for_session(key, cfg),
+        )
+    except Exception:  # noqa: BLE001 - not known, so every limit counts
+        logger.debug("terminal run turn for %s: harness not read", slot.key, exc_info=True)
+    return any(usage_limit_pause.hold_in_force(backend=backend) for backend in backends)
+
+
+def _held(slot: Any, runs: list[Run], limit_holds: bool) -> bool:
+    """A person's Stop, or a spent usage limit, keeps the output for the next message."""
     from kiro_crew.dashboard.limit_continue import limit_reset_of, usage_limit_row
 
-    if all(run.held() for run in runs):
-        return True
-    if usage_limit_pause.hold_in_force():
+    if limit_holds or all(run.held() for run in runs):
         return True
     if usage_limit_row(slot.messages) is None:
         return False
@@ -222,6 +249,8 @@ async def _wake(state: Any, slot: Any, entries: _Owed) -> None:
         await asyncio.sleep(_SETTLE_SECONDS)
         while True:
             async with slot._lock:
+                # Read first: nothing is awaited between the looks below and what they start.
+                limit_holds = await _limit_holds(state, slot)
                 if (
                     state.get_slot(slot.key) is not slot
                     or slot.is_closing
@@ -231,7 +260,7 @@ async def _wake(state: Any, slot: Any, entries: _Owed) -> None:
                 runs = _still_queued(slot, entries)
                 if not runs:
                     return
-                if _free(slot) and _held(slot, runs):
+                if _free(slot) and _held(slot, runs, limit_holds):
                     say(state, slot, gn.GATEWAY_NOTICE_TERMINAL_OUTPUT_WAITING)
                     return
                 if _idle(state, slot):

@@ -1836,6 +1836,7 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _job_kind,
         _json_folder,
         _normalize_summary,
+        _on_harness,
         _sanitize,
     )
     from kiro_crew.mcp_cron_shell_scan import (  # noqa: F401

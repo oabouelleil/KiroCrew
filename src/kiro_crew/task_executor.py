@@ -1375,8 +1375,7 @@ async def execute_task(
                 from kiro_crew.taskq.dependency import (
                     classify_exception,
                 )
-                from kiro_crew.usage_limit_pause import SCOPE as USAGE_LIMIT_SCOPE
-                from kiro_crew.usage_limit_pause import resolve_reset
+                from kiro_crew.usage_limit_pause import is_limit_scope, resolve_reset
 
                 await resolve_reset(exc)  # a Kiro 402 names no reset: read usage first
                 signal = classify_exception(exc)
@@ -1396,7 +1395,7 @@ async def execute_task(
                 # A wait for a usage limit's reset is no stall: the watchdog skips the run
                 # while any of its steps waits, re-admission included (parallel steps
                 # share the run, so it is a count), and its clock restarts after.
-                limit_wait = signal.dependency_scope == USAGE_LIMIT_SCOPE
+                limit_wait = is_limit_scope(signal.dependency_scope)
                 if limit_wait:
                     run.__dict__["_usage_limit_waiting"] = (
                         run.__dict__.get("_usage_limit_waiting", 0) + 1

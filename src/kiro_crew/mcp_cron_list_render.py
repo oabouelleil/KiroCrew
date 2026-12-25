@@ -363,6 +363,14 @@ def _json_folder(folder_id: str, names: dict[str, str]) -> dict[str, Any] | None
     }
 
 
+def _on_harness(job: Any) -> str:
+    """`` on <harness>`` for the usage limit *job* met, "" when its harness is not known."""
+    from kiro_crew.usage_limit_pause import limit_label
+
+    harness = limit_label(getattr(job, "limit_hold_plan", ""))
+    return f" on {harness}" if harness else ""
+
+
 def _job_kind(job: Any) -> str:
     """Return 'script' / 'command' / 'agent' for a cron job."""
     if getattr(job, "script", ""):
@@ -401,9 +409,10 @@ def _render_cron_list_full(jobs: list[Any]) -> str:
             entry += "\n  wait_for_host_sign_in: false"
         held, held_until = usage_limit_wait(j, now)
         if held_until is not None:
-            entry += "\n  Waiting: the usage limit was reached; it runs again after the reset"
+            limit = f"the usage limit{_on_harness(j)}"
+            entry += f"\n  Waiting: {limit} was reached; it runs again after the reset"
         elif held:
-            entry += "\n  The last run met the usage limit"
+            entry += f"\n  The last run met the usage limit{_on_harness(j)}"
         elif j.last_status == "error" and j.last_error:
             san_err = _sanitize(j.last_error)
             entry += f"\n  Warning: last error: {san_err}"
@@ -501,7 +510,7 @@ def _render_cron_list_compact(jobs: list[Any]) -> str:
         held, held_until = usage_limit_wait(j, now)
         if held:
             waits = "waiting for" if held_until is not None else "met"
-            extras.append(f"last={waits} the usage limit")
+            extras.append(f"last={waits} the usage limit{_on_harness(j)}")
         elif isinstance(last_status, str) and last_status:
             extras.append(f"last={_sanitize(last_status)}")
         # Show last_error preview when in error; otherwise last_result for

@@ -10508,6 +10508,7 @@
         "feature_request_form": "Ouvrir le formulaire GitHub (ne consomme pas de quota mensuel)",
         "feature_request_form_hint": "Ton quota mensuel est épuisé — dépose plutôt ta demande sur GitHub avec ce formulaire. Ce formulaire contourne l’agent : il ouvre le formulaire d’issue GitHub que tu remplis toi-même et ne consomme rien de ton quota mensuel.",
         "limit_resets_at": "La limite est réinitialisée le {{time}}.",
+        "limit_resets_at_harness": "La limite sur {{harness}} est réinitialisée le {{time}}.",
         "limit_continue": "Continuer automatiquement après {{time}}",
         "limit_continue_armed": "Cette conversation reprendra une fois d’elle-même à {{time}}. Envoyer un message avant l’annule.",
         "limit_continue_cancel": "Annuler la reprise automatique",
@@ -16880,7 +16881,8 @@
       "deny_offer_allow_job": "Toujours autoriser {{rule}} pour cette tâche",
       "host_sign_in_waits": "En attente de connexion",
       "host_sign_in_dont_wait": "Ne jamais attendre la connexion",
-      "usage_limit_wait": "En attente de ta limite d'utilisation, s'exécute après {{time}}"
+      "usage_limit_wait": "En attente de ta limite d'utilisation, s'exécute après {{time}}",
+      "usage_limit_wait_harness": "En attente de ta limite d'utilisation sur {{harness}}, s'exécute après {{time}}"
     },
     "servicesTab": {
       "channels": "Plateformes de chat",

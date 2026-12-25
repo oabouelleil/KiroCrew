@@ -1,7 +1,7 @@
 """A held cron job's tab row and bell name the reset in the job's own zone.
 
-``usage_limit_cron_hold.hold_for_usage_limit`` writes "Usage limit reached. The next
-run starts after <time>." into the job's tab and rings "Scheduled jobs run again
+``usage_limit_cron_hold.hold_for_usage_limit`` writes "Usage limit on Kiro reached. The
+next run starts after <time>." into the job's tab and rings "Kiro jobs run again
 after <time>." The spec reads every time a job shows in the job's own zone, not the
 server's (``learn-cron-dashboard.md``, "Per-Job Timezone"). The run's own tab header
 does that already (``CronJob._render_run_stamp``), and so does the job's schedule label.
@@ -85,8 +85,8 @@ def test_a_job_with_its_own_zone_reads_the_reset_in_that_zone(monkeypatch):
     zone = _other_zone(exc.usage_limit_reset_at)
     want = datetime.fromtimestamp(exc.usage_limit_reset_at, _ZONES[zone]).strftime(_FMT)
     row, bell = _held(_job(timezone=zone), exc)
-    assert row == f"Usage limit reached. The next run starts after {want}."
-    assert f"Scheduled jobs run again after {want}." in bell
+    assert row == f"Usage limit on Kiro reached. The next run starts after {want}."
+    assert f"Kiro jobs run again after {want}." in bell
 
 
 def test_a_job_on_the_configured_zone_reads_the_reset_in_it(monkeypatch):
@@ -96,8 +96,8 @@ def test_a_job_on_the_configured_zone_reads_the_reset_in_it(monkeypatch):
     monkeypatch.setattr(cron, "published_config_timezone", lambda: zone)
     want = datetime.fromtimestamp(exc.usage_limit_reset_at, _ZONES[zone]).strftime(_FMT)
     row, bell = _held(_job(), exc)  # no zone of its own: the configured one
-    assert row == f"Usage limit reached. The next run starts after {want}."
-    assert f"Scheduled jobs run again after {want}." in bell
+    assert row == f"Usage limit on Kiro reached. The next run starts after {want}."
+    assert f"Kiro jobs run again after {want}." in bell
 
 
 @pytest.mark.parametrize("own", ["local", ""])
@@ -106,5 +106,5 @@ def test_a_job_that_follows_the_host_reads_the_host_clock_as_before(monkeypatch,
     monkeypatch.setattr(cron, "published_config_timezone", lambda: "")
     want = datetime.fromtimestamp(exc.usage_limit_reset_at).astimezone().strftime(_FMT)
     row, bell = _held(_job(timezone=own), exc)
-    assert row == f"Usage limit reached. The next run starts after {want}."
-    assert f"Scheduled jobs run again after {want}." in bell
+    assert row == f"Usage limit on Kiro reached. The next run starts after {want}."
+    assert f"Kiro jobs run again after {want}." in bell

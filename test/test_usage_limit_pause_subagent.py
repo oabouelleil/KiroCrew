@@ -3,7 +3,7 @@
 The rule is ``kiro_crew.usage_limit_pause`` (spec: ``error-handling.md``, "Usage limit
 mid-turn"). Driven through the REAL ``SubagentManager.spawn`` run loop with only the
 ACP stream faked (the run-loop integration suite's harness): a limit frame that
-names its reset makes one refused call, parks the run on the
+names its reset makes one refused call, parks the run on its plan's
 ``provider:usage_limit`` scope with ``retry_at`` at the reset, sends nothing more
 until the coordinator's clock passes the reset, and finishes after it. With no
 known reset, the run fails on the first call.
@@ -41,7 +41,8 @@ pytestmark = pytest.mark.usefixtures("healthy_host_memory", "close_subagent_mana
 
 #: A spent window whose sentence names its reset (the parser reads "resets in ...").
 FIVE_HOUR_WITH_RESET = "Your 5-hour limit is reached. It resets in 2 hours."
-SCOPE = usage_limit_pause.SCOPE
+#: The wait of a run that met a limit on Kiro Agent, the harness these errors name.
+SCOPE = "provider:usage_limit:kiro"
 
 
 def _limit_error(message: str = FIVE_HOUR_WITH_RESET) -> AcpError:

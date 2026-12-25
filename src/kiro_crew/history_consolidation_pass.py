@@ -1810,8 +1810,11 @@ async def _call_llm(
         self._logger.warning("LLM consolidation skipped — no session manager")
         raise _ConsolidationNotDispatched("no session manager")
     from kiro_crew import usage_limit_pause as _ulp  # lazy: not a facade name
+    from kiro_crew.llm_helpers import _background_spawn_backend
+    from kiro_crew.session import CONSOLIDATE_KEY
 
-    _ulp.refuse_while_held(_ConsolidationNotDispatched)  # nothing goes out before a reset
+    backend = _background_spawn_backend(self._sessions, "" if memory_store else CONSOLIDATE_KEY)
+    _ulp.refuse_while_held(_ConsolidationNotDispatched, backend=backend)  # none before its reset
 
     # Timing instrumentation measures both dedicated-session acquisition and
     # the LLM turn. Logged at DEBUG:
@@ -1834,8 +1837,6 @@ async def _call_llm(
                 )
                 raise _ConsolidationNotDispatched("background session unavailable")
             try:
-                from kiro_crew.session import CONSOLIDATE_KEY
-
                 client = await stack.enter_async_context(
                     background_turn(
                         self._sessions,
