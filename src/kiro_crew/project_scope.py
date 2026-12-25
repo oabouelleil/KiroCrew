@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from kiro_crew.platform_compat import stat_unless_absent
 from kiro_crew.security import is_sensitive_path
 
 __all__ = ["SCOPE_FRAGMENT_RE", "project_scope_satisfied"]
@@ -210,7 +211,7 @@ def project_scope_satisfied(relpath: str, project_dir: str | Path | None) -> boo
 def _walk_to_repo_root(root: Path) -> list[Path]:
     """*root* and its ancestors, stopping at the repository root inclusive.
 
-    A ``.git`` entry marks that boundary -- tested with ``exists()`` rather than
+    A ``.git`` entry marks that boundary -- tested for existence rather than with
     ``is_dir()`` because a worktree's ``.git`` is a FILE, and a worktree is exactly
     where this repository's own contributors work.
 
@@ -228,7 +229,8 @@ def _walk_to_repo_root(root: Path) -> list[Path]:
         for candidate in (root, *root.parents):
             chain.append(candidate)
             try:
-                if (candidate / marker).exists():
+                # Not ``exists()``: from Python 3.14 it reads a failed probe as "not there".
+                if stat_unless_absent(candidate / marker) is not None:
                     return chain
             except OSError:
                 return [root]

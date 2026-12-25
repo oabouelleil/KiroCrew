@@ -8,6 +8,7 @@ lessons from drifting into two notions of "in scope".
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -24,15 +25,15 @@ def no_repository_above(tmp_path, monkeypatch):
 
     Only tmp_path's ancestors are pinned to "no repository"; every other path stays real.
     """
-    real_exists = Path.exists
-    above = set(tmp_path.resolve().parents)
+    real_stat = os.stat
+    above = {parent / mark for parent in tmp_path.resolve().parents for mark in (".git", ".jj")}
 
-    def _exists(self_path: Path, *args, **kwargs) -> bool:
-        if self_path.name in (".git", ".jj") and self_path.parent in above:
-            return False
-        return real_exists(self_path, *args, **kwargs)
+    def _stat(path, *args, **kwargs) -> os.stat_result:
+        if path in above:
+            raise FileNotFoundError(2, "No such file or directory")
+        return real_stat(path, *args, **kwargs)
 
-    monkeypatch.setattr(Path, "exists", _exists)
+    monkeypatch.setattr(os, "stat", _stat)
 
 
 class TestProjectScopeSatisfied:
@@ -108,14 +109,15 @@ class TestProjectScopeSatisfied:
         (outer / ".jj").mkdir(parents=True)
         (outer / "marker").mkdir()
         project.mkdir()
-        real_exists = Path.exists
+        unreadable = project.resolve() / ".git"
+        real_stat = os.stat
 
-        def _exists(self_path: Path, *args, **kwargs) -> bool:
-            if self_path == project.resolve() / ".git":
+        def _stat(path, *args, **kwargs) -> os.stat_result:
+            if path == unreadable:
                 raise PermissionError(13, "Permission denied")
-            return real_exists(self_path, *args, **kwargs)
+            return real_stat(path, *args, **kwargs)
 
-        monkeypatch.setattr(Path, "exists", _exists)
+        monkeypatch.setattr(os, "stat", _stat)
         assert project_scope_satisfied("marker", project) is False
 
     def test_absolute_fragment_refused(self, tmp_path):
