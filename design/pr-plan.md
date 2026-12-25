@@ -64,7 +64,7 @@ None of them adds an approval card, because only [the upstream owner adds those]
 
 ## Before PR 1: one list
 
-The small fixes are bugs found on the way. They need none of this design, and 12 of the 21 help git users too. All 21 are built. On 25 December 2026 they changed about 2,000 lines together: 637 of code, 1,228 of tests, 163 of docs and 16 of texts. This is the order for them and for PR 3 and 9.
+The small fixes are bugs found on the way. They need none of this design, and 12 of the 21 help git users too. All 21 are built. On 25 December 2026 they changed about 2,000 lines together, about 640 of them code and 1,250 tests. This is the order for them and for PR 3 and 9.
 
 - **Two can be open at a time,** because one person can [hold two issues](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/CONTRIBUTING.md?plain=1#L36-L58).
 - **Never two that edit the same file.** The last column names them. If the next one clashes with one that's open, the one after it goes first.
@@ -131,7 +131,7 @@ The ranges are wide because nothing is built yet. They rest on five things that 
 - **Its four additions** take 127 lines of code and 211 of tests.
 - **The October prototype** took 93 lines of code and 224 of tests for the Git tab, without any UI, and 895 lines for Dev Fleet.
 - **A new text on screen costs about 15 lines,** because every language file needs it.
-- **The small fixes** have 1.9 lines of tests for each line of code. Nine of them, with the one for Dev Fleet, had a guess first. All their lines came out at 1.8 times that guess, 820 instead of 445. Their code alone came out at 2.3 times, partly because reviews found more cases.
+- **The small fixes** have about two lines of tests for each line of code. Nine of them, with the one for Dev Fleet, had a guess first. All their lines came out at 1.8 times that guess, 820 instead of 445. Their code alone came out at 2.3 times, partly because reviews found more cases.
 
 So each guess is: lines of code, plus 1.5 to 2.5 lines of tests for each of them, plus 15 lines for each new text, plus docs. Because the small fixes came out larger than guessed, the upper end of the code is raised by half. With that, an upper end is about twice the middle of its guess. That would have been enough for all lines of the small fixes, and a little short for their code. **After PR 1 is built, all of it is counted again.**
 
