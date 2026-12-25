@@ -1426,6 +1426,7 @@ _PROJECT_TREE_SCANDIR_TAKES_FD = os.scandir in os.supports_fd
 _PROJECT_TREE_SKIP_DIRS = frozenset(
     {
         ".git",
+        ".jj",
         ".hg",
         ".svn",
         "node_modules",

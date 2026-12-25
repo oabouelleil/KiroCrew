@@ -61,6 +61,7 @@ def _populate(tmp_path):
     nm.mkdir()
     (nm / "widgetsdep").mkdir()
     (tmp_path / ".git").mkdir()
+    (tmp_path / ".jj").mkdir()
     (tmp_path / ".cache").mkdir()
 
 
@@ -147,7 +148,7 @@ class TestFileIndexDirs:
         idx = FileIndex(str(tmp_path))
         await idx.build()
         try:
-            for q in ("git", "cache"):
+            for q in ("git", "jj", "cache"):
                 names = {r["name"] for r in idx.search(q, _scorer, 50, "dirs")}
                 assert f".{q}" not in names, f".{q} must never be offered as a candidate"
         finally:
@@ -294,7 +295,7 @@ class TestApiFileSearchDirs:
         """
         _populate(tmp_path)
         async with TestClient(TestServer(_make_app())) as client:
-            for q in ("git", "cache"):
+            for q in ("git", "jj", "cache"):
                 resp = await client.get(
                     "/api/file-search", params={"q": q, "kinds": "dirs", "project": str(tmp_path)}
                 )

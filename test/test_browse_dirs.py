@@ -74,6 +74,7 @@ class TestBrowseDirs:
         # Dot-directories such as ``.worktrees`` are listed; the skip
         # set (``.git``, ``.kiro``, ...) still wins.
         (tmp_path / ".git").mkdir()
+        (tmp_path / ".jj").mkdir()
         (tmp_path / ".kiro").mkdir()
         (tmp_path / ".idea").mkdir()
         (tmp_path / ".worktrees" / "x").mkdir(parents=True)

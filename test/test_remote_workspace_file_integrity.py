@@ -32,6 +32,16 @@ def test_recursive_grep_skips_escaping_file_links(tmp_path):
     assert ws.grep("private", ".") == "(no matches)"
 
 
+@pytest.mark.parametrize("folder", [".git", ".jj"])
+def test_glob_and_grep_skip_version_control_folders(tmp_path, folder):
+    (tmp_path / folder).mkdir()
+    (tmp_path / folder / "inside.txt").write_text("needle\n")
+    (tmp_path / "main.txt").write_text("needle\n")
+    ws = Workspace(str(tmp_path))
+    assert ws.glob("*.txt", ".") == "main.txt"
+    assert ws.grep("needle", ".") == "main.txt:1: needle"
+
+
 @pytest.mark.parametrize("replace_all", [False, True])
 @pytest.mark.parametrize("newline", [b"\r\n", b"\r", b"\n"])
 def test_exact_edit_preserves_unmatched_newline_bytes(tmp_path, newline, replace_all):

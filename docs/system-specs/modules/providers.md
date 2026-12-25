@@ -136,7 +136,8 @@ kills the process group before reaping the shell. The guest needs only Python 3,
 and guest files must run on Python 3.9 (a test runs the worker under it). Guest
 writers share a lock sidecar; on Windows the writer polls a non-blocking
 byte-range lock up to a bounded ceiling (as `platform_lock_compat` does) and
-refuses the write on expiry.
+refuses the write on expiry. `glob` and `grep` skip `SKIP_DIRS`: `.git`, `.jj`,
+`node_modules`, `.venv` and the tool caches.
 
 The fence is on the gateway. A remote session's agent definitions unmount every
 engine built-in (`AcpRuntime._remote_workspace_agents` keeps `@server` grants,

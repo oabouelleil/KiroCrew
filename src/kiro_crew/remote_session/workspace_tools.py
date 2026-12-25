@@ -63,7 +63,9 @@ def _is_within(path: str, root: str) -> bool:
 _FILTER_OFF = (("clean", ""), ("smudge", ""), ("process", ""), ("required", "false"))
 _LOCK_TIMEOUT_SECS = 300.0
 _BUSY_ERRNOS = (errno.EACCES, getattr(errno, "EDEADLOCK", errno.EDEADLK))
-SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "__pycache__", ".mypy_cache", LOCK_DIR})
+SKIP_DIRS = frozenset(
+    {".git", ".jj", "node_modules", ".venv", "__pycache__", ".mypy_cache", LOCK_DIR}
+)
 #: Config that changes what git prints, pinned on the git views this guest parses.
 #: The same set as ``scripts/git_names.SAFE_CONFIG`` (a test keeps the copies equal);
 #: this guest-side file imports nothing from the gateway.

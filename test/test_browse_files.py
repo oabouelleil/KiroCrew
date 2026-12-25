@@ -83,6 +83,7 @@ class TestBrowseFiles:
         # Dot-directories are listed; dot-files stay hidden.
         (tmp_path / ".worktrees").mkdir()
         (tmp_path / ".git").mkdir()
+        (tmp_path / ".jj").mkdir()
         (tmp_path / ".pytest_cache").mkdir()
         (tmp_path / ".hidden.txt").write_text("x")
         (tmp_path / "visible.txt").write_text("y")

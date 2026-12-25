@@ -438,6 +438,9 @@ class TestProjectTree:
         (repo / "src" / ".env.local").write_text("K=v\n")
         (repo / "node_modules" / "pkg").mkdir(parents=True)
         (repo / "node_modules" / "pkg" / ".npmignore").write_text("x\n")
+        # How jj keeps its own folder out of git.
+        (repo / ".jj").mkdir()
+        (repo / ".jj" / ".gitignore").write_text("/*\n")
         (repo / "ignored.log").write_text("nope\n")
 
     @pytest.mark.asyncio
@@ -534,6 +537,8 @@ class TestProjectTree:
         (plain / "node_modules" / "dep" / "index.js").write_text("x")
         (plain / ".git").mkdir()
         (plain / ".git" / "HEAD").write_text("x")
+        (plain / ".jj" / "repo").mkdir(parents=True)
+        (plain / ".jj" / "repo" / "config-id").write_text("x")
         (plain / ".kiro").mkdir()
         (plain / ".kiro" / "agent.json").write_text("{}")
         (plain / ".worktrees" / "x").mkdir(parents=True)

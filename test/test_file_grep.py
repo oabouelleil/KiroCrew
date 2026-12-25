@@ -114,7 +114,7 @@ def _files(payload: dict) -> set[str]:
 
 @pytest.fixture()
 def tree(tmp_path: Path) -> Path:
-    """A small text tree: three matches, one non-match, two ignored dirs, one
+    """A small text tree: three matches, one non-match, three ignored dirs, one
     binary."""
     root = tmp_path / "proj"
     root.mkdir()
@@ -124,7 +124,7 @@ def tree(tmp_path: Path) -> Path:
     sub = root / "pkg"
     sub.mkdir()
     (sub / "deep.py").write_text("a\nb\nc\nd needle at four\n", encoding="utf-8")
-    for ignored in ("node_modules", ".git"):
+    for ignored in ("node_modules", ".git", ".jj"):
         d = root / ignored
         d.mkdir()
         (d / "vendored.py").write_text("needle should not be reported\n", encoding="utf-8")

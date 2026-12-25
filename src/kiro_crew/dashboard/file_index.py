@@ -17,13 +17,14 @@ logger = logging.getLogger(__name__)
 # Directory names never offered as @-mention candidates and never descended
 # into, by either search path. This is the SINGLE source of truth: the walk
 # fallback in dashboard/file_api/search.py imports it, so the indexed fast path
-# and the fallback cannot diverge. Dot-prefixed noise dirs (.git, .cache,
+# and the fallback cannot diverge. Dot-prefixed noise dirs (.git, .jj, .cache,
 # .venv) are listed EXPLICITLY here -- the candidate collection does not filter
 # on a leading dot, which would hide the .github/.kiro/.claude dirs that must be
 # offered, so each dot-dir to suppress must be named.
 _SKIP_DIRS = frozenset(
     {
         ".git",
+        ".jj",
         ".cache",
         ".venv",
         "node_modules",
