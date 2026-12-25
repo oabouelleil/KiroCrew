@@ -99,18 +99,33 @@ The first two only read that log, and the name and time of jj's newest operation
 
 ## Settings
 
-jj reads your settings to decide what `trunk()` is, which files it leaves alone and who you are. Kiro Crew gives jj a settings folder of its own and passes in every setting that changes an answer. PR 1a brings this, so every later pull request has it.
+jj reads your settings to decide what `trunk()` is, which files it leaves alone and who you are. Kiro Crew gives jj a settings folder of its own, with a link to your git settings, and passes in every jj setting that changes an answer. PR 1a brings this, so every later pull request has it.
 
 | What jj is given | `trunk()` right? | Do files you exclude stay out of history? |
 |---|---|---|
 | An empty folder | No. It gives another commit, with no error | No |
 | An empty folder, plus the value of `trunk()` | Not if it uses another alias of yours | No |
 | Your settings as they are | Yes | Yes |
-| **A folder of its own, plus every setting that changes an answer** | **Yes** | **Yes** |
+| A folder of its own, plus every jj setting that changes an answer | Yes | No. It doesn't see your global ignore file in `~/.config/git` |
+| **The same, and a link to your git settings folder** | **Yes** | **Yes** |
 
 - **Why not your settings as they are?** They also hold templates and aliases, which could change what Kiro Crew reads.
-- **What is passed in:** all revset aliases, which include `trunk()` and `immutable_heads()`; your name and email; `snapshot.auto-track` and the size limit for new files; the working copy settings; and which commits are private.
-- **How they're read:** one `jj config list` in the repository's folder. It's the only command that sees your settings, and it prints them. In a repository that was copied with `cp -r`, it also does what your own next jj command would do there: jj gives the copy an ID and settings of its own. It took 13 to 14 ms. Kiro Crew keeps the answer until one of the settings files changes: yours, the repository's or the workspace's.
+- **Why the link?** jj looks for git's settings folder beside its own. The folder has a link to yours, so your global ignore file counts. `HOME` stays yours, for `~/.gitconfig`. In a test without the link, making a separate copy put an ignored file into the person's own change, and jj didn't mention it. With the link, the file stayed out.
+- **What is passed in:**
+  - all revset and fileset aliases, `trunk()` and `immutable_heads()` included
+  - your name and email, and the names that jj notes with each operation
+  - which new files are recorded and how large they can be, and the working copy settings
+  - which commits are private, whether jj keeps commits that git no longer names, whether a commit carries its change ID, and what jj notes when git brings another version of one
+  - which bookmarks are tracked
+  - when a merge is a conflict, and which markers you get in your files
+- **Where Kiro Crew's own jj goes its own way:**
+  - It doesn't sign commits. The jj commands that an agent types follow your own settings.
+  - `snapshot.auto-update-stale` is left out. In a test with it, `jj status` took newer edits off the disk and put them in a second version of the change, and nothing said that the workspace was stale. So a [removal](#removing-a-workspace) would have gone on.
+  - `experimental-advance-branches` is left out, because Kiro Crew moves no bookmark that nobody asked it to move.
+  - `templates.commit_trailers` is left out, so a change that [a task run](pr-plan.md#pr-16-task-runs) finishes has no `Signed-off-by` line.
+  - A value that you set for one command only, such as `jj log`, doesn't count, because `jj config list` doesn't show it.
+- **Is that all of them?** `jj util config-schema` prints every setting that jj knows, about 150. Each one has a decision: passed in, set by Kiro Crew, or left out on purpose. A test in PR 1a fails when one has none, so a new jj can't bring one unseen.
+- **How they're read:** one `jj config list` in the repository's folder. It's the only command that sees your settings, and it prints them. In a repository that was copied with `cp -r` or came from another computer, it also does what your own next jj command would do there: jj makes a new entry for it in your settings folder. It took 13 to 14 ms. Kiro Crew keeps the answer until one of the settings files changes: yours, the repository's or the workspace's.
 - **How they're passed in:** each one as `--config=<name>=<value>`, on every command.
 - **One settings folder for each checkout.** jj puts an ID into a repository that has settings of its own. In a test, someone copied such a repository with `cp -r`, and Kiro Crew's jj was the first to run in the copy. With one folder for all checkouts, jj gave the copy a new ID, and the person's own jj no longer found their settings there. With a folder for each checkout, it did.
 - **Repositories last used with a jj before 0.38.** Those versions kept settings inside `.jj`. The first newer jj that runs there [moves them](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L1444-L1451) to the settings folder it was given. If Kiro Crew's read did that, your own jj would no longer find them. So Kiro Crew doesn't start jj there. It names the file, so you can read it first. Once your own jj has moved it, Kiro Crew works normally. jj [leaves a link](https://github.com/jj-vcs/jj/blob/d16ee1fc88a72c54142241b079a34bbf3b033bc0/lib/src/secure_config.rs#L286-L316) in the file's place, or a copy on Windows, and Kiro Crew accepts that one. In a test, with and without `.git`, a read, a look and `trunk()` were right, and the person's own jj still found its settings. A [note in jj's code](https://github.com/jj-vcs/jj/blob/d16ee1fc88a72c54142241b079a34bbf3b033bc0/lib/src/secure_config.rs#L324-L325) says that 0.49 may only warn about such a file, and no longer move it.
@@ -387,7 +402,7 @@ In a repository without `.git`, git can still read the store inside `.jj`, but o
 
 - **The main test repository has no `.git`.** In a colocated one, git's answer can look right even when jj never ran.
 - **Every kind of checkout** is tested: the five above, one inside another repository, and a plain git one as a control.
-- **States:** empty, conflict, two versions of one change, merge, first commit, stale, git moved last, two newest operations, no remote, another name for `trunk()`, a file that's too large, an ignored file, old settings that the person's own jj has moved, a repository copied with `cp -r`.
+- **States:** empty, conflict, two versions of one change, merge, first commit, stale, git moved last, two newest operations, no remote, another name for `trunk()`, a file that's too large, an ignored file, one that only your global ignore file names, old settings that the person's own jj has moved, a repository copied with `cp -r`.
 - **A read must change nothing, and a look nothing but [what it leaves behind](#when-kiro-crew-reads).** Every test of one compares the list of operations, git's branches and the files before and after.
 - **Git users keep today's answers.** For plain git repositories, each route must return the same values as before, except in the two rare cases that [PR 3](pr-plan.md#pr-3-recognise-a-jj-repository-everywhere) names. New fields may be there, but empty.
 - **One test looks for jj anywhere outside the runner.**
@@ -426,5 +441,5 @@ Reviewers raised these points on [#52949](https://github.com/kirodotdev/KiroCrew
 - **macOS and Windows.**
 - **Network disks.** Their clocks can differ from the computer's, and [who moved last](#did-git-move-last) compares two times.
 - **Very large repositories.** In a clone with 29,878 commits, the label for a change with no bookmark near took about 50 ms outside the sandbox, twice the usual. The largest folder in which a look was timed had about 25,000 files.
-- **Whether the list of settings to pass in is complete.**
+- **Every value of every setting.** Each of jj's settings [has a decision](#settings). The ones that change what is recorded were run, with one or two values each.
 - **How often two jj commands collide.** On 25 December, one repository with 18 workspaces had about 240 operations, and jj joined two newest operations twice. That's one day in one repository.
