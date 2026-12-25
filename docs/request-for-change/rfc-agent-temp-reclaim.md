@@ -162,15 +162,15 @@ there.
 5. **Not a repository.** This check applies to directories only. A regular
    file cannot be a repository, so the ancestor check below is all it gets.
    For a directory, no directory anywhere in the tree, the tree itself
-   included, holds an entry named `.git` of any kind or two of the entries of
-   a git directory (`HEAD`, `objects`, `refs`, `commondir`). The walk that
+   included, holds an entry named `.git` or `.jj` of any kind or two of the
+   entries of a git directory (`HEAD`, `objects`, `refs`, `commondir`). The walk that
    reads the change times in step 4 lists every directory, so it answers this
    too. No subtree is skipped for its name, so a clone inside `node_modules`
    or `.tox` keeps the tree.
    In S1, no ancestor up to the scratch root holds a `.git` entry. In S2 the
    path is a direct child of the temp root, so it has no such ancestor. A tree that fails
-   is kept with `holds-repository`, and the reason points at
-   `git worktree remove` or moving the work. The one exception is the
+   is kept with `holds-repository`, and the reason points at `git worktree remove`,
+   `jj workspace remove` or moving the work. The one exception is the
    `.cache/uv` directory directly under the tree and everything below it.
    uv writes `.cache/uv/sdists-v10/.git`, which makes 8
    of the first 40 `/tmp/*home*` trees look like repositories today. The
