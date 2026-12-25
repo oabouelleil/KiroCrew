@@ -6642,7 +6642,9 @@ things here and leaves every other git step to the worker's prompt
    (`is_link_or_junction`, not `os.path.islink`, which misses a junction), and
    each folder is checked again as the walk descends into it, so a folder swapped for a link
    or junction after it was listed cannot redirect the walk out of the
-   worker-owned tree. Only once every worktree found in the worker's folder was
+   worker-owned tree. A folder holding a `.jj` and no `.git` is a jj workspace:
+   git cannot tell what its removal would lose, so it is kept as it is and
+   reported as kept. Only once every worktree found in the worker's folder was
    removed are its links unlinked, their targets left as they are
    (`unlink_link_or_junction`), and its folders left empty removed: a worktree
    that stays is used again, and the edition's layout around it (a dependency

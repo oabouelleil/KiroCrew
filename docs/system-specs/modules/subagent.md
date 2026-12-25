@@ -7018,6 +7018,12 @@ following a link and only the signature's bytes. Each move into the quarantine
 and each expiry delete logs a WARNING, the gateway's default level, because
 the line is the user's only notice of the delete date.
 
+A jj workspace counts as a git repository does (`agent_scratch.holds_git_repository`),
+so a dead, idle tree holding one is quarantined, not deleted. A `.jj` entry is
+enough on its own: a workspace can hold no `.git`, and an edit jj has not
+recorded yet is only in its files. `kirocrew tmp reclaim` keeps such a tree for
+the same reason (`temp_reclaim`).
+
 A user the marker cannot name keeps the tree too. A process that left every
 named group, such as a tool that daemonized out of a runtime (fork, `setsid`,
 fork) and outlived it, is out of reach of the group probe, and of the kill path

@@ -122,6 +122,16 @@ def test_a_repository_inside_keeps_the_tree(tmp_path):
     assert tree.is_dir()
 
 
+def test_a_jj_workspace_inside_keeps_the_tree(tmp_path):
+    # One made with ``jj workspace add`` can hold no ``.git``.
+    tree = _home(tmp_path)
+    (tree / "work" / ".jj" / "working_copy").mkdir(parents=True)
+    (tree / "work" / ".jj" / "repo").write_text("../../../main/.jj/repo")
+    _age(tree)
+    assert _run(tree, tmp_path).reason.startswith("holds-repository")
+    assert tree.is_dir()
+
+
 def test_uvs_own_git_under_cache_uv_does_not_count(tmp_path):
     tree = _home(tmp_path)
     (tree / ".cache" / "uv" / "sdists-v10" / ".git").mkdir(parents=True)

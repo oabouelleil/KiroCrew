@@ -866,7 +866,7 @@ The quarantine keeps the work, not what tools rebuild from it. Each kept
 directory loses its `node_modules`, `__pycache__`, `.pytest_cache`,
 `.mypy_cache`, `.ruff_cache`, `.tox` and `.nox` directories, its Python
 virtual environments (any directory holding a `pyvenv.cfg` file and no git
-repository) and its pytest temp directories (`pytest-of-*` at its top), on
+repository or jj workspace) and its pytest temp directories (`pytest-of-*` at its top), on
 every hourly sweep. It also loses native build output: SwiftPM `.build`
 beside a `Package.swift`, Gradle `.gradle` and `build` beside a
 `build.gradle(.kts)` or `settings.gradle(.kts)`, Cargo `target` beside a
@@ -877,7 +877,7 @@ and any directory holding a valid `CACHEDIR.TAG` file (one that starts with
 `Signature: 8a477f597d28d172789f06886806bc55`). So edits under
 `node_modules` are not kept and a
 dependency installed inside `.quarantine` is removed again. Nothing inside a
-`.git` directory is touched. A repository that sits only inside one of those, such as
+`.git` or `.jj` directory is touched. A repository that sits only inside one of those, such as
 the throwaway ones a test suite creates, does not count, so a directory whose
 only repositories are there is deleted at once. Run `npm ci`, recreate the
 venv or rebuild after restoring one. To keep the work, move the
@@ -896,6 +896,12 @@ out, run `git -C <repository> worktree repair <worktree>` with the paths they
 have now, once for each worktree; the move line in the gateway log names this
 command. A directory moved back under its original name needs no repair,
 unless you already ran the repair in `.quarantine`: then run it again.
+
+A directory that holds a jj workspace is moved into `.quarantine` too, even when
+the workspace has no `.git`. jj also finds a workspace's repository by path, and
+it has no repair command. If jj fails with `Cannot access` in a workspace that
+was moved, or in one elsewhere whose repository was moved, move the directory
+back under its original name.
 
 One directory is never reclaimed this way: the background runtime's tree is shared by every
 dashboard session and is handed on from one runtime to its replacement, so it
