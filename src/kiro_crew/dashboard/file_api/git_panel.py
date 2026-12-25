@@ -1141,7 +1141,8 @@ def _branch_diff(git_cmd: list[str], base: str, env: dict) -> dict:
     """The committed changes on HEAD since it left the base branch. Worker thread only.
 
     The base is the first of ``_BRANCH_DIFF_BASE_REFS`` that exists: the
-    remote's default branch, then a local ``main``, then the older default name. The diff
+    remote's default branch, the remote's ``main``, then a local ``main``, with
+    the older default name after each ``main``. The diff
     runs from the merge base to HEAD, so commits the base gained since are not
     shown and uncommitted work (the Changes list) is not part of it. Up to
     ``_BRANCH_DIFF_MAX_FILES`` files are shown within one blob byte budget; a

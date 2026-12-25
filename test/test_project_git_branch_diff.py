@@ -188,6 +188,27 @@ async def test_prefers_the_remote_default_branch(repo: Path, tmp_path: Path) -> 
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("default", ["main", "master"])  # wokeignore:rule=master
+async def test_without_origin_head_the_remotes_branch_beats_an_old_local_one(
+    repo: Path, tmp_path: Path, default: str
+) -> None:
+    _git(repo, "switch", "-q", "main")
+    _git(repo, "branch", "-m", default)
+    clone = tmp_path / "clone"
+    _git(tmp_path, "clone", "-q", str(repo), str(clone))
+    _commit(repo, "someone else's work", **{"theirs.txt": "theirs\n"})
+    _git(clone, "fetch", "-q")
+    _git(clone, "remote", "set-head", "origin", "--delete")
+    _git(clone, "switch", "-qc", "topic", "--no-track", f"origin/{default}")
+    _commit(clone, "my work", **{"mine.txt": "mine\n"})
+
+    status, data = await _get(clone)
+
+    assert (status, data["base"]) == (200, f"origin/{default}")
+    assert "b/mine.txt" in data["diff"] and "theirs.txt" not in data["diff"]
+
+
+@pytest.mark.asyncio
 async def test_masks_each_whole_body_before_diffing(repo: Path) -> None:
     """A hunk shows key lines without the PEM frame the redactor reads them by."""
     rnd = random.Random(7)

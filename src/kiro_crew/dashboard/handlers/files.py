@@ -1364,10 +1364,13 @@ _SHEET_MAX_CDIR_ENTRY_BYTES = 512
 _GIT_PROBE_STDERR_CAP = 4096
 
 # The branch diff (``api_project_git_branch_diff``) compares HEAD with the first
-# of these that exists: the remote's default branch, then a local main, then the
-# older default branch name, which is a real ref name and cannot be renamed here.
+# of these that exists: the remote's default branch, the remote's main (a remote
+# added by hand can have no origin/HEAD), then a local main. The older default
+# branch name follows each main; it is a real ref name and cannot be renamed here.
 _BRANCH_DIFF_BASE_REFS = (
     "refs/remotes/origin/HEAD",
+    "refs/remotes/origin/main",
+    "refs/remotes/origin/master",  # wokeignore:rule=master
     "refs/heads/main",
     "refs/heads/master",  # wokeignore:rule=master
 )
