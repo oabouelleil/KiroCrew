@@ -148,6 +148,10 @@ function treeMenuNode(item: FileTreeContextMenuItem, root: string): { node: File
     case 'R': return 'renamed'
     case 'C': return 'added'
     case '?': return 'untracked'
+    // Pierre has no lane for a type change or a merge conflict. Both differ
+    // from HEAD, and a file with no lane is missing from the Changed list.
+    case 'T':
+    case 'U': return 'modified'
     default: return null
   }
 }

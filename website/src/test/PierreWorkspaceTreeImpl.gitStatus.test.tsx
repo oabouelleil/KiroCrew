@@ -95,12 +95,14 @@ describe('PierreWorkspaceTreeImpl — git status lanes', () => {
   })
 
   it('maps each porcelain letter onto a lane and drops the ones it has none for', async () => {
-    vi.mocked(api.projectTree).mockResolvedValue(mkTree({ paths: ['m', 'a', 'd', 'r', 'c', 'u', 'x'] }))
+    vi.mocked(api.projectTree).mockResolvedValue(
+      mkTree({ paths: ['m', 'a', 'd', 'r', 'c', 'u', 'type', 'conflict', 'x'] }),
+    )
     vi.mocked(api.projectGitStatus).mockResolvedValue(
       mkStatus([
         mkFile('project/m', 'M'), mkFile('project/a', 'A'), mkFile('project/d', 'D'),
         mkFile('project/r', 'R'), mkFile('project/c', 'C'), mkFile('project/u', '?'),
-        mkFile('project/x', 'U'),
+        mkFile('project/type', 'T'), mkFile('project/conflict', 'U'), mkFile('project/x', 'X'),
       ]),
     )
     renderTree()
@@ -114,6 +116,8 @@ describe('PierreWorkspaceTreeImpl — git status lanes', () => {
         { path: 'r', status: 'renamed' },
         { path: 'c', status: 'added' },
         { path: 'u', status: 'untracked' },
+        { path: 'type', status: 'modified' },
+        { path: 'conflict', status: 'modified' },
       ]),
     )
   })
@@ -149,6 +153,15 @@ describe('PierreWorkspaceTreeImpl — changed mode', () => {
 
     expect(treeMock.last().options).toMatchObject({ initialExpansion: 'open' })
     expect(treeMock.last().calls.resetPaths).toEqual([['src/a/b.ts', 'README.md']])
+  })
+
+  it('lists a file in a merge conflict instead of reporting a clean tree', async () => {
+    vi.mocked(api.projectGitStatus).mockResolvedValue(mkStatus([mkFile('project/README.md', 'U')]))
+    renderTree({ mode: 'changed' })
+    await waitForTree()
+
+    expect(treeMock.last().calls.resetPaths).toEqual([['README.md']])
+    expect(screen.queryByText('Working tree clean')).not.toBeInTheDocument()
   })
 
   it('reports a clean working tree instead of an empty tree', async () => {

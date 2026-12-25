@@ -674,6 +674,10 @@ async def api_project_git_status(request: web.Request) -> web.Response:
                 files.append({"path": filepath, "status": "?", "staged": False})
             elif index_status == "!" and worktree_status == "!":
                 continue  # ignored
+            elif "U" in line[:2] or line[:2] in ("AA", "DD"):
+                # A merge conflict: the two letters name the two sides of the
+                # merge, not a staged and an unstaged change, so one row.
+                files.append({"path": filepath, "status": "U", "staged": False})
             else:
                 if index_status not in (" ", "?", "!"):
                     files.append({"path": filepath, "status": index_status, "staged": True})

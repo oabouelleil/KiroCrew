@@ -731,6 +731,44 @@ class TestGitStatus:
         assert {(e["status"], e["staged"]) for e in entries} == {("M", True), ("M", False)}
 
     @pytest.mark.asyncio
+    async def test_a_file_in_a_merge_conflict_is_listed_once(self, repo, mock_sel):
+        """A conflicted path is one ``U`` row, whichever way the two sides clash.
+
+        Git's two letters name the two sides of the merge there, so reading them
+        as a staged and an unstaged change lists one file twice.
+        """
+        (repo / "they-delete.txt").write_text("base\n")
+        (repo / "we-delete.txt").write_text("base\n")
+        _git(repo, "add", ".")
+        _git(repo, "commit", "-qm", "base")
+        _git(repo, "checkout", "-qb", "theirs")
+        for name in ("a.txt", "both-add.txt", "merges.txt", "we-delete.txt"):
+            (repo / name).write_text("theirs\n")
+        _git(repo, "rm", "-q", "they-delete.txt")
+        _git(repo, "add", ".")
+        _git(repo, "commit", "-qm", "theirs")
+        _git(repo, "checkout", "-q", "trunk")
+        for name in ("a.txt", "both-add.txt", "they-delete.txt"):
+            (repo / name).write_text("ours\n")
+        _git(repo, "rm", "-q", "we-delete.txt")
+        _git(repo, "add", ".")
+        _git(repo, "commit", "-qm", "ours")
+        with pytest.raises(subprocess.CalledProcessError):
+            _git(repo, "merge", "theirs")
+
+        async with TestClient(TestServer(_make_app(str(repo)))) as client:
+            resp = await client.get("/api/project/git/status", params={"path": str(repo)})
+            data = await resp.json()
+
+        assert sorted((f["path"], f["status"], f["staged"]) for f in data["files"]) == [
+            ("a.txt", "U", False),
+            ("both-add.txt", "U", False),
+            ("merges.txt", "A", True),
+            ("they-delete.txt", "U", False),
+            ("we-delete.txt", "U", False),
+        ]
+
+    @pytest.mark.asyncio
     async def test_redaction_collision_files_stay_distinct(self, repo, mock_sel):
         """Two distinct changed files that redact() collapses to one path must
         BOTH appear in ``files``, as two distinct redacted entries.
