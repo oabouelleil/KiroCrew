@@ -137,7 +137,8 @@ the retry) or does not parse fails the start on both Kiro hosts with
 (`acp/spec_read_remedy`): fix the permissions or close the holder; fix the contents;
 for `kirocrew.json`, delete it and restart, or, when the shared-home guard would refuse
 the rebuild (`shared_home._damaged_spec_declined_hint`), remove the `kirocrew*.json`
-files the guard names (from a linked git worktree, which the guard refuses even an empty
+files the guard names (from a linked git worktree or a second jj workspace, which the
+guard refuses even an empty
 home: run from a main clone or a regular install). KAS raises it from the projection read (`kas_agents.AgentSpecFileError`);
 kiro-cli loads the file itself, so its launch judges only `kirocrew.json`, and only on
 what kiro-cli fails on too (a plain read, strict JSON, an object; a link or a file over

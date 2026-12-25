@@ -4338,7 +4338,8 @@ the console script beside the running interpreter — the install performing the
 `service install` — before it consults PATH, because `~/.local/bin/kirocrew` is
 shared and any other install may repoint it later; a service persisting it would
 silently start that other install on its next restart. A script in a linked git
-worktree or an AppImage mount is skipped, since either is reaped from under a
+worktree, a second jj workspace (one whose `.jj/repo` is a file) or an AppImage
+mount is skipped, since each is reaped from under a
 persisted path; PATH and then `sys.argv[0]` remain the fallbacks. A PATH match
 inside an AppImage mount, as written or resolved, is skipped too, and the next
 match on PATH is tried. When only `sys.argv[0]` is left and it

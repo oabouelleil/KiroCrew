@@ -532,8 +532,8 @@ def ensure_kirocrew_on_path(
     # no `.git` marker and wave the worktree through — reopening this hole.
     if _in_linked_git_worktree(Path(target).resolve()):
         logger.info(
-            "Not installing a kirocrew launcher: %s is inside a linked git worktree, "
-            "which is ephemeral (removing the worktree would break `kirocrew` "
+            "Not installing a kirocrew launcher: %s is inside a linked git worktree or a "
+            "second jj workspace, which is ephemeral (removing it would break `kirocrew` "
             "machine-wide). Install from your primary clone, or link it yourself: "
             "ln -sfn <clone>/.venv/bin/kirocrew ~/.local/bin/kirocrew",
             target,

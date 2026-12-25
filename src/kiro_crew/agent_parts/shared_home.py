@@ -571,7 +571,8 @@ def _worktree_declined_spec_hint() -> str:
     if _decline_shared_agent_home(audit=False) is None:
         return ""
     return (
-        " This gateway runs from a linked git worktree, so it is not allowed to write "
+        " This gateway runs from a linked git worktree or a second jj workspace, "
+        "so it is not allowed to write "
         f"agent definitions into the shared agent home {kiro_agents_dir_path()}. "
         "Run it from a main clone or a regular install."
     )
@@ -593,9 +594,9 @@ def _damaged_spec_declined_hint() -> str:
     agents = kiro_agents_dir_path()
     if _in_linked_git_worktree(Path(__file__).resolve()):
         return (
-            f"This gateway runs from a linked git worktree, which may not write the shared "
-            f"agent home {agents}, so it cannot rebuild the file. Run Kiro Crew from a "
-            "main clone or a regular install, which rebuilds it."
+            f"This gateway runs from a linked git worktree or a second jj workspace, which "
+            f"may not write the shared agent home {agents}, so it cannot rebuild the file. "
+            "Run Kiro Crew from a main clone or a regular install, which rebuilds it."
         )
     return (
         f"This instance does not own the shared agent home {agents}, so it does not "

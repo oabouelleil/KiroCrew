@@ -1228,6 +1228,10 @@ def _in_linked_git_worktree(path: Path) -> bool:
     DIRECTORY. Walks up from *path* and answers on the nearest repository marker,
     so a linked worktree is distinguished from the main clone it belongs to.
 
+    A second jj workspace (``jj workspace add``) counts too: it is deleted the same
+    way, and it can have no ``.git``. Its ``.jj/repo`` is a FILE naming the
+    repository; in the first workspace it is the repository's own DIRECTORY.
+
     The pointer is matched on the ``/worktrees/`` segment rather than
     ``/.git/worktrees/``, because a **bare** repository's git dir *is* the repo
     dir and carries no ``.git`` component — ``git -C myrepo.git worktree add``
@@ -1244,6 +1248,9 @@ def _in_linked_git_worktree(path: Path) -> bool:
         marker = parent / ".git"
         if marker.is_dir():
             return False  # ordinary clone — nearest marker wins
+        # os.path.isfile: Path.is_file raises for a ``.jj`` this process may not enter.
+        if os.path.isfile(parent / ".jj" / "repo"):
+            return True  # second jj workspace
         if marker.is_file():
             try:
                 head = marker.read_text(encoding="utf-8", errors="replace")[:4096]

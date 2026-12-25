@@ -555,6 +555,58 @@ def test_in_linked_git_worktree_ignores_a_submodule_pointer(tmp_path):
     assert agent._in_linked_git_worktree(binary) is False
 
 
+def _jj_workspace_with_kirocrew(root: Path, *, second: bool) -> Path:
+    """The same fake checkout as a jj workspace without a `.git`: `.jj/repo` is a file in
+    a workspace `jj workspace add` made, and a directory in the repository's first one."""
+    binary = _checkout_with_kirocrew(root, linked_worktree=False)
+    (root / ".git").rmdir()
+    (root / ".jj").mkdir()
+    if second:
+        (root / ".jj" / "repo").write_text("../../first/.jj/repo")
+    else:
+        (root / ".jj" / "repo").mkdir()
+    return binary
+
+
+def test_in_linked_git_worktree_matches_only_a_second_jj_workspace(tmp_path):
+    first = _jj_workspace_with_kirocrew(tmp_path / "first", second=False)
+    second = _jj_workspace_with_kirocrew(tmp_path / "second", second=True)
+    clone = _checkout_with_kirocrew(tmp_path / "clone", linked_worktree=False)
+    (tmp_path / "clone" / ".jj").mkdir()
+    (tmp_path / "clone" / ".jj" / "repo").write_text("planted")
+
+    assert agent._in_linked_git_worktree(first) is False
+    assert agent._in_linked_git_worktree(second) is True
+    assert agent._in_linked_git_worktree(clone) is False, "an ordinary clone stays one"
+    # A `.git` file added by hand, so that git works there too.
+    (tmp_path / "second" / ".git").write_text("gitdir: ../first/.git\n")
+    assert agent._in_linked_git_worktree(second) is True
+
+
+def test_in_linked_git_worktree_passes_a_jj_folder_it_may_not_enter(tmp_path):
+    locked = tmp_path / "locked" / ".jj"
+    locked.mkdir(parents=True)
+    locked.chmod(0)
+    try:
+        assert agent._in_linked_git_worktree(tmp_path / "locked" / "kirocrew") is False
+    finally:
+        locked.chmod(0o700)
+
+
+@_posix_shim_only
+@pytest.mark.parametrize("second", [True, False])
+def test_ensure_shim_declines_only_a_second_jj_workspace(tmp_path, monkeypatch, second):
+    """Deleting a second jj workspace takes its venv along, like `git worktree remove`."""
+    binary = _jj_workspace_with_kirocrew(tmp_path / "workspace", second=second)
+    _resolve_to(monkeypatch, binary)
+    link = tmp_path / "localbin" / "kirocrew"
+
+    created = agent.ensure_kirocrew_on_path(bin_dir=link.parent, claim_existing=True)
+
+    assert created == (None if second else str(link))
+    assert link.exists() is not second
+
+
 @_posix_shim_only
 def test_ensure_shim_declines_a_worktree_target(tmp_path, monkeypatch):
     """A venv inside a linked worktree must never become the global launcher."""
