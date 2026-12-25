@@ -139,8 +139,7 @@ describe('AboutPanel gateway update check', () => {
     await pressCheck()
 
     const failed = await screen.findByTestId('check-failed')
-    expect(failed.textContent).toContain("Couldn't check for updates")
-    expect(failed.textContent).toContain('release feed')
+    expect(failed.textContent).toContain("Couldn't check for updates: Couldn't reach the release feed for this channel.")
     expect(screen.queryByTestId('up-to-date')).toBeNull()
   })
 

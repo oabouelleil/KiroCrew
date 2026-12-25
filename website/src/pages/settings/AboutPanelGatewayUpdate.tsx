@@ -707,7 +707,9 @@ export function AboutPanelGatewayUpdates({
           {newestCheckFailed && (
             <ErrorNotice
               variant="inline"
-              message={`${i18nT('pages.settings.aboutPanel.couldn_t_check_for_updates_2')}${newestIsLocal && gwError ? `: ${gwCheckErrorText(gwError)}` : ''}`}
+              message={newestIsLocal && gwError
+                ? i18nT('pages.settings.aboutPanel.couldn_t_check_for_updates_reason', { reason: gwCheckErrorText(gwError) })
+                : i18nT('pages.settings.aboutPanel.couldn_t_check_for_updates_2')}
               // The text is the catalog's, so a request that failed passes its report.
               report={gwUpdate.checkErrorReport}
               askAgent
