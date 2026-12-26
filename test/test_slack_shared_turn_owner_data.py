@@ -87,6 +87,7 @@ _REFUSED = [
     ("spawn_steer", "POST", "/api/spawn/a1/steer"),
     ("spawn_release", "POST", "/api/spawn/a1/release"),
     ("spawn_stop", "DELETE", "/api/spawn/a1"),
+    ("resource_status limits", "GET", "/api/spawn/harness-limits"),
     ("task_run", "POST", "/api/taskrunner"),
 ]
 

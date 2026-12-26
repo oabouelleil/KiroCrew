@@ -1114,6 +1114,7 @@ ELSEWHERE: dict[tuple[str, str], str] = {
     ("GET", "/api/ws/terminal/{session_id}"): "the machine owner alone",
     # Callers that are not a dashboard session.
     ("GET", "/api/spawn/session-memory"): "internal callers only",
+    ("GET", "/api/spawn/harness-limits"): "internal callers only",
     ("POST", "/api/notifications/agent"): "internal callers only",
     ("POST", "/api/notifications/agent/dismiss"): "internal callers only",
     ("POST", "/api/notifications/push"): "app tokens only",

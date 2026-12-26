@@ -167,8 +167,8 @@ plan as skipped with the reason, never dispatched over.
 
 **Keep the host healthy, as your prompt's host-health rule says.**
 
-**Capacity decides the wave, not your plan**; `unknown` counts as `tight`. Read
-`references/round-0.md` before you queue an item.
+**Capacity decides the wave, not your plan**; an `unknown` posture counts as
+`tight`. Read `references/round-0.md` before you queue an item.
 
 **Split as your prompt's split rule says.** Your prompt's rules on one
 owner per shared artifact, one integrator per output, and merging two lines of

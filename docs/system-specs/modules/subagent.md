@@ -1525,6 +1525,70 @@ every caller for `_SAMPLE_REUSE_SECS`, behind a lock. Any failure prints one
 `unavailable` line and the rest of `resource_status` still answers. Pinned by
 `test_session_memory_scope.py` and, for the `workers` rows, `test_host_posture_wake.py`.
 
+### `resource_status`: how full each harness's plan is
+
+`resource_status` also prints one line per installed harness: how full its plan is and
+when its limits reset, so an agent can look before it hands out work or picks a harness.
+`mcp_tools/spawn_parts/harness_limits.py` reads `GET /api/spawn/harness-limits`
+(`dashboard/handlers/harness_limits.py`) under the strictly verified caller. The route
+answers the owner's own agents only. A browser, an app's session and a Bot with a memory of
+its own get 403, a session that is missing or cannot be verified gets 409, and a chat a Slack
+shared user drives is refused by `dashboard/shared_turn.py`.
+
+| State | Meaning |
+|---|---|
+| `used_up` | the harness says that its plan is used up, and no bought extra takes over. `until` is the latest reset among the full limits, left out when one of them has none or names one more than 35 days ahead |
+| `over_plan` | the plan's share is spent, and work can go on or nobody said that it stops. More of it may cost extra, or be refused: Kiro's reading does not say whether extra use is on or has reached its cap. Carry on, unless the person said to stay inside the plan |
+| `room` | no limit that covers every model is full. One model's own limit is not shown |
+| `unknown` | anything else, with a reason in Kiro Crew's own words, which never names an earlier state. It is no warning: carry on, and handle a limit error if one comes |
+
+The block's heading says what to do on `over_plan` and `unknown`, and what `room` leaves out.
+
+Where a reading comes from:
+
+- **Codex**: `agent_sdk/harness_limits.py` sends `quota/status`, the draft ACP method an
+  adapter announces as `agentCapabilities.quota`, to the newest Codex process that already
+  runs. It goes off every session's queue, so it takes no frame of a running turn, and it
+  calls no model. No process is started for it. Only the pool's own state says that the plan
+  is used up: the adapter marks a window `exceeded` from 100% on, also while the service lets
+  work go on.
+- **Kiro**: the usage reading the dashboard keeps, under the dashboard's own rules for whose
+  reading it is (`cached_usage_for_current_signin`). A reading older than 10 minutes starts
+  the dashboard's own refresh, which can run `kiro-cli`, because the top bar starts it only
+  while a dashboard is open. At exactly 100% of a monthly plan, or once an organization's
+  shared pool is used up, the answer is `unknown`: only the next request tells whether work
+  goes on.
+- **Every other harness**: `unknown`. Claude's adapter answers from 0.117.1 on, but a Claude
+  chat has a process of its own, which cannot be asked beside a turn.
+
+A harness is asked at most once a minute, whoever asks, and callers that arrive together
+share the question, so many chats on one sign-in are one request. What Codex said is told for
+that minute only, and Kiro's reading for 10 minutes. Then, or once a full limit has reset, the
+line is `unknown` until a new reading. So it is while no Codex process runs or the asked one
+does not answer, even with a full limit's reset still ahead: another account may be signed in
+by then, or more was bought. Readings live in the gateway's memory only.
+
+A Codex process can keep the sign-in it started with, so two can be on different accounts. The
+newest one is asked, and only if Codex's sign-in file (`auth.json` in that process's Codex
+home) and every link on the way to it are older than that process. Only times are compared; the
+file is never opened. After a change of account the line is `unknown`, at the latest when the
+minute of the answer before it is over, until a Codex process starts, and again when that one
+has ended while an older chat still runs. A renewed token writes the same file, so it gives
+`unknown` until the next process too. With no such file (the sign-in is in the system's
+keyring, or `codex logout` removed it) the change cannot be seen: the line is the former
+account's for as long as an older process is the newest. The same goes for a changed `.env`
+that moves `CODEX_HOME` to a folder with an older sign-in, and for such a folder renamed into
+the place of the Codex home. On Windows a copied or moved file keeps its old date, so a saved
+sign-in put in place that way may not be seen either. An older chat can still be on the other
+account, which the line does not show. After a `kiro-cli login` to another account, Kiro's
+reading can be the former one's for the rest of its 10 minutes, unless a dashboard is open:
+only the top bar's poll compares the account.
+
+An empty answer is `unknown`, never "no limit": an API key has no plan limits to report. So is
+a Kiro plan of 0 credits. Only a limit's length (for Kiro, the name the dashboard shows), the
+share used (rounded down), the resets and the time of the reading are sent: no amount, plan,
+account, link or error text. Pinned by `test_harness_limits.py`.
+
 ### `set_effective_cap(cap | None) -> int` — the adaptive-controller seam
 
 The resolved user cap is a **ceiling**, not the live value. Two fields:

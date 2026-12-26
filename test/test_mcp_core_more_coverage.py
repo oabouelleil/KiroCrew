@@ -1166,12 +1166,28 @@ class TestResourceStatusTool:
                     with patch(
                         "kiro_crew.mcp_tools.spawn._live_adaptive_state", return_value=state
                     ):
-                        # The caller-scoped block is its own read, pinned in
-                        # test_session_memory_scope.py; held quiet here.
-                        with patch(
-                            "kiro_crew.mcp_tools.spawn.session_memory_lines", return_value=[]
+                        # The caller-scoped block and the harness limits are their own
+                        # reads, pinned in test_session_memory_scope.py and
+                        # test_harness_limits.py; held quiet here.
+                        with (
+                            patch(
+                                "kiro_crew.mcp_tools.spawn.session_memory_lines", return_value=[]
+                            ),
+                            patch(
+                                "kiro_crew.mcp_tools.spawn.harness_limits_lines", return_value=[]
+                            ),
                         ):
                             return _call_tool_inner("resource_status", {})
+
+    def test_the_answer_says_how_full_each_harness_plan_is(self) -> None:
+        rows = [{"harness": "codex", "state": "unknown", "why": "it is signed out"}]
+        with (
+            patch("kiro_crew.mcp_tools.spawn._live_adaptive_state", return_value=None),
+            patch.object(mcp_core, "require_strict_session_key", return_value=("dashboard:c", "")),
+            patch.object(mcp_core, "_get", return_value={"harnesses": rows}),
+        ):
+            out = _call_tool_inner("resource_status", {})
+        assert out.endswith("\n  codex: unknown (it is signed out)")
 
     def test_the_live_cap_is_reported_when_the_gateway_answers(self) -> None:
         """The cap IN FORCE, not the configured ceiling.

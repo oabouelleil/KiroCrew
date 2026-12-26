@@ -340,6 +340,9 @@ ROUTES: Final[dict[tuple[str, str], RouteAccess]] = {
     ("POST", "/api/spawn/{agent_id}/background-jobs/{task_id}/stop"): RouteAccess(
         "spawn.background_jobs.stop", UNSTABLE
     ),
+    # The owner's own agents only (handlers/harness_limits.py): 403 for a browser, an
+    # app's session and a Bot with its own memory; changes nothing.
+    ("GET", "/api/spawn/harness-limits"): RouteAccess("spawn.harness_limits.read", UNSTABLE),
     # The DELETE close's gates (chat_api/conductor_close.py); writes nothing, an app
     # caller gets 0.
     ("GET", "/api/chat/slots/{slot}/close-preview"): RouteAccess(

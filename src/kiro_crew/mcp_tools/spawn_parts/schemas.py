@@ -849,16 +849,17 @@ def schemas(*, names_only: bool = False) -> list[dict[str, Any]]:
             "name": "resource_status",
             "description": (
                 "Check host headroom BEFORE a heavy step (a full test suite, a large "
-                "build, a wide sub-agent wave): free memory, CPU load, an advisory posture "
+                "build, many sub-agents): free memory, CPU load, a posture "
                 "(ample / tight / critical), and the sub-agent cap ACTUALLY in force "
-                "against your configured max (and why it is lower, when it is). Also YOUR "
+                "against your configured max (and why, if lower). Also YOUR "
                 "OWN session's memory (its size, process and MCP server counts, its "
                 "sub-agents' shared runtime, the runs you started; numbers only, never "
-                "other sessions) and free space and inodes in /tmp and $TMPDIR (a full temp "
-                "directory fails tests with ENOSPC whatever memory is free). On tight or "
+                "other sessions), free space and inodes in /tmp and $TMPDIR (a full one "
+                "fails tests with ENOSPC), and how full each harness's plan is, with resets: "
+                "look before you hand out work. On tight or "
                 "critical take a lighter path (targeted tests, fewer sub-agents, a "
                 "deferred build) or wait for memory to free. Read-only and advisory: it "
-                "reserves and enforces nothing, and headroom can change before you act."
+                "reserves nothing, and headroom can change before you act."
             ),
             "inputSchema": {"type": "object", "properties": {}},
         },

@@ -236,6 +236,7 @@ GET /api/sessions/{id}/agents
 GET /api/sessions/{id}/agents/{agent_id}
 GET /api/sessions/{id}/agents/{agent_id}/stream
 GET /api/sessions/{id}/crew-log
+GET /api/spawn/harness-limits
 GET /api/spawn/lanes
 GET /api/spawn/session-memory
 GET /api/spawn/{agent_id}/resume

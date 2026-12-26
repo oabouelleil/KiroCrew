@@ -33,6 +33,7 @@ from kiro_crew import resource_status as host_status
 from kiro_crew.config.loader import KiroCrewConfig
 from kiro_crew.mcp_caller import heartbeat_fields
 from kiro_crew.mcp_shared import DeferredTool
+from kiro_crew.mcp_tools.spawn_parts.harness_limits import harness_limits_lines
 from kiro_crew.mcp_tools.spawn_parts.listing import spawn_list, spawn_status
 from kiro_crew.mcp_tools.spawn_parts.session_memory import session_memory_lines
 from kiro_crew.mcp_tools.spawn_parts.wave import _SA_ERROR_MAX_CHARS, spawn_sub_agents
@@ -995,6 +996,7 @@ def resource_status(name: str, args: dict[str, Any]) -> str:
     if temp_lines:
         out.append("")
         out.extend(temp_lines)
+    out.extend(harness_limits_lines())
     return "\n".join(out)
 
 
@@ -1020,11 +1022,13 @@ HANDLERS: dict[str, Callable[[str, dict[str, Any]], "str | DeferredTool"]] = {
 #   ``spawn_parts.schemas`` -- every spawn descriptor and the agent roster they name.
 #   ``spawn_parts.listing`` -- spawn_list, spawn_status and the queued-wait wording.
 #   ``spawn_parts.session_memory`` -- resource_status's block on the caller's own memory.
+#   ``spawn_parts.harness_limits`` -- resource_status's block on each harness's plan limits.
 #   ``spawn_parts.wave`` -- spawn_sub_agents: submit a batch, wait for it off the MCP worker.
 _OWNERS = (
     "kiro_crew.mcp_tools.spawn_parts.schemas",
     "kiro_crew.mcp_tools.spawn_parts.listing",
     "kiro_crew.mcp_tools.spawn_parts.session_memory",
+    "kiro_crew.mcp_tools.spawn_parts.harness_limits",
     "kiro_crew.mcp_tools.spawn_parts.wave",
 )
 for _owner in _OWNERS:
@@ -1037,6 +1041,10 @@ _sys.modules[__name__].__class__ = _facade_mirror.MirroredModule
 __all__ = sorted(n for n in set(globals()) | set(_EXPORTS) if not n.startswith("_"))
 
 if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and IDEs
+    from kiro_crew.mcp_tools.spawn_parts.harness_limits import (  # noqa: F401
+        _LIMITS_HEADER,
+        _limits_line,
+    )
     from kiro_crew.mcp_tools.spawn_parts.listing import _queued_why, stopped_run_note  # noqa: F401
     from kiro_crew.mcp_tools.spawn_parts.schemas import (  # noqa: F401
         _BRIEF_LIMIT,

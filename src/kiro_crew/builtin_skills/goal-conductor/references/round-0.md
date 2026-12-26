@@ -19,8 +19,8 @@ and only for the goal's own repo.
 ## Capacity decides the wave
 
 **Capacity decides the wave, not your plan.** So `resource_status` decides the
-wave, every wave a reseed wave included (`unknown` is a reading that FAILED and
-counts as `tight`). Say what you queued in the plan. Each time an
+wave, every wave a reseed wave included (an `unknown` posture is a reading that
+FAILED and counts as `tight`). Say what you queued in the plan. Each time an
 in-flight item lands, read `resource_status` again and dispatch from the queue.
 Keep the patrol loop armed while anything is queued. If a wave
 dispatched nothing and no patrol is armed yet, arm

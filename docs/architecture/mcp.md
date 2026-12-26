@@ -5014,6 +5014,7 @@ of its responsibility:
 | `spawn_parts/listing.py` | `spawn_list`, `spawn_status` and the queued-wait wording |
 | `spawn_parts/wave.py` | `spawn_sub_agents` with its deferred step and resume hold, and the audit owner |
 | `spawn_parts/session_memory.py` | `resource_status`'s block on the caller's own memory footprint, read from `GET /api/spawn/session-memory` |
+| `spawn_parts/harness_limits.py` | `resource_status`'s block on how full each installed harness's plan is, read from `GET /api/spawn/harness-limits` |
 
 ### An app's tools follow the app's enablement
 

@@ -169,6 +169,10 @@ def _register_mcp_routes(app: web.Application) -> None:
         "/api/spawn/session-memory",
         _deferred("session_memory_scope", "api_spawn_session_memory"),
     )
+    # Each installed harness's plan limits, for ``resource_status``: literal too.
+    app.router.add_get(
+        "/api/spawn/harness-limits", _deferred("harness_limits", "api_spawn_harness_limits")
+    )
     app.router.add_get("/api/spawn/{agent_id}", handlers.api_spawn_status)
     app.router.add_delete("/api/spawn/{agent_id}", handlers.api_spawn_delete)
     app.router.add_post("/api/spawn/{agent_id}/retry", handlers.api_spawn_retry)

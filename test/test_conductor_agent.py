@@ -614,6 +614,12 @@ class TestConductorInstaller(conductor_agent_checks.PromptDoesNotCarryTheRetired
         assert "start every line it has room for" in prompt
         assert "open the next line in that same turn" in prompt
 
+    def test_only_an_unknown_posture_counts_as_tight(self):
+        """``resource_status`` also says ``unknown`` of a harness that cannot tell how full
+        its plan is. That says nothing about memory, so it must not shrink a wave."""
+        for page in ("SKILL.md", "references/round-0.md"):
+            assert "an `unknown` posture" in skill_text(SKILL_DIR / page), page
+
     def test_lines_are_counted_by_two_questions_and_dispatched_together(
         self, tmp_path, monkeypatch
     ):

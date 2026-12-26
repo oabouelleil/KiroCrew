@@ -20,6 +20,8 @@ GET /api/spawn/{agent_id}/resume api_spawn_resume
 POST /api/spawn/{agent_id}/release-deferred api_spawn_release_deferred
 HEAD /api/spawn/session-memory api_spawn_session_memory
 GET /api/spawn/session-memory api_spawn_session_memory
+HEAD /api/spawn/harness-limits api_spawn_harness_limits
+GET /api/spawn/harness-limits api_spawn_harness_limits
 HEAD /api/spawn/{agent_id} api_spawn_status
 GET /api/spawn/{agent_id} api_spawn_status
 DELETE /api/spawn/{agent_id} api_spawn_delete

@@ -247,6 +247,7 @@ _DASH = "kiro_crew.dashboard."
 #: Module -> the dicts and ordered maps production code only fills in place. Each is a memo
 #: or a bounded note keyed by a url, path, key or session: dropping it costs a re-read.
 _CLEARED_IN_PLACE = {
+    _DASH + "handlers.harness_limits": ("_asked_at", "_kept"),
     _DASH + "handlers.link_meta": ("_CACHE",),
     _DASH + "handlers.usage_outcome": ("_memo",),
     _DASH + "handlers.artifacts_parts.remote_artifacts": ("_remote_comment_cache",),
