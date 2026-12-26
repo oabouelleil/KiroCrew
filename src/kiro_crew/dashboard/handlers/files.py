@@ -174,6 +174,7 @@ from kiro_crew.dashboard.file_api.git_panel import (  # noqa: F401
     _git_repo_listing,
     _is_dubious_ownership_verdict,
     _is_not_a_repo_verdict,
+    _jj_conflict_exclusions,
     _porcelain_unquote,
     _probe_git_dir,
     _project_directory_absent,
@@ -1378,6 +1379,17 @@ _BRANCH_DIFF_BASE_REFS = (
 # counted as omitted, never cut.
 _BRANCH_DIFF_MAX_FILES = 100
 _BRANCH_DIFF_MAX_BLOB_BYTES = 4 * 1024 * 1024
+
+# What jj (https://jj-vcs.dev) adds to git's view of a commit with a conflict: a copy of
+# the whole project for each side and each base and a README in the commit, and an entry
+# in the index, the last name here, when there are three sides or more. The working tree
+# has none of them, so git lists them all as deleted files (``_jj_conflict_exclusions``).
+_JJ_CONFLICT_FILES = (
+    ".jjconflict-base-[0-9]*",
+    ".jjconflict-side-[0-9]*",
+    "JJ-CONFLICT-README",
+    ".jj-do-not-resolve-this-conflict",
+)
 
 
 # Repo-scoped config keys that hand git a program to run when it touches file

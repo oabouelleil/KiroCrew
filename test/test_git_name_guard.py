@@ -125,6 +125,9 @@ SAFE_SITES: dict[str, str] = {
     "scripts/check_decisions_history.py::_committable_children::pathspec:ls-files": (
         "its one caller passes the default, the constant DECISIONS_DIR"
     ),
+    "src/kiro_crew/dashboard/file_api/git_panel.py::_jj_conflict_exclusions::pathspec:ls-files": (
+        "constant globs, by design"
+    ),
     "scripts/ci_test_selection.py::git_test_files::pathspec:ls-files": (
         "the constant ci_test_map.TESTPATHS"
     ),

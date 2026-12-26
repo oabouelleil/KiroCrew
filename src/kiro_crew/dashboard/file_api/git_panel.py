@@ -9,6 +9,7 @@ import posixpath
 import stat as _stat_mod
 import subprocess
 import threading
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from aiohttp import web
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
         _BRANCH_DIFF_MAX_FILES,
         _GIT_FILTER_KEY_RE,
         _GIT_PROBE_STDERR_CAP,
+        _JJ_CONFLICT_FILES,
         GIT_DUBIOUS_OWNERSHIP_CODE,
         GIT_DUBIOUS_OWNERSHIP_FRAGMENT,
         GIT_DUBIOUS_OWNERSHIP_MESSAGE,
@@ -450,6 +452,37 @@ def _repo_filter_refusal_cause(git_cmd: list[str], base: str, env: dict) -> str:
     return "declared" if any(_GIT_FILTER_KEY_RE.fullmatch(key) for key in nested) else ""
 
 
+def _jj_conflict_exclusions(git_cmd: list[str], repo_root: str, env: dict) -> list[str]:
+    """Arguments that keep jj's own conflict files out of a git listing, mostly ``[]``.
+
+    Only for a jj repository whose HEAD jj wrote with a conflict in it, which its
+    ``jj:trees`` header says: in any other commit a file with one of these names is
+    somebody's own, and so is one on disk or in git's index. Git leaves them out, not the
+    caller: in a large project the copies alone pass ``_GIT_PANEL_STDOUT_CAP``. Worker
+    thread only.
+    """
+    # GIT_LITERAL_PATHSPECS would make each exclusion a file name, and the listing empty.
+    if env.get("GIT_LITERAL_PATHSPECS") or not os.path.isdir(os.path.join(repo_root, ".jj")):
+        return []
+    rc, commit, _ = _run_git_bounded(
+        [*git_cmd, "cat-file", "commit", "HEAD"], cwd=repo_root, env=env, timeout=5
+    )
+    if rc != 0 or "\njj:trees " not in commit.partition("\n\n")[0]:
+        return []
+    if any(any(Path(repo_root).glob(name)) for name in _JJ_CONFLICT_FILES):
+        return []
+    # jj itself puts only the last of these names into the index.
+    rc, tracked, _ = _run_git_bounded(
+        [*git_cmd, "ls-files", "-z", "--", *_JJ_CONFLICT_FILES[:-1]],
+        cwd=repo_root,
+        env=env,
+        timeout=5,
+    )
+    if rc != 0 or tracked:
+        return []
+    return ["--", *(f":(exclude,top){name}" for name in _JJ_CONFLICT_FILES)]
+
+
 async def api_project_git_status(request: web.Request) -> web.Response:
     """GET /api/project/git/status?path=... - working tree status for a project dir.
 
@@ -603,8 +636,9 @@ async def api_project_git_status(request: web.Request) -> web.Response:
             return {"_status_unavailable": True}
 
         # Branch + ahead/behind via status -b
+        jj_exclusions = _jj_conflict_exclusions(_git_cmd, repo_root, _env)
         status_rc, status_out, _ = _run_git_bounded(
-            [*_git_cmd, "status", "--porcelain=v1", "-b", "--untracked-files=all"],
+            [*_git_cmd, "status", "--porcelain=v1", "-b", "--untracked-files=all", *jj_exclusions],
             cwd=base,
             env=_env,
             timeout=10,
@@ -683,7 +717,16 @@ async def api_project_git_status(request: web.Request) -> web.Response:
         # Merge numstat for line counts (staged + unstaged vs HEAD)
         try:
             numstat_rc, numstat_out, _ = _run_git_bounded(
-                [*_git_cmd, "diff", "--numstat", "-z", "--no-textconv", "--no-ext-diff", "HEAD"],
+                [
+                    *_git_cmd,
+                    "diff",
+                    "--numstat",
+                    "-z",
+                    "--no-textconv",
+                    "--no-ext-diff",
+                    "HEAD",
+                    *jj_exclusions,
+                ],
                 cwd=base,
                 env=_env,
                 timeout=10,
@@ -1180,7 +1223,7 @@ def _branch_diff(git_cmd: list[str], base: str, env: dict) -> dict:
             "--no-abbrev",
             mb_out.strip(),
             "HEAD",
-            "--",
+            *(_jj_conflict_exclusions(git_cmd, root_out, env) or ["--"]),
         ],
         cwd=base,
         env=env,
