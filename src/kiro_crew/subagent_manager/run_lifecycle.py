@@ -502,6 +502,7 @@ async def _run_impl(self: RunEventCoordinator, info: SubagentInfo) -> None:
     # Read when this run's KAS session starts: it is held to its parent agent's denies,
     # anchored where a parent that is itself a run has its session bound.
     # Imported here because this body runs on the facade's globals.
+    from kiro_crew import limit_stop_log
     from kiro_crew.agent_sdk.kas_subagent_runs import note_parent
     from kiro_crew.subagent_manager.turn_session import _run_on
 
@@ -795,6 +796,8 @@ async def _run_impl(self: RunEventCoordinator, info: SubagentInfo) -> None:
                 info.id,
                 hop_verdict,
             )
+            limit_stop_log.subagent_refused(self._manager, info, exc)
+            limit_stop_log.subagent_starts_again(self._manager, info, "failover", "moved")
             self._manager._schedule_cancel_recovery(info, reason=RUNTIME_FAILOVER_REASON)
         elif info._reap_started and is_runtime_death(exc):
             # The ECHO of our own teardown, not a fault of the run:
@@ -842,12 +845,14 @@ async def _run_impl(self: RunEventCoordinator, info: SubagentInfo) -> None:
                 self._manager.arm_report_in_flight(info)
                 Stats().inc_subagent_failed()
                 if not self._leave_for_next_start_impl(info):
+                    limit_stop_log.subagent_refused(self._manager, info, exc, final=True)
                     await self._manager._write_tombstone_off_loop(info, "error")
             if info._ending_claimed:
                 logger.error("Subagent %s completed, then its run raised", info.id, exc_info=exc)
             else:
                 logger.exception("Subagent %s failed", info.id)
     finally:
+        limit_stop_log.subagent_ended(self._manager, info)
         # Every ending but a claimed one leaves result.txt capped before its
         # report exists, so the parent reads a bounded file. Bounded, and it
         # never raises, so it cannot keep the report below from spawning.

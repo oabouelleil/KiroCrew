@@ -31,6 +31,7 @@ from typing import (  # noqa: F401
 from kiro_crew import (  # noqa: F401
     context_omissions,
     injection_receipts,
+    limit_stop_log,
     mcp_apps_kas,
     mcp_apps_render,
     memory_usage,
@@ -1825,6 +1826,7 @@ async def _run_chat(
             or _step_limit_still_owed(turn)
         ):
             _notify_turn_died(turn, turn.died_notice)
+        limit_stop_log.turn_ended(turn, owed=_step_limit_still_owed(turn))
         await _turn_release_handles(turn)
         _held_flush_cancel = await _turn_flush_file_changes(turn)
         await _turn_settle_debts(turn)

@@ -17,6 +17,7 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
+from kiro_crew import limit_stop_log
 from kiro_crew.limit_reset import MAX_RESET_AHEAD_SECS
 
 #: How far the reaper's deadline moves out while a run waits: past any reset a limit
@@ -100,6 +101,7 @@ async def resend_after_usage_limit(
         raise exc
     if signal.retry_at is not None:
         note_hold(signal.retry_at, limit_plan_of(exc))
+    limit_stop_log.subagent_refused(manager, info, exc)
     info._usage_limit_wait = True
     try:
         with _execution_budget_paused(info):
@@ -108,6 +110,7 @@ async def resend_after_usage_limit(
         info._usage_limit_wait = False
     if parked is not True:
         raise exc
+    limit_stop_log.subagent_starts_again(manager, info, "usage_limit_reset")
     # The wait was no silence of the run's own: idle time starts again at the wake, and a
     # stall flagged before the wait ends with it, so a later silence is read afresh.
     await manager._touch_activity(info)

@@ -154,6 +154,7 @@ async def _run_inner_impl(
         raise ValueError("memory_unavailable: the recorded memory identity is malformed")
     # Local imports: this body runs on ``kiro_crew.subagent``'s globals
     # (bind_component_globals), which do not export these names.
+    from kiro_crew import limit_stop_log
     from kiro_crew.agent_sdk import capture_prompt_timeout
     from kiro_crew.agent_sdk.drivers.acp_vocab import (
         EVENT_STRUCTURED_STATUS,
@@ -1086,6 +1087,7 @@ async def _run_inner_impl(
                 ):
                     nonlocal _kept_after_generate_failure
                     _kept_after_generate_failure = True
+                    limit_stop_log.subagent_refused(self._manager, info, exc, final=True)
                     logger.warning("Subagent %s: kept output after a transient error", info.id)
                     return
                 # The one continue is spent too: a capacity or throttle error moves the
@@ -1132,10 +1134,12 @@ async def _run_inner_impl(
                     else None
                 )
                 if _signal is not None and not _signal.terminal:
+                    limit_stop_log.subagent_refused(self._manager, info, exc)
                     _parked = await self._manager._yield_for_dependency(info, _signal)
                     if _parked is False:
                         raise
                     if _parked:
+                        limit_stop_log.subagent_starts_again(self._manager, info, "busy_wait")
                         if _rewait:
                             _continue_waits[_prompt_events[0] > 0] += 1
                             logger.info(
@@ -1394,6 +1398,7 @@ async def _run_inner_impl(
             _final_segment += event.text
             if event.text.strip():
                 _refused_text = ""  # a model answered after a refusal hop
+                info._limit_stop_texts += 1
             if not _attempt_has_text:
                 # The in-memory partial a stop or a cancel delivers. It
                 # keeps growing when the file cannot be written, which is

@@ -207,6 +207,7 @@ async def _on_text_chunk(
         slot._turn_wrote_text = True
         # A model answered after a refusal hop: its dropped text is not put back.
         turn._refused_segment = None
+        turn.limit_stop_texts += 1
     turn.append_assistant_text(safe_chunk)
     if event.control_notice:
         # A backend control notice that arrived as assistant text

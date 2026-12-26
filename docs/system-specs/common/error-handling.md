@@ -859,6 +859,35 @@ job that already waits keeps its wait when it is moved to another harness: the s
 does not work out a job's harness on every tick. A run started by hand ends that wait
 when it succeeds.
 
+## Counting stops at a limit or a busy service
+
+`limit_stop_log.py` appends one line to `<data home>/logs/limit_stops.jsonl` when a chat, a
+sub-agent or a scheduled job stops at a plan limit or a busy service (a throttle, a server
+error or a lost connection, as `AcpError` reads it from the raw error), and one more when
+that stop is over. A random `id` joins the two. The file never leaves the computer, and
+nothing in Kiro Crew acts on it. It holds no text, name, key, account or path, and says
+`unknown` for what is not known.
+
+- **Not counted:** the quick tries before a stop, a model the provider refused, a harness
+  that is slow to start, and a turn the person stopped.
+- **Where:** a chat's cause is kept by the arm that lands the error card
+  (`turn_failures.py`), and the line is written where every turn ends (the `finally` of
+  `_run_chat`). A sub-agent's is written where it begins to wait or fails, a job's in
+  `_cron_single_failure`.
+- **`how` it ended:** `by_itself`, `you_resumed`, `you_wrote`, `run_by_hand`, `moved`,
+  `stopped_again`, `cancelled`, `gave_up` (a sub-agent or one-shot job that ended there), or
+  `nothing_7_days`.
+- **`try`:** the start that followed: for a chat, the `via` given to `continue_slot_turn`.
+- **When an attempt went on:** it ended properly, or did more before its error than write one
+  piece of text. Claude Code sends the refusal itself as such a piece
+  (`ACP_BACKENDS_FAILURE_TEXT_BEFORE_ERROR`). A slash command counts only when the model
+  thought or ran a tool, because a harness can answer `/usage` itself.
+- **After a restart:** `limit_stops_open.json` ties each open `id` to a digest of its key, so
+  the stop still finds its end. A stop whose tie is lost, and a temporary chat's, which is
+  never saved, end as `nothing_7_days`.
+- **Writes:** one thread owns both files, and the work only queues a step for it. A line that
+  could not be written goes out with the next one.
+
 ## Model-Side Refusals
 
 A refusal is a turn the model DECLINED, not a turn that failed: the request

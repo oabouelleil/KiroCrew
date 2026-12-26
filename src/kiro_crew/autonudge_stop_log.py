@@ -201,12 +201,12 @@ def log_record(record: Mapping[str, Any]) -> None:
     )
 
 
-def stops_path(base_dir: Path) -> Path:
+def stops_path(base_dir: Path, name: str = STOPS_FILE) -> Path:
     """Where the stop records of the data home ``base_dir`` are appended."""
-    return base_dir / "logs" / STOPS_FILE
+    return base_dir / "logs" / name
 
 
-def append_record(base_dir: Path, record: Mapping[str, Any]) -> bool:
+def append_record(base_dir: Path, record: Mapping[str, Any], name: str = STOPS_FILE) -> bool:
     """Append one stop record to :func:`stops_path` as a JSON line. Never raises.
 
     Answers whether the line was written.
@@ -217,7 +217,7 @@ def append_record(base_dir: Path, record: Mapping[str, Any]) -> bool:
     has already committed: a failure here costs this record, never the write.
     """
     try:
-        path = stops_path(base_dir)
+        path = stops_path(base_dir, name)
         ensure_directory(path.parent)  # 0700 inside the data home
         line = json.dumps(dict(record), ensure_ascii=True, separators=(",", ":"), default=str)
         rotate_jsonl_at(path, STOPS_MAX_BYTES)
@@ -231,7 +231,7 @@ def append_record(base_dir: Path, record: Mapping[str, Any]) -> bool:
                     lead = b"\n"
             fh.write(lead + line.encode("ascii") + b"\n")
     except Exception:  # noqa: BLE001 - see docstring: the store write already stands
-        logger.warning("AutoNudge: could not append a stop record to the stop file", exc_info=True)
+        logger.warning("could not append a stop record to %s", name, exc_info=True)
         return False
     return True
 

@@ -229,6 +229,10 @@ class _ChatTurn:
     _declined_grant_notices: "dict[str, str]"
     _deferred_cut_text: "str"
     died_notice: "_TurnDiedNote | None"
+    # For ``limit_stop_log``: when the turn began, its first limit line when it ends at one,
+    # and how many pieces of reply text came.
+    limit_stop: "dict[str, Any]"
+    limit_stop_texts: "int"
     _deferred_options_expiry: "bool"
     _deny_override: "DenyOverrideOffer | None"
     # The web term an organisation's ``ask`` rule names for this request, or ""

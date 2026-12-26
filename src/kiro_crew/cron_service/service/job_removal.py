@@ -14,7 +14,7 @@ it on each call (``seams``).
 
 Instance fields written: ``_fired_schedules``, ``_jobs``, ``_pending_removals``.
 
-Instance fields read: ``_load_failed``.
+Instance fields read: ``_load_failed``, ``_sessions``.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import logging
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Callable
 
-from kiro_crew import cron_script
+from kiro_crew import cron_script, limit_stop_log
 from kiro_crew.cron_service.model import DENY_ALLOW_EPOCH_PREFIX, DENY_ALLOW_GEN_PREFIX, CronJob
 from kiro_crew.cron_service.store import CronStoreUnreadable
 
@@ -437,6 +437,7 @@ def _remove_job_rows(self: CronService, removed_ids: set[str]) -> list[tuple[Cro
     """
     maker_jobs = self._jobs
     self._jobs = [j for j in maker_jobs if j.id not in removed_ids]
+    limit_stop_log.jobs_removed(self._sessions, removed_ids)
     return self._release_children_of_removed(removed_ids, maker_jobs=maker_jobs)
 
 

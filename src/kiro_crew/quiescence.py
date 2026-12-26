@@ -95,6 +95,14 @@ def note_user_input(sessions: Any, *, now: float | None = None) -> None:
         logger.debug("quiescence: could not record user input", exc_info=True)
 
 
+def since_user_input(sessions: Any) -> float | None:
+    """Seconds since a person last typed into a chat, or ``None`` if nobody has since boot."""
+    ledger = _ledger(sessions, create=False)
+    if ledger is None or ledger.last_input_at is None:
+        return None
+    return max(0.0, time.monotonic() - ledger.last_input_at)
+
+
 @dataclass(frozen=True)
 class Quiescence:
     """What an update would interrupt, and what it still has to wait out."""

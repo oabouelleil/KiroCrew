@@ -803,6 +803,11 @@ class SubagentInfo:
     _exec_timeout: Any = None
     # True while the run waits for a spent usage limit's reset: the stall flag skips it.
     _usage_limit_wait: bool = False
+    # For ``limit_stop_log``: how many pieces of text came, the output at the last refusal,
+    # and the waits in a row since.
+    _limit_stop_texts: int = 0
+    _limit_stop_output: tuple[int, int, int] = (0, 0, 0)
+    _limit_stop_waits: int = 0
     # True while the run waits for its own background jobs to end: the stall flag skips it.
     _jobs_wait: bool = False
     _force_dedicated: bool = False

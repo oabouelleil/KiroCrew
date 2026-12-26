@@ -16,6 +16,7 @@ import functools
 import json
 from typing import TYPE_CHECKING, Any
 
+from kiro_crew import limit_stop_log
 from kiro_crew.agent_capabilities import CapabilityError
 from kiro_crew.dashboard.chat_delivery import attachment_meta
 from kiro_crew.dashboard.chat_utils import (
@@ -513,6 +514,7 @@ async def _on_acp_error_card(turn: _ChatTurn, exc) -> None:
             "msg msg-err",
             meta=_unentitled_meta,
         )
+        limit_stop_log.turn_refused(turn, exc, (_unentitled_meta or {}).get("kind"))
         # The turn ended on a terminal provider/runtime error the user
         # must act on (a 5xx/throttle timeout, an unentitled model, a
         # malformed-request rejection). Ring the bell so an operator in

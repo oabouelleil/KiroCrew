@@ -13,7 +13,8 @@ it on each call (``seams``).
 Instance fields written: ``_history``, ``_interrupt_alerts``, ``_timeout_alerts``.
 
 Instance fields read: ``_dir``, ``_interrupt_alert``, ``_load_failed``, ``_on_job``,
-``_push_refresh``, ``_run_ending_alert``, ``_running``, ``_runs``, ``_timeout_alert``.
+``_push_refresh``, ``_run_ending_alert``, ``_running``, ``_runs``, ``_sessions``,
+``_timeout_alert``.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ import logging
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING
 
-from kiro_crew import cron_inflight, feature_days, platform_compat
+from kiro_crew import cron_inflight, feature_days, limit_stop_log, platform_compat
 from kiro_crew.cron_history import CronRunRecord
 from kiro_crew.cron_service.claims import RUN_CLAIM, _RunClaim
 from kiro_crew.cron_service.execution import (
@@ -300,6 +301,8 @@ async def _run_job_isolated(self: CronService, job: CronJob, claim: _RunClaim) -
                 prior_error_kind=prior_error_kind,
                 dispatched=claim.outcome_reset,
             )
+            if status == "success" and not job.run_skipped:
+                limit_stop_log.job_ran(self._sessions, job.id, exec_started_at, trigger)
         interrupted = terminal is not None and being_cancelled and status == "cancelled"
         if not interrupted:
             # A run that ended on its own, or that cancel() or the reaper filed:

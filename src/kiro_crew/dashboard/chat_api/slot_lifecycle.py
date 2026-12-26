@@ -874,9 +874,11 @@ async def _close_slot(
         if state._slots.pop(name, None) is slot:
             # Only now has the close become real: a refusal above leaves the chat open
             # with its waiting owner wakes.
+            from kiro_crew import limit_stop_log
             from kiro_crew.dashboard.crew_api_owner_bot_wake import chat_closed
 
             chat_closed(state, name)
+            limit_stop_log.chat_closed(state.sessions, name)
         # Release any blocking wait before cancelling the task: a question pending on
         # the blocking POST /api/ask-question path holds an MCP worker on an open
         # HTTP request, and the slot is going away, so nobody will answer its card.

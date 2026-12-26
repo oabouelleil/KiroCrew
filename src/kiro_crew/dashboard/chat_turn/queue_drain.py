@@ -73,6 +73,7 @@ from kiro_crew.dashboard.state import (
     _displaying_slot,
 )
 from kiro_crew.history_schema import DELAYED_DELIVERY_META_KEY, HUMAN_TURN_META_KEY
+from kiro_crew.limit_stop_log import VIA_META_KEY
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1561,6 +1562,8 @@ async def _start_next_queued_turn(
     _drained_meta.pop(REQUEUED_STEER_ROW_MID_META, None)
     # Queue plumbing for ``session_queue``'s ownership read; never row meta.
     _drained_meta.pop(SESSION_SEND_QUEUED_META, None)
+    # Read off the consumed entries (``limit_stop_log.turn_ended``).
+    _drained_meta.pop(VIA_META_KEY, None)
     # Queue plumbing like the steer mark above, read the way the channel origin is:
     # ANY consumed entry a channel hand-off stamped keeps the merged text content,
     # so a batch cannot smuggle a channel's "/clear" into a command by sitting

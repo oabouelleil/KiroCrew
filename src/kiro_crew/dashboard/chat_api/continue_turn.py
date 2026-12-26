@@ -470,6 +470,7 @@ async def continue_slot_turn(
             from kiro_crew.dashboard import card_send
             from kiro_crew.dashboard.deny_override import OUTSIDE_TEXT_META_KEY
             from kiro_crew.dashboard.session_control import containment_meta
+            from kiro_crew.limit_stop_log import via_meta
 
             # Admission stamp + provenance: recovery-kind entries are subject
             # to drain re-validation like any other externally admitted content, and
@@ -490,6 +491,7 @@ async def continue_slot_turn(
                 **resend_meta,
                 **_card_meta,
                 OUTSIDE_TEXT_META_KEY: _outside,
+                **via_meta(via, directive_user_origin or directive_channel_origin),
             }
             from kiro_crew.dashboard import stop_report_hold
 
