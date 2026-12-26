@@ -820,6 +820,7 @@ def _agent_section_fields(agent_data: dict) -> AgentConfig:
         refusal_fallback_model=_sections.coerce_refusal_fallback_model(
             section.get("refusal_fallback_model")
         ),
+        busy_retry_enabled=section.read("busy_retry_enabled", _safe_bool),
         reasoning_effort=section.get("reasoning_effort"),
         provider=section.get("provider"),
         mcp_registry_mode=section.read("mcp_registry_mode", _safe_bool),

@@ -213,6 +213,16 @@ class AgentConfig:
             "never silent — and a refusal from the fallback too is terminal.",
         ),
     )
+    busy_retry_enabled: bool = field(
+        default=False,
+        metadata=_meta(
+            "Try again after a busy service",
+            "When a chat stopped because the service was busy (a throttle, an overload, "
+            "a lost connection) and its quick retries are spent, the chat tries again by "
+            "itself about 5, 15 and 40 minutes after it stopped, then gives up. Off by "
+            "default. A new message, Resume, Stop or Cancel ends the wait.",
+        ),
+    )
     reasoning_effort: str = field(
         default="",
         metadata=_meta(

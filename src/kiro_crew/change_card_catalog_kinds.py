@@ -287,6 +287,9 @@ _SETTING_ORDER: dict[str, tuple[Any, ...]] = {
 #: before a card can show it.
 _CANNOT_WIDEN_SETTINGS: frozenset[str] = frozenset(
     {
+        # Whether a chat a busy service stopped tries again by itself, in its own
+        # approval mode: it spends credits but grants nothing.
+        "agent.busy_retry_enabled",
         "agent.chat_turn_timeout_secs",
         # Whether one harness's chats may pool into one agent process while the
         # sharing preview is on: process placement only, never what a chat can reach.

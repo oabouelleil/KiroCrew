@@ -24,6 +24,7 @@
         "spec_pins": {},
         "fallback_model": "auto",
         "refusal_fallback_model": "",
+        "busy_retry_enabled": false,
         "reasoning_effort": "",
         "provider": "acp",
         "mcp_registry_mode": false,
@@ -367,6 +368,20 @@
       "hasChildren": false,
       "enumValues": null,
       "defaultValue": ""
+    },
+    {
+      "path": "agent.busy_retry_enabled",
+      "kind": "core",
+      "type": "boolean",
+      "required": false,
+      "deprecated": false,
+      "sensitive": false,
+      "tags": [],
+      "label": "Try again after a busy service",
+      "help": "When a chat stopped because the service was busy (a throttle, an overload, a lost connection) and its quick retries are spent, the chat tries again by itself about 5, 15 and 40 minutes after it stopped, then gives up. Off by default. A new message, Resume, Stop or Cancel ends the wait.",
+      "hasChildren": false,
+      "enumValues": null,
+      "defaultValue": false
     },
     {
       "path": "agent.reasoning_effort",

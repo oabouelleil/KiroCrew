@@ -524,6 +524,7 @@ key-based route: see the `agent.strands_provider`, `agent.strands_model` and
 | `agent.tool_search_min_pct` | Tool-definition context threshold as a percentage; `0` with the token threshold also `0` always defers | `5` |
 | `agent.tool_search_min_tokens` | Tool-definition token threshold; `0` with the percentage threshold also `0` always defers | `50000` |
 | `agent.fallback_model` | Model used after the active model exhausts its transient-retry budget. `"auto"` defers to availability-aware routing; `""` disables fallback | `"auto"` |
+| `agent.busy_retry_enabled` | When a chat stopped because the service was busy (a throttle, an overload, a lost connection) and its quick retries are spent, the chat tries again by itself about 5, 15 and 40 minutes after it stopped, then gives up. A new message, Resume, Stop or Cancel ends the wait, and so does a gateway restart. Also set in Settings → Chat → Model → **Try again after a busy service**. See [Dashboard](dashboard.md) | `false` |
 | `agent.refusal_fallback_model` | Model one declined message is retried on when the active model's content filter refuses it (single-message; the primary returns on the next turn). `"auto"` uses the model the provider's refusal recommends; `""` disables the retry | `""` |
 | `agent.max_channels` | Max concurrent agent channels (1-5) | `1` |
 | `agent.max_channel_agents` | Max agents per channel (1-10) | `3` |
