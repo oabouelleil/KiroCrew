@@ -54,6 +54,13 @@ INTERRUPT_GRACE_SECS = INSTALLER_TIMEOUT_TERM_GRACE_SECS + 15.0
 #: Longest of the child's output kept for the log and the error.
 _OUTPUT_TAIL_CHARS = 1500
 
+#: What the child prints when it stops at uncommitted changes. Nobody can answer its
+#: question at boot, which counts as N, and N exits 0.
+_KEPT_CHANGES = "Aborted. Your changes were kept; nothing was updated."
+
+#: What the child prints when it stops at commits its upstream does not have.
+_KEPT_COMMITS = "This checkout has diverged from"
+
 #: How long the installer helper must stay running before this process exits.
 #: The helper waits for this process to exit, so a helper gone by then has failed
 #: to start, and nothing else would start the gateway again.
@@ -238,6 +245,7 @@ async def _run_apply_child() -> tuple[bool, str]:
     except asyncio.CancelledError:
         await _stop_apply_child(proc)
         raise
+    ok = proc.returncode == 0 and _KEPT_CHANGES.encode() not in (out or b"")
     try:
         # The context's redactor applies a loaded companion's patterns too; a
         # standalone install gets the same ``security.redact`` as before. The tail
@@ -246,16 +254,25 @@ async def _run_apply_child() -> tuple[bool, str]:
             text = redact_via_context((out or b"").decode("utf-8", "replace")).strip()
     except PlatformCompositionError:
         # No redactor we can trust: withhold the output rather than show it raw.
-        return proc.returncode == 0, ""
+        return ok, ""
     tail = text[-_OUTPUT_TAIL_CHARS:]
-    return proc.returncode == 0, tail
+    return ok, tail
 
 
 def _failure_reason(tail: str) -> str:
     """One line for the dashboard from the failed apply's output."""
+    for stopped_at, kept in (
+        (_KEPT_CHANGES, "the uncommitted changes in this checkout"),
+        (_KEPT_COMMITS, "the commits that only this checkout has"),
+    ):
+        if stopped_at in tail:
+            # Not the output's last line: for commits, that is the command that discards them.
+            return (
+                f"The update stopped to keep {kept}. To update without losing them, run "
+                "`kirocrew update` in a terminal and follow its steps."
+            )
     if "EOFError" in tail:
-        # The updater asked a question (local changes it would discard) and nobody
-        # could answer at boot.
+        # A policy's own update command asked a question and nobody could answer at boot.
         return "The update needs your confirmation. Run `kirocrew update` in a terminal."
     lines = [line.strip() for line in tail.splitlines() if line.strip()]
     return lines[-1] if lines else "the update command failed"

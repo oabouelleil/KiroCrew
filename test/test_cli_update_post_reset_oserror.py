@@ -6,15 +6,18 @@ release install, node, the memory snapshot) are stubbed.
 
 from __future__ import annotations
 
+import asyncio
 import io
 import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
-from kiro_crew import cli_server, kiro_cli
+from kiro_crew import cli_server, kiro_cli, update_boot_apply, update_next_start
 from kiro_crew.frontend import FrontendBuildResult
 from kiro_crew.testing.wait import FALLBACK_TIMEOUT_SECS
 
@@ -112,6 +115,49 @@ def test_a_dirty_tree_with_no_terminal_keeps_the_changes_and_says_so(
 
     assert stop.value.code == 0
     assert "Aborted. Your changes were kept; nothing was updated." in capsys.readouterr().out
+    assert _git(checkout, "rev-parse", "HEAD") == before
+    assert (checkout / "a.txt").read_text(encoding="utf-8") == "edited\n"
+
+
+@pytest.mark.parametrize(
+    ("committed", "kept"),
+    [
+        (False, "the uncommitted changes in this checkout"),
+        (True, "the commits that only this checkout has"),
+    ],
+    ids=["uncommitted-changes", "own-commit"],
+)
+def test_an_armed_update_that_stops_to_keep_local_work_tells_the_dashboard(
+    checkout, monkeypatch, capsys, tmp_path, committed, kept
+) -> None:
+    """The boot apply reads the real update's output, so neither can change alone."""
+    (checkout / "a.txt").write_text("edited\n", encoding="utf-8")
+    if committed:
+        _git(checkout, "commit", "-q", "-a", "-m", "mine")
+    before = _git(checkout, "rev-parse", "HEAD")
+    monkeypatch.setenv("KIROCREW_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv(update_boot_apply.DESKTOP_HOSTED_ENV, raising=False)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
+    with pytest.raises(SystemExit) as stop:
+        cli_server._update()
+    output = capsys.readouterr().out.encode()
+
+    async def finished_update(*argv, **kwargs):
+        return SimpleNamespace(
+            returncode=stop.value.code, communicate=AsyncMock(return_value=(output, None))
+        )
+
+    restarts: list[tuple] = []
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", finished_update)
+    monkeypatch.setattr(update_boot_apply, "_reexec", lambda *target: restarts.append(target))
+    update_next_start.arm("1.0.0", behind=1)
+
+    asyncio.run(update_boot_apply.apply_armed_update_at_boot())
+
+    state = update_next_start.read()
+    assert state.pending_apply_error.startswith(f"The update stopped to keep {kept}.")
+    assert "--force" not in state.pending_apply_error
+    assert state.armed is False and restarts == []
     assert _git(checkout, "rev-parse", "HEAD") == before
     assert (checkout / "a.txt").read_text(encoding="utf-8") == "edited\n"
 

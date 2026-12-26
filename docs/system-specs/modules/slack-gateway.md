@@ -1199,7 +1199,11 @@ take the hold in `cli.main` after argument parsing.
   the metadata version of the distribution `distribution_name()` names: `kirocrew-lts`
   on an LTS build that installed it, else `kirocrew`) differs from the running one. A
   failure clears the arm, keeps the old version and sets `pending_apply_error` (a
-  crash loop gives up after three starts). A git checkout behind its upstream arms with
+  crash loop gives up after three starts). A child that stops to keep uncommitted changes
+  counts as a failure although it exits 0 (nobody answers its question at boot, which
+  counts as N). For it, and for a checkout with commits of its own, the error says what the
+  update stopped to keep and points to `kirocrew update` in a terminal, which prints the
+  commands that keep it. A git checkout behind its upstream arms with
   that commit distance (`armed_behind`, from the check's `commits_behind`), so its
   apply runs even when the armed version is the running one (a pull need not bump
   `__version__`) and it re-execs after a successful apply whether or not the version
