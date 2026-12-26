@@ -3908,7 +3908,12 @@
       "footer_both_prefill_project_directory": "Avvia e Aggiungi a questa sessione mettono entrambi il prompt in una casella del messaggio. La nuova chat si apre nella directory di progetto di questa sessione.",
       "footer_worktree_prefills": "Avvia in una copia separata apre una nuova sessione su una copia nuova di questo progetto, in una nuova cartella accanto, con il prompt nella sua casella del messaggio. I tuoi file attuali e questa sessione restano come sono. Aggiungi a questa sessione mette il prompt nella tua casella del messaggio.",
       "show_prompt": "Mostra prompt",
-      "hide_prompt": "Nascondi prompt"
+      "hide_prompt": "Nascondi prompt",
+      "jj_copy_is_git": "Questa copia è fatta con git, quindi jj non ci funziona.",
+      "jj_repository_has_no_git": "Non è stata creata nessuna copia, perché {{productName}} crea le copie con git e questo repository non ha un .git.",
+      "jj_folder_has_no_git": "Non è stata creata nessuna copia, perché {{productName}} crea le copie con git e questa cartella non ha un .git.",
+      "jj_give_it_git": "{{reason}} Per aggiungerne uno:<command/>",
+      "jj_or_add_to_session": "Oppure aggiungi il follow-up a questa sessione."
     },
     "inboundLinkChip": {
       "driven_from": "Pilotata da {{label}}",

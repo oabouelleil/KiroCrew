@@ -3744,7 +3744,12 @@
       "footer_both_prefill_project_directory": "“开始”和“添加到此会话”都只会把提示词放进消息框。新聊天会在此会话的项目目录中打开。",
       "footer_worktree_prefills": "“在单独副本中开始”会在旁边新建文件夹，放入此项目的全新副本，在其中打开新会话并把提示词放进消息框。你当前文件和此会话保持不变。“添加到此会话”会把提示词放进你的消息框。",
       "show_prompt": "显示提示词",
-      "hide_prompt": "隐藏提示词"
+      "hide_prompt": "隐藏提示词",
+      "jj_copy_is_git": "此副本用 git 创建，因此 jj 在其中无法使用。",
+      "jj_repository_has_no_git": "未创建副本，因为 {{productName}} 用 git 创建副本，而此仓库没有 .git。",
+      "jj_folder_has_no_git": "未创建副本，因为 {{productName}} 用 git 创建副本，而此文件夹没有 .git。",
+      "jj_give_it_git": "{{reason}}要添加 .git：<command/>",
+      "jj_or_add_to_session": "或者将后续操作添加到此会话。"
     },
     "inboundLinkChip": {
       "driven_from": "由 {{label}} 驱动",

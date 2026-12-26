@@ -3908,7 +3908,12 @@
       "footer_both_prefill_project_directory": "Iniciar e Adicionar a esta sessão colocam o prompt em uma caixa de mensagem. O novo chat abre no diretório de projeto desta sessão.",
       "footer_worktree_prefills": "Iniciar em uma cópia separada abre uma nova sessão em uma cópia nova deste projeto, em uma pasta nova ao lado dele, com o prompt na caixa de mensagem dela. Seus arquivos atuais e esta sessão continuam como estão. Adicionar a esta sessão coloca o prompt na sua caixa de mensagem.",
       "show_prompt": "Mostrar prompt",
-      "hide_prompt": "Ocultar prompt"
+      "hide_prompt": "Ocultar prompt",
+      "jj_copy_is_git": "Esta cópia é feita com git, então o jj não funciona nela.",
+      "jj_repository_has_no_git": "Nenhuma cópia foi feita, porque o {{productName}} faz as cópias com git e este repositório não tem um .git.",
+      "jj_folder_has_no_git": "Nenhuma cópia foi feita, porque o {{productName}} faz as cópias com git e esta pasta não tem um .git.",
+      "jj_give_it_git": "{{reason}} Para adicionar um:<command/>",
+      "jj_or_add_to_session": "Ou adicione o acompanhamento a esta sessão."
     },
     "inboundLinkChip": {
       "driven_from": "Controlada por {{label}}",

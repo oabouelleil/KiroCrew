@@ -3908,7 +3908,12 @@
       "footer_both_prefill_project_directory": "Démarrer et Ajouter à cette session placent tous deux le prompt dans une zone de message. Le nouveau chat s’ouvre dans le répertoire de projet de cette session.",
       "footer_worktree_prefills": "Démarrer dans une copie séparée ouvre une nouvelle session sur une copie neuve de ce projet, dans un nouveau dossier à côté, avec le prompt dans sa zone de message. Tes fichiers actuels et cette session restent tels quels. Ajouter à cette session place le prompt dans ta zone de message.",
       "show_prompt": "Afficher le prompt",
-      "hide_prompt": "Masquer le prompt"
+      "hide_prompt": "Masquer le prompt",
+      "jj_copy_is_git": "Cette copie est faite avec git, donc jj n’y fonctionne pas.",
+      "jj_repository_has_no_git": "Aucune copie n’a été faite, car {{productName}} fait ses copies avec git et ce dépôt n’a pas de .git.",
+      "jj_folder_has_no_git": "Aucune copie n’a été faite, car {{productName}} fait ses copies avec git et ce dossier n’a pas de .git.",
+      "jj_give_it_git": "{{reason}} Pour lui en donner un :<command/>",
+      "jj_or_add_to_session": "Ou ajoute le suivi à cette session."
     },
     "inboundLinkChip": {
       "driven_from": "Pilotée depuis {{label}}",

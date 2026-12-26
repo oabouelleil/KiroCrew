@@ -79,7 +79,7 @@ from typing import Callable, Literal
 
 from aiohttp import web
 
-from kiro_crew import platform_compat
+from kiro_crew import jj_repository, platform_compat
 from kiro_crew.browser_harness.retiring_lock import RetiringLock, lock_for
 from kiro_crew.dashboard.chat_handlers import deny_non_dashboard_caller
 from kiro_crew.dashboard.handlers import worktree_leftovers as leftovers
@@ -400,8 +400,11 @@ def _toplevel_probe(repo: str) -> tuple[str | None, str]:
     credential scrub keeps ``LANG``, so a localized git would otherwise answer in
     words it does not know. When the hook-config scan's git is the one that
     refuses, the stderr is that git's own, not the scan's display-clipped error,
-    so a long ``gitdir:`` path cannot cut git's reason off.
+    so a long ``gitdir:`` path cannot cut git's reason off. git is not asked about a
+    jj repository without ``.git``: it would answer for a repository further up.
     """
+    if jj_repository.root_without_git(repo) is not None:
+        return None, "fatal: not a git repository"
     env = {**os.environ, "LC_ALL": "C", "LANGUAGE": "C"}
     probe = _run_git(["rev-parse", "--show-toplevel"], repo, env=env, scan_git_stderr=True)
     top = git_path_output(probe.stdout) if probe.returncode == 0 else ""

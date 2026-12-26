@@ -20,7 +20,7 @@ try:  # Windows-only module; absent on POSIX.
 except ImportError:  # pragma: no cover - POSIX
     msvcrt = None  # type: ignore[assignment]
 
-from kiro_crew import git_coord_output, platform_compat
+from kiro_crew import git_coord_output, jj_repository, platform_compat
 from kiro_crew.git_worktree_scope import git_path_output
 from kiro_crew.sandbox import (
     create_subprocess_limited,
@@ -1141,6 +1141,8 @@ async def _read_git_output(
 
 
 async def _is_git_repo(path: str) -> bool:
+    if await asyncio.to_thread(jj_repository.root_without_git, path) is not None:
+        return False  # git would answer for a repository further up
     # git runs against an agent-selected repo whose local hooks and config can
     # execute code, so route through the sandbox chokepoint (OS isolation +
     # credential-scrubbed env).

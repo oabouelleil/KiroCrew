@@ -21,6 +21,8 @@ import logging
 from dataclasses import replace
 from typing import Any
 
+from kiro_crew import jj_repository
+
 logger = logging.getLogger(__name__)
 
 #: The one value ``spawn_run``'s ``isolate`` takes.
@@ -84,13 +86,16 @@ def completion_note(run_id: str, made: Any) -> str:
     """The completion event's line for run *run_id*'s worktree: where, and its commits.
 
     At most 20 short shas of ``base..HEAD`` and the count of all of them, or that
-    there were none. Never raises.
+    there were none. A checkout worked on with jj also learns that jj does not work
+    in the copy. Never raises.
     """
     from kiro_crew.crewmate_worktree import remove_run_worktree
 
+    source = jj_repository.jj_root(made.source_cwd)
+    uses_jj = source is not None and jj_repository.git_beside_jj(source) is not None
     head = (
         f"Note: Agent `{run_id}` worked in its own git worktree {made.path} "
-        f"(detached at {made.base[:12]})"
+        f"(detached at {made.base[:12]}{'; jj does not work in it' if uses_jj else ''})"
     )
     report = remove_run_worktree(made.path, made.base, run_id, remove=False)
     if report.commit_count == 0:

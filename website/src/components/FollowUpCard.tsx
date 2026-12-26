@@ -2,8 +2,10 @@ import { sliceCodePoints } from '../utils/codePoints'
 import { memo, useEffect, useId, useRef, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { ChevronDown, ChevronRight, GitBranch, Lightbulb, MessageSquarePlus, Plus, Send, X } from 'lucide-react'
+import type { ProjectJj } from '../api/client/files'
 import type { FollowupItem } from '../store/chatSlice'
 import ErrorNotice from './ErrorNotice'
+import { CopyCommandButton } from './settingRef/CopyCommandButton'
 import { SettingsLink } from './SettingsLink'
 import { reportUiControlClick } from '../lib/uiControlTelemetry'
 
@@ -64,6 +66,9 @@ export interface FollowUpCardProps {
    * card treats it like no repository: the primary action is a plain new chat.
    */
   enclosingRepoRoot?: string
+  /** Set when the person works in the project with jj. The footer then says what that means
+   *  for a separate copy, which is made with git. */
+  projectJj?: ProjectJj
   /**
    * The person's "Send follow-ups with one click" setting. Off (the default),
    * Start opens the new session with the prompt in its message box; on, Start
@@ -100,6 +105,29 @@ function followupPromptHasMore(prompt: string): boolean {
   return lines.length > PROMPT_PREVIEW_LINES || lines.join('\n').length > PROMPT_PREVIEW_CHARS
 }
 
+/** jj does not work in a git worktree, and a repository without a `.git` gets no worktree. */
+function JjCopyNote({ git, command }: ProjectJj) {
+  if (git === 'here') return <p className="mt-1">{i18nT('components.followUpCard.jj_copy_is_git')}</p>
+  const reason = git === 'main_folder'
+    ? i18nT('components.followUpCard.jj_folder_has_no_git')
+    : i18nT('components.followUpCard.jj_repository_has_no_git')
+  if (!command) return <p className="mt-1">{reason}</p>
+  const commandToCopy = (
+    <span className="my-1 flex items-center gap-1">
+      <code className="rounded border border-border bg-bg px-1.5 py-1 font-mono text-text [overflow-wrap:anywhere]">{command}</code>
+      <CopyCommandButton text={command} label={i18nT('components.markdownRenderer.copy_chip_name', { text: command })} />
+    </span>
+  )
+  return (
+    <>
+      <p className="mt-1">
+        <Trans i18nKey="components.followUpCard.jj_give_it_git" values={{ reason }} components={{ command: commandToCopy }} />
+      </p>
+      <p>{i18nT('components.followUpCard.jj_or_add_to_session')}</p>
+    </>
+  )
+}
+
 /**
  * Agent-authored follow-up suggestions, rendered above the composer.
  *
@@ -129,6 +157,7 @@ function FollowUpCard({
   projectDir,
   projectIsRepo,
   enclosingRepoRoot,
+  projectJj,
   startSends = false,
 }: FollowUpCardProps) {
   useLanguageGeneration() // memo() bails out of the provider-level repaint; subscribe directly
@@ -345,6 +374,7 @@ function FollowUpCard({
               ? i18nT('components.followUpCard.footer_both_prefill_project_directory')
               : i18nT('components.followUpCard.footer_both_prefill')}
         </span>
+        {projectJj && <JjCopyNote {...projectJj} />}
       </div>
     </div>
   )

@@ -38,6 +38,7 @@ if TYPE_CHECKING:
         git_path_output,
         is_sensitive_canonical_path,
         is_sensitive_path,
+        jj_repository,
         load_window_off_loop,
         nested_repo_config_keys,
         no_index_diff,
@@ -84,8 +85,11 @@ def _probe_git_dir(base: str, env: dict) -> tuple[int, str]:
 
     ``rev-parse --git-dir`` owns repository discovery. Stdout is unused and
     discarded. Stderr is hard-capped before decoding so a repository cannot make
-    this polling endpoint buffer an unbounded diagnostic.
+    this polling endpoint buffer an unbounded diagnostic. git is not asked about a
+    jj repository without ``.git``: it would answer for a repository further up.
     """
+    if jj_repository.root_without_git(base) is not None:
+        return 128, "fatal: not a git repository"
     rc, stderr, truncated = _run_git_bounded(
         ["git", "rev-parse", "--git-dir"],
         cwd=base,

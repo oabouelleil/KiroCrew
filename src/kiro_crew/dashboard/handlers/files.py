@@ -58,6 +58,7 @@ from aiohttp.multipart import BodyPartReader  # noqa: F401
 
 from kiro_crew import (  # noqa: F401
     executors,
+    jj_repository,
     pinned_fs,
     platform_compat,
     redaction_seams,
@@ -272,6 +273,7 @@ from kiro_crew.dashboard.file_api.project_dirs import (  # noqa: F401
     _resolve_project_git,
     _slot_git_repo_snapshot,
     _slot_project_snapshot,
+    _with_jj,
     api_project_git,
 )
 from kiro_crew.dashboard.file_api.project_tree import (  # noqa: F401

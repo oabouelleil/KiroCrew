@@ -20,6 +20,7 @@ if TYPE_CHECKING:
         app_owns_slot_session,
         config_dir,
         is_sensitive_canonical_path,
+        jj_repository,
         platform_compat,
         redact,
         safe_read_prefix,
@@ -283,6 +284,24 @@ def _project_git_branch(base: str) -> dict:
     return out
 
 
+def _with_jj(base: str, info: dict) -> dict:
+    """*info*, git's answer for *base*, plus ``jj`` when *base* is worked on with jj.
+
+    ``repo`` keeps meaning a git repository. ``jj.git`` says where the ``.git`` is
+    (:func:`jj_repository.git_beside_jj`), because Kiro Crew makes separate copies with
+    git. ``jj.command`` gives the folder one, and is left out when jj would refuse it or
+    redaction would change it.
+    """
+    found = jj_repository.git_beside_jj(base)
+    if found is None:
+        return info
+    where, command = found
+    jj = {"git": where}
+    if command and redact(command) == command:
+        jj["command"] = command
+    return {**info, "jj": jj}
+
+
 def _match_known_project_for(slot_projects: list[str], raw: str) -> str | None:
     """Build the allow-list and match *raw* against it. Worker-thread only.
 
@@ -311,7 +330,7 @@ def _resolve_project_git(project: str) -> tuple[str, str, dict]:
         return "not_a_dir", base, {}
     if is_sensitive_canonical_path(base):
         return "sensitive", base, {}
-    return "ok", base, _project_git_branch(base)
+    return "ok", base, _with_jj(base, _project_git_branch(base))
 
 
 async def api_project_git(request: web.Request) -> web.Response:

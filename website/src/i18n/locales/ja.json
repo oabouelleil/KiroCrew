@@ -3744,7 +3744,12 @@
       "footer_both_prefill_project_directory": "「開始」と「このセッションに追加」は、どちらもプロンプトを入力欄に入れるだけです。新しいチャットはこのセッションのプロジェクトディレクトリで開きます。",
       "footer_worktree_prefills": "「別のコピーで開始」は、このプロジェクトの新しいコピーを隣の新しいフォルダーに作り、そこで新しいセッションを開いてプロンプトを入力欄に入れます。今のファイルとこのセッションはそのままです。「このセッションに追加」はプロンプトを入力欄に入れます。",
       "show_prompt": "プロンプトを表示",
-      "hide_prompt": "プロンプトを隠す"
+      "hide_prompt": "プロンプトを隠す",
+      "jj_copy_is_git": "このコピーは git で作るため、その中では jj は動きません。",
+      "jj_repository_has_no_git": "コピーは作成されませんでした。{{productName}} は git でコピーを作りますが、このリポジトリには .git がありません。",
+      "jj_folder_has_no_git": "コピーは作成されませんでした。{{productName}} は git でコピーを作りますが、このフォルダーには .git がありません。",
+      "jj_give_it_git": "{{reason}}.git を追加するには：<command/>",
+      "jj_or_add_to_session": "または、フォローアップをこのセッションに追加してください。"
     },
     "inboundLinkChip": {
       "driven_from": "{{label}}から駆動中",

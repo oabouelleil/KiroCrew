@@ -2072,7 +2072,12 @@
       "footer_both_prefill_project_directory": "Start and Add to this session both put the prompt in a message box. The new chat opens in this session's project directory.",
       "footer_worktree_prefills": "Start in a separate copy opens a new session on a fresh copy of this project, in a new folder next to it, with the prompt in its message box. Your current files and this session stay as they are. Add to this session puts the prompt in your message box.",
       "show_prompt": "Show prompt",
-      "hide_prompt": "Hide prompt"
+      "hide_prompt": "Hide prompt",
+      "jj_copy_is_git": "This copy is made with git, so jj doesn't work in it.",
+      "jj_repository_has_no_git": "No copy was made, because {{productName}} makes copies with git, and this repository has no .git.",
+      "jj_folder_has_no_git": "No copy was made, because {{productName}} makes copies with git, and this folder has no .git.",
+      "jj_give_it_git": "{{reason}} To give it one:<command/>",
+      "jj_or_add_to_session": "Or add the follow-up to this session."
     },
     "inboundLinkChip": {
       "driven_from": "Driven from {{label}}",

@@ -287,6 +287,35 @@ describe('FollowUpCard', () => {
     expect(screen.getByText(/The new chat opens in this session's project directory/i)).toBeInTheDocument()
   })
 
+  it('says beside the worktree footer that jj does not work in the copy', () => {
+    setup({ projectIsRepo: true, projectJj: { git: 'here' } })
+    expect(screen.getByRole('button', { name: 'Start in a separate copy' }))
+      .toHaveAccessibleDescription(/puts the prompt in your message box\. This copy is made with git, so jj doesn't work in it\.$/)
+    expect(screen.queryByTestId('copy-command-button')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['none', 'jj git colocation enable', 'repository'],
+    ['none', 'jj -R ../app git colocation enable', 'repository'],
+    ['main_folder', 'jj git colocation enable', 'folder'],
+  ] as const)('names the command that gives a jj %s its .git: %s', async (git, command, lacking) => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    setup({ projectIsRepo: false, projectJj: { git, command } })
+    expect(screen.getByText(`No copy was made, because Kiro Crew makes copies with git, and this ${lacking} has no .git. To give it one:`)).toBeInTheDocument()
+    expect(screen.getByText('Or add the follow-up to this session.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: `Copy ${command}` }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(command))
+    vi.unstubAllGlobals()
+  })
+
+  it('gives only the reason when jj would refuse the command', () => {
+    setup({ projectIsRepo: false, projectJj: { git: 'none' } })
+    expect(screen.getByText(/and this repository has no \.git\.$/)).toBeInTheDocument()
+    expect(screen.queryByText(/to give it one|or add the follow-up/i)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('copy-command-button')).not.toBeInTheDocument()
+  })
+
   it('says where the one-click new chat opens when the project is not a git repo', () => {
     setup({ projectIsRepo: false, startSends: true })
     expect(screen.getByText(/sends the prompt as the first message of a new chat in this session's project directory/i)).toBeInTheDocument()

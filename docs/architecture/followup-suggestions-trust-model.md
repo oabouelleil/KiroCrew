@@ -120,7 +120,8 @@ with no app identity to check.
 - Sensitive paths are refused, and the destination directory is derived
   server-side (never supplied by the caller) and must not already exist.
 - **A refusal says why git refused.** A `repo` git cannot open as a work tree
-  is a 400 whose `code` names git's reason (`not_a_git_repository`,
+  is a 400 whose `code` names git's reason (`not_a_git_repository`, also for a
+  jj repository without a `.git`, where git is not asked,
   `broken_gitfile` for a `.git` file naming a missing or invalid git directory,
   `git_dubious_ownership`, `git_permission_denied`, else `git_probe_failed`)
   and whose `detail` is git's own line for it, redacted, because the `gitdir:`
