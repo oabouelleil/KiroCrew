@@ -2,91 +2,69 @@
 
 > Working notes on a personal fork. This is not an official Kiro Crew document, and the maintainers have not agreed to anything here.
 
-**Status on 25 December 2026:** research is running. Nothing here is decided until the research and the critical reviews are done.
+**Status on 26 December 2026:** a direction is chosen. Eight changes are built, the next ones are being built, and the rest is a plan.
 
-A *harness* is the agent program that runs a chat, such as Kiro Agent, Claude Code or Codex. Kiro Crew can run several, but ordinary chats all follow one default. This work asks how people and agents should choose a harness, whether a running chat should ever move to another one, and which settings each harness should keep for itself. The main finding so far is that moving a chat seems to cost knowledge more than tokens.
+A *harness* is the agent program that runs a chat, such as Kiro Agent, Claude Code or Codex. Kiro Crew can run several, but ordinary chats all follow one default. This work lets you and your agents use them side by side, by one rule: **a chat stays on its harness. When a person, an agent or a usage limit needs another one, the work goes on in a new chat that can look things up in the old one.**
 
-## What we are trying to fix, and for whom
+## What you get, in build order
 
-- **People with several harnesses** cannot choose one when they open a chat. They change the default for every chat, or set up a separate Bot.
-- **People who reach a usage limit** cannot move just that chat to a harness that still has room.
-- **Agents that hand out work** can [choose a harness for a sub-agent](https://github.com/kirodotdev/KiroCrew/pull/18150). For a full session, the choice is [behind a preview](https://github.com/kirodotdev/KiroCrew/pull/33659) that is off by default.
-- **People with one harness** should notice no change.
+### Built
 
-## What we have learned so far
+Each link opens the change's branch on this fork.
 
-*Checked* means read in the code or on GitHub on 25 December 2026, at upstream commit [`8a23ec85c7`](https://github.com/kirodotdev/KiroCrew/tree/8a23ec85c7874ace6f8bb3cee14e70268e997c08). We have not run any of it yet.
+- **A limit shows its exact reset,** when the harness gives one. A spent quota is no longer retried as if the service were busy. ([`fix/quota-error-final-limit`](https://github.com/oabouelleil/KiroCrew/tree/fix/quota-error-final-limit))
+- **A limit pauses only its own harness.** Background work on the others goes on. ([`fix/usage-limit-pause-per-harness`](https://github.com/oabouelleil/KiroCrew/tree/fix/usage-limit-pause-per-harness))
+- **A failed start keeps the old session.** A chat whose new harness can't start can go back to where it was. ([`fix/failed-harness-start-keeps-conversation`](https://github.com/oabouelleil/KiroCrew/tree/fix/failed-harness-start-keeps-conversation))
+- **Sub-agents say why they can't go on.** When their harness can't start, a follow-up or retry is refused with the reason. ([`fix/subagent-refuse-missing-harness`](https://github.com/oabouelleil/KiroCrew/tree/fix/subagent-refuse-missing-harness))
+- **Settings says what doesn't run,** when the harness in use doesn't offer your default model or effort. ([`fix/settings-names-running-model`](https://github.com/oabouelleil/KiroCrew/tree/fix/settings-names-running-model))
+- **Agents see how full each plan is,** in `resource_status`. So far only the Kiro account and a running Codex give numbers. ([`feat/harness-limits-tool`](https://github.com/oabouelleil/KiroCrew/tree/feat/harness-limits-tool))
+- **Each harness keeps its own default model and effort.** Switch away and back, and your first pick is there again. ([`fix/default-model-per-harness`](https://github.com/oabouelleil/KiroCrew/tree/fix/default-model-per-harness))
+- **An agent finds old tool output by a few words.** Given an old chat's ID, it can search what tools printed there, and read it. ([`feat/search-one-chat-tool-output`](https://github.com/oabouelleil/KiroCrew/tree/feat/search-one-chat-tool-output))
 
-| What we found | State |
-|---|---|
-| A Bot's chat already moves when its harness changes, and its recent messages go with it ([#25485](https://github.com/kirodotdev/KiroCrew/pull/25485), [#54262](https://github.com/kirodotdev/KiroCrew/pull/54262)). | Checked |
-| A move copies the newest messages, [up to 80,000 characters](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/src/kiro_crew/context_assembly/replay.py#L328-L330) or about 20,000 tokens. [Smaller models get less](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/src/kiro_crew/context_assembly/replay.py#L649-L659), down to a fifth of that. The newest message always goes in full. | Checked |
-| Tool calls, tool results and reasoning are [not copied](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/src/kiro_crew/context_assembly/replay.py#L23-L35), and neither are images. | Checked |
-| A usage limit on one harness also [pauses background work on the others](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/src/kiro_crew/usage_limit_pause.py#L37-L39) until it resets. | Checked |
-| Agents can ask [how much of the Kiro account is used](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/src/kiro_crew/diagnose_probes.py#L972). We found nothing like it for Codex or Claude. | Checked |
-| Another project, T3 Code, also [moves chats between providers](https://github.com/pingdotgg/t3code/blob/f8e38a8de7cde3c849f4cb7e624a7149ea5710ee/docs/user/portable-handoffs.md). It sends up to 16,000 tokens by default, and the agent can look up the rest. | Checked in its documentation |
-| How well an agent carries on after a move. | Not yet checked |
-| Whether hooks, tool limits and approval rules still apply on the next harness. | Not yet checked |
-| Whether moving after a long break costs no more than staying, because the first harness must read the whole chat again. | Not yet checked |
+### Being built
 
-### What a chat keeps and loses in a move today
+- **Old chats stay.** When you change the default, old chats keep their harness. One button moves them to the new default, and it asks first.
+- **After a busy service, a chat tries again by itself** for up to 45 minutes. It's off at first. This is step 1 of a wait that lasts. Steps 2 and 3 are planned below.
+- **Conductors hear.** A conductor is an agent that hands work to other chats. It learns when a worker is at its limit or needs an OK, and can hand the work to another.
+- **A count of stops,** only for this fork: how often a limit or a busy service stops work. It holds no text and stays on your computer.
+- **A list of old tool calls.** When a chat starts again from its text, its agent sees which calls it had made, and can read their results.
 
-The person still sees the whole chat. The diagram shows what the next harness gets.
+### Planned, roughly in this order
 
-```mermaid
-flowchart LR
-    accTitle: What a chat keeps and loses when it moves to another harness today
-    accDescr: The newest messages, up to a size limit, go to a new session on the next harness. Older messages, tool calls and results, reasoning and images do not. The first harness's own session is not reused, so moving back is another move.
-    A["Chat on harness A"] --> M{"Move"}
-    M -->|"kept"| K["Newest messages,<br/>up to a size limit"]
-    K --> B["New session<br/>on harness B"]
-    M -->|"not passed on"| L["Older messages<br/>Tool calls and results<br/>Reasoning<br/>Images"]
-    M -->|"not reused"| S["Harness A's own session"]
-```
+- **A wait that lasts,** steps 2 and 3:
+  - **Step 2:** at a limit, what arrives by itself is held, such as loops and job results. After the reset, waiting chats start one after another.
+  - **Step 3:** the wait survives a restart, and a switch, off at first, lets chats go on by themselves after a limit. This step is built only if the count shows that limits really stop work.
+- **An agent looks up its own chat's past** without asking you to click each time.
+- **Continue in a new chat,** on the same harness. The new chat gets the latest messages and can search the old one, which stays as it was.
+- **A harness for each new chat.** You pick it when you open the chat. One list, empty at first, says where your agents may send work.
+- **Continue with another harness.** You see first what goes to the other provider, and the button names it: "Send to Codex". Private chats, Bots, app chats and chats that others wrote in are left out.
 
-### Four assumptions that look wrong
+## What it doesn't do, and why
 
-1. **"Moving a long chat is expensive."** The copy has a size limit, so past that point a longer chat adds no tokens to it. It only loses more. When upstream [measured a similar trim](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/docs/request-for-change/rfc-worker-context-cap.md#31-what-leaves-the-context) on one machine, tool calls, their output and reasoning made up 83% of what was dropped, and conversation text 3%. *The limit is checked. The effect on real work is not.*
-2. **"Chat length tells you when to move."** How much the work depends on tool results probably matters more. *Not yet checked.*
-3. **"Each harness has its own limit."** A [proposal for the protocol that harnesses speak](https://agentclientprotocol.com/rfds/quotas-and-limits) says a limit belongs to the account. Two harnesses on one account may run out together. *The proposal is checked. Real accounts are not.*
-4. **"An agent can know when a limit will run out."** The same proposal reports how much is used and when it resets, not when it will run out. Any forecast would be our own guess. *Checked.*
+- **Agents don't carry a chat to another harness by themselves.** They can start new work with a short brief on harnesses you've listed, and ask you for the rest. Nothing shows yet that more is needed, and a maintainer's review said that sending a transcript to another provider ["is a human decision"](https://github.com/kirodotdev/KiroCrew/pull/19599#pullrequestreview-5692409208). The same review would let an agent change the harness only for chats it created itself.
+- **A chat itself doesn't change harness,** except with the button for old chats. Bots keep their own setting, as today. A move copies only the newest messages, [without tool results](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/src/kiro_crew/context_assembly/replay.py#L23-L35). A new chat that can search the old one keeps more.
+- **No time for "when it runs out".** Our forecasts from earlier readings were wrong too often. A later step may say "should last" or "may not last".
+- **Not every reset is known.** Kiro Agent gives it, and so does Codex while it runs. Claude Code gives it only once a chat has stopped at the limit. The others don't.
+- **Those others can't take over a chat at first.** A test must show that they can search an old one. They get the other pieces.
+- **Some work stays on the default harness:** titles, memory notes, suggestions, workflow steps and jobs that start fresh. Kiro Workflows need Kiro Agent as the default.
 
-## Three directions
+## How it fits upstream
 
-None is chosen. Each one adds to the one before it.
+- **Nothing is asked yet.** Large changes start with an issue or a request for change, as the [contributing guide](https://github.com/kirodotdev/KiroCrew/blob/fe284dd1f801033f966dd51eb715063b133e3949/CONTRIBUTING.md#L302-L318) asks. Until the maintainers agree, they stay on this fork.
+- **It builds on** the "Continue automatically" button at a limit, the [harness choice for sub-agents](https://github.com/kirodotdev/KiroCrew/pull/18150), and the [preview of that choice for full sessions](https://github.com/kirodotdev/KiroCrew/pull/33659).
+- **Step 1 of the wait sits beside an accepted plan,** the [provider throttle queue](https://github.com/kirodotdev/KiroCrew/blob/fe284dd1f801033f966dd51eb715063b133e3949/docs/request-for-change/rfc-provider-throttle-queue.md). There, a throttled chat waits in a queue. It's off at first and not built yet. Our step begins where that queue gives up, and also covers server errors and lost connections. [#59202](https://github.com/kirodotdev/KiroCrew/issues/59202) asks for it.
+- **Step 2 of the wait comes after** [#58090](https://github.com/kirodotdev/KiroCrew/pull/58090), which is open with changes requested. That repairs [#58007](https://github.com/kirodotdev/KiroCrew/issues/58007), where an automatic nudge ends a chat's wait for its reset.
+- **"Conductors hear" needs a yes first.** Upstream decided that [a worker's own report is what wakes its conductor](https://github.com/kirodotdev/KiroCrew/blob/fe284dd1f801033f966dd51eb715063b133e3949/docs/request-for-change/rfc-wake-on-stop-signal.md). There are few exceptions, such as a report that got lost. We'd ask for one more: a worker that can't report, because it's at its limit or waits for an OK.
+- **Open requests:** [a harness for each chat, #13892](https://github.com/kirodotdev/KiroCrew/issues/13892), and [a new chat with a hand-over summary, #45661](https://github.com/kirodotdev/KiroCrew/issues/45661). Both are parked. For the first, the project [designs such features itself](https://github.com/kirodotdev/KiroCrew/issues/13892#issuecomment-6053869180) and takes proposals.
+- **It keeps today's rule.** A maintainer called staying on one harness ["a deliberate choice of the current design"](https://github.com/kirodotdev/KiroCrew/issues/51147#issuecomment-7620433708).
+- **Earlier work** is by billygerhard: a [merged draft proposal, #19438](https://github.com/kirodotdev/KiroCrew/pull/19438), and a [closed pull request, #19599](https://github.com/kirodotdev/KiroCrew/pull/19599).
+- **Older branches here,** `feat/switch-chat-harness`, `feat/session-set-backend` and `feat/auto-switch-harness-on-limit`, were earlier tries. They aren't part of this plan.
 
-| Direction | How it works | What it gives up |
-|---|---|---|
-| **A. Never move a chat** | Choose the harness when the chat starts. To change, open a new chat with a good brief. | Carrying on in the same chat. Someone has to write the brief. |
-| **B. A person can move a chat** | One click, after a plain notice of what will be lost and who will receive the conversation. | Moves while nobody is there. Tool results and older messages still stay behind. |
-| **C. Agents and automatic switching too** | An agent, or a rule at a usage limit, can move a chat. | Simplicity, and a person's say each time a conversation goes to another vendor. It is also the furthest from what upstream has said so far. |
+## What isn't known, and what would change the plan
 
-## Settings for each harness
+- **Long, real chats.** We tested six invented jobs, with chats of up to 75,000 tokens and the same model on both sides. A brief alone kept 84% of what mattered. With a line that says where the old chat is, and a search, it was 99 to 100%. If longer chats or another model do worse, "Continue with another harness" waits.
+- **How often work stops with nobody there.** If limits rarely stop it, the saved wait isn't built. If they often do while a listed harness has room, we look again at agents carrying work over.
+- **What people press.** If most would rather wait than go on in a new chat, the last pieces matter less.
+- **What upstream decides.** If it builds its own harness choice for each chat, that replaces the one here.
 
-**The problem.** There is one default [model](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/src/kiro_crew/config/sections_agent.py#L112) and one default [effort](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/src/kiro_crew/config/sections_agent.py#L216) for the whole install, but models belong to a harness. After a change of harness, Kiro Crew [skips a saved model that only another harness has](https://github.com/kirodotdev/KiroCrew/pull/11930). Saving a new one replaces the old one. *Checked.*
-
-**The leading idea, not decided.** Each harness keeps its own default model and effort. A model chosen for one chat or one Bot still wins, as today. Approval and sandbox settings stay as they are. We are also checking which other global settings should work this way.
-
-## What we are least sure of
-
-- **Whether copying part of a chat beats a clean start.** Upstream's draft proposal prefers a clean start. We have measured neither.
-- **Automatic switching.** Its best argument is work that continues overnight. Its weakest point is that a conversation goes to another vendor with nobody there to agree.
-- **Agents judging when a move is worth it.** We have no evidence yet that they can.
-- **Settings for each harness.** The weakest argument is the time saved: choosing a model again takes seconds. We do not know how many people switch often enough to care.
-
-## What upstream has said so far
-
-If a link opens a long pull request without stopping at the comment, search the page for the words in quotes.
-
-- **A harness for each chat** is an [open request](https://github.com/kirodotdev/KiroCrew/issues/13892) with 17 thumbs-up. The project [designs features like this itself](https://github.com/kirodotdev/KiroCrew/issues/13892#issuecomment-6053869180), will not merge an outside pull request for it, and invites design proposals. In November a maintainer wrote that it is ["not on the current plan"](https://github.com/kirodotdev/KiroCrew/issues/13892#issuecomment-6656010873).
-- **A smaller shape.** In September a maintainer suggested that a person chooses the harness when the chat is created, ["locked after the first message"](https://github.com/kirodotdev/KiroCrew/pull/11863#issuecomment-5841239029).
-- **A [draft proposal](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/docs/request-for-change/rfc-chat-backend-selection.md)** lets a chat change harness but start fresh. It rejects copying the conversation "for now".
-- **Who decides.** In October a maintainer's review said that sending a transcript to another provider ["is a human decision"](https://github.com/kirodotdev/KiroCrew/pull/19599#pullrequestreview-5692409208). The same review would let an agent change the harness only for chats it created itself, and leave all others to a person.
-- **Usage limits.** In December a maintainer wrote that a chat staying on its harness is ["a deliberate choice of the current design"](https://github.com/kirodotdev/KiroCrew/issues/51147#issuecomment-7620433708), and that changing it needs a design sign-off. Sub-agents can already [fall back to another harness](https://github.com/kirodotdev/KiroCrew/blob/8a23ec85c7874ace6f8bb3cee14e70268e997c08/docs/request-for-change/rfc-acp-backend-failover.md) if the owner turns that on.
-- **A model for each harness.** In December a maintainer tried one small model for each harness, then closed it as ["not needed now"](https://github.com/kirodotdev/KiroCrew/pull/56475#issuecomment-7904593249) because another setting already covers that use.
-
-Much of the earlier design and code here is by billygerhard ([#19438](https://github.com/kirodotdev/KiroCrew/pull/19438), [#19599](https://github.com/kirodotdev/KiroCrew/pull/19599)). In December, two people [offered to work on a small picker for new chats](https://github.com/kirodotdev/KiroCrew/issues/13892#issuecomment-7881469891) and asked whether it would be welcome. We found no maintainer's answer yet.
-
-## Overlap with the jj work
-
-A [parallel design adds Jujutsu (jj) support](https://github.com/oabouelleil/KiroCrew/blob/omar/design-jj/design/README.md). Where the two overlap is being listed. The two design branches are never merged.
+**Beside this:** a [parallel design adds Jujutsu (jj) support](https://github.com/oabouelleil/KiroCrew/blob/omar/design-jj/design/README.md). The two design branches are never merged.
