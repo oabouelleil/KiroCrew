@@ -58,6 +58,7 @@ from aiohttp.multipart import BodyPartReader  # noqa: F401
 
 from kiro_crew import (  # noqa: F401
     executors,
+    jj_repository,
     pinned_fs,
     platform_compat,
     redaction_seams,

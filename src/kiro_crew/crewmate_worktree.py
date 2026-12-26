@@ -66,6 +66,7 @@ from dataclasses import dataclass
 from pathlib import PurePath
 from typing import Any
 
+from kiro_crew import jj_repository
 from kiro_crew.platform_compat_links import (
     is_link_or_junction,
     strip_extended_length_prefix,
@@ -324,10 +325,14 @@ def _git_can_discover(start: str) -> bool:
 
     Without one, git's discovery finds nothing or a bare repository, which
     :func:`repo_root` answers ``None`` for, so its sandboxed git calls are skipped.
+    Nor is git asked about a jj repository without one, unless the git repository
+    around it keeps its files: its answer would be about that git repository.
     A ``GIT_DIR`` in the environment names the repository instead of discovery.
     """
     if "GIT_DIR" in os.environ:
         return True
+    if jj_repository.root_without_git(start) is not None:
+        return False
     current = start
     while True:
         if os.path.lexists(os.path.join(current, ".git")):
@@ -1021,7 +1026,13 @@ def make_run_worktree(
     wt = _wt()
     repo = repo_root(cwd)
     if repo is None:
-        raise WorktreeRefused(f"isolate: {cwd} is not in a git repository with a checkout")
+        jj_checkout = jj_repository.root_without_git(cwd)
+        if jj_checkout is None:
+            raise WorktreeRefused(f"isolate: {cwd} is not in a git repository with a checkout")
+        raise WorktreeRefused(
+            "isolate: no copy was made, because Kiro Crew makes copies with git, "
+            f"and {jj_checkout} has no .git"
+        )
     if _works_in_place(repo):
         raise WorktreeRefused(
             f"isolate: this edition works {repo} in place, so it gets no worktree"

@@ -588,6 +588,7 @@ export default function ComposerDockView({
                     projectDir={currentSlot?.project || undefined}
                     projectIsRepo={projectGitError ? undefined : projectGit?.repo}
                     enclosingRepoRoot={enclosingRepoRootOf(projectGit, projectGitError)}
+                    projectJj={projectGitError ? undefined : projectGit?.jj}
                     onAddToSession={followupAddToSession}
                     onStartInWorktree={followupStartInWorktree}
                     onStartInNewChat={followupStartInNewChat}

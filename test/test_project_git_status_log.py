@@ -233,7 +233,9 @@ class TestGitStatus:
             return real_stat(path, *args, **kwargs)
 
         def record_lstat(path, *args, **kwargs):
-            visited.append(os.path.normcase(os.fspath(path)))
+            # The search for a jj repository looks whether a ``.git`` is there. That follows nothing.
+            if os.path.normcase(os.fspath(path)) != marker_path:
+                visited.append(os.path.normcase(os.fspath(path)))
             return real_lstat(path, *args, **kwargs)
 
         monkeypatch.setattr(files_mod.os, "stat", record_stat)

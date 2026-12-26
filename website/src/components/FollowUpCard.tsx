@@ -64,6 +64,9 @@ export interface FollowUpCardProps {
    * card treats it like no repository: the primary action is a plain new chat.
    */
   enclosingRepoRoot?: string
+  /** Whether the person works in the project with jj. The footer then says that jj does not work
+   *  in a separate copy, which is made with git, or that a project without a `.git` gets none. */
+  projectJj?: boolean
   /**
    * The person's "Send follow-ups with one click" setting. Off (the default),
    * Start opens the new session with the prompt in its message box; on, Start
@@ -129,6 +132,7 @@ function FollowUpCard({
   projectDir,
   projectIsRepo,
   enclosingRepoRoot,
+  projectJj,
   startSends = false,
 }: FollowUpCardProps) {
   useLanguageGeneration() // memo() bails out of the provider-level repaint; subscribe directly
@@ -345,6 +349,13 @@ function FollowUpCard({
               ? i18nT('components.followUpCard.footer_both_prefill_project_directory')
               : i18nT('components.followUpCard.footer_both_prefill')}
         </span>
+        {projectJj && (
+          <p className="mt-1">
+            {notRepo
+              ? i18nT('components.followUpCard.jj_folder_has_no_git')
+              : i18nT('components.followUpCard.jj_copy_is_git')}
+          </p>
+        )}
       </div>
     </div>
   )

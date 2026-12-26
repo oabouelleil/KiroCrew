@@ -20,6 +20,7 @@ if TYPE_CHECKING:
         app_owns_slot_session,
         config_dir,
         is_sensitive_canonical_path,
+        jj_repository,
         platform_compat,
         redact,
         safe_read_prefix,
@@ -311,7 +312,11 @@ def _resolve_project_git(project: str) -> tuple[str, str, dict]:
         return "not_a_dir", base, {}
     if is_sensitive_canonical_path(base):
         return "sensitive", base, {}
-    return "ok", base, _project_git_branch(base)
+    info = _project_git_branch(base)
+    if jj_repository.used_with_jj(base):
+        # ``repo`` keeps meaning a git repository, because separate copies are made with git.
+        info["jj"] = True
+    return "ok", base, info
 
 
 async def api_project_git(request: web.Request) -> web.Response:

@@ -287,6 +287,19 @@ describe('FollowUpCard', () => {
     expect(screen.getByText(/The new chat opens in this session's project directory/i)).toBeInTheDocument()
   })
 
+  it.each([
+    [true, 'Start in a separate copy', /puts the prompt in your message box\. This copy is made with git, so jj doesn't work in it\.$/],
+    [false, 'Start in new chat', /project directory\. Kiro Crew can't make a separate copy here, because it makes copies with git, and this folder has no \.git\.$/],
+  ])('says what jj means for a separate copy (the project has a .git: %s)', (projectIsRepo, start, footer) => {
+    setup({ projectIsRepo, projectJj: true })
+    expect(screen.getByRole('button', { name: start })).toHaveAccessibleDescription(footer)
+  })
+
+  it('says nothing about jj in a project that is not worked on with it', () => {
+    setup({ projectIsRepo: true })
+    expect(screen.queryByText(/\bjj\b/)).not.toBeInTheDocument()
+  })
+
   it('says where the one-click new chat opens when the project is not a git repo', () => {
     setup({ projectIsRepo: false, startSends: true })
     expect(screen.getByText(/sends the prompt as the first message of a new chat in this session's project directory/i)).toBeInTheDocument()

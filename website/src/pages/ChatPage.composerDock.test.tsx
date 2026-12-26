@@ -145,6 +145,15 @@ describe('ComposerDockView', () => {
     expect(p.dispatch).toHaveBeenCalledWith(dismissFollowupItem({ slot: 'slot-a', index: 0, ts: 42 }))
   })
 
+  it.each([
+    ['tells the follow-up card that the project is worked on with jj', false, true],
+    ['tells it nothing about jj once the question about the project fails', true, undefined],
+  ])('%s', (_name, projectGitError, projectJj) => {
+    const projectGit = { path: '/p', repo: false, jj: true }
+    render(<ComposerDockView {...dockProps({ pendingFollowup: { items: [{ prompt: 'x' }], ts: 42 } as never, projectGit, projectGitError })} />)
+    expect(seen.followUp!.projectJj).toBe(projectJj)
+  })
+
   it('closes the agent pop-up on the way to the crews page', () => {
     const setAgentDropdown = vi.fn()
     const p = dockProps({ agentDropdown: true, agentBtnRect: { top: 0, left: 0, width: 10, height: 10 } as never, setAgentDropdown, filteredAgents: [] as never })

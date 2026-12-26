@@ -3466,7 +3466,9 @@
       "footer_both_prefill_project_directory": "„Starten“ und „Zu dieser Sitzung hinzufügen“ setzen den Prompt beide in ein Eingabefeld. Der neue Chat öffnet sich im Projektverzeichnis dieser Sitzung.",
       "footer_worktree_prefills": "„In separater Kopie starten“ öffnet eine neue Sitzung auf einer frischen Kopie dieses Projekts in einem neuen Ordner daneben, mit dem Prompt im Eingabefeld. Deine aktuellen Dateien und diese Sitzung bleiben unverändert. „Zu dieser Sitzung hinzufügen“ setzt den Prompt in dein Eingabefeld.",
       "show_prompt": "Prompt anzeigen",
-      "hide_prompt": "Prompt ausblenden"
+      "hide_prompt": "Prompt ausblenden",
+      "jj_copy_is_git": "Diese Kopie wird mit Git erstellt, deshalb funktioniert jj darin nicht.",
+      "jj_folder_has_no_git": "{{productName}} kann hier keine separate Kopie erstellen, weil Kopien mit Git erstellt werden und dieser Ordner kein .git hat."
     },
     "inboundLinkChip": {
       "driven_from": "Gesteuert von {{label}}",

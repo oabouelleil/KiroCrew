@@ -59,7 +59,7 @@ from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence, cast
 import pathspec
 import yaml  # type: ignore[import-untyped]
 
-from kiro_crew import platform_compat
+from kiro_crew import jj_repository, platform_compat
 from kiro_crew.hooks import safe_read_file_bytes_nolink
 from kiro_crew.security import is_sensitive_path, redact_credentials, redact_exfiltration_urls
 from kiro_crew.yaml_safe import NoAliasSafeLoader
@@ -85,6 +85,7 @@ except ModuleNotFoundError:  # pragma: no cover - exercised on Python 3.10
 
 # Directory names that mark a package boundary by themselves.
 GIT_DIR = ".git"
+JJ_DIR = ".jj"
 KIRO_DIR = ".kiro"
 
 # The one file honoured as an exclusion source. Read only when found as a
@@ -211,6 +212,7 @@ DEFAULT_DEPTH_CAP = 5
 # the UI explains *why* a directory is offered — so they are constants rather
 # than literals sprinkled through the walker.
 SIGNAL_GIT = "git"
+SIGNAL_JJ = "jj"
 SIGNAL_KIRO = KIRO_DIR
 SIGNAL_MEMBER = "member"
 _MANIFEST_SIGNAL_PREFIX = "manifest:"
@@ -1154,6 +1156,7 @@ def _read_dir(
 
     subdirs: list[_SubDir] = []
     has_git = False
+    has_jj = False
     has_kiro = False
     found_manifests: list[str] = []
     found_declarations: list[str] = []
@@ -1176,6 +1179,9 @@ def _read_dir(
             if entry.is_dir(follow_symlinks=False) and not _entry_redirects(entry):
                 if name == GIT_DIR:
                     has_git = True
+                    continue
+                if name == JJ_DIR:
+                    has_jj = True
                     continue
                 if name == KIRO_DIR:
                     # A signal, not a container: Kiro's own directory holds
@@ -1209,6 +1215,8 @@ def _read_dir(
     signals: list[str] = []
     if has_git:
         signals.append(SIGNAL_GIT)
+    elif has_jj and jj_repository.holds_jj_repository(directory):
+        signals.append(SIGNAL_JJ)
     if has_kiro:
         signals.append(SIGNAL_KIRO)
     signals.extend(manifest_signal(name) for name in sorted(found_manifests))
@@ -1226,7 +1234,7 @@ def _read_dir(
 def _tier_for(signals: Sequence[str], *, inside_package: bool) -> Tier:
     """Return the tier for a directory carrying ``signals``.
 
-    ``.git`` and ``.kiro`` are unambiguous at any depth — a nested repository is
+    ``.git``, ``.jj`` and ``.kiro`` are unambiguous at any depth — a nested repository is
     its own package, and a directory the user has already used with Kiro is one
     they have already treated as a project root. A deploy-root marker is
     unambiguous at any depth too: a build manifest inside a package may name a
@@ -1237,7 +1245,7 @@ def _tier_for(signals: Sequence[str], *, inside_package: bool) -> Tier:
     inside one they are offered unticked.
     """
 
-    if SIGNAL_GIT in signals or SIGNAL_KIRO in signals:
+    if SIGNAL_GIT in signals or SIGNAL_JJ in signals or SIGNAL_KIRO in signals:
         return Tier.AUTO
     if any(
         signal.startswith(_MANIFEST_SIGNAL_PREFIX)

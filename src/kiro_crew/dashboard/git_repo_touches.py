@@ -36,6 +36,7 @@ from collections.abc import Iterable, Mapping
 from itertools import islice
 from typing import TYPE_CHECKING, Any
 
+from kiro_crew import jj_repository
 from kiro_crew.platform.tool_paths import edit_target_candidates, edit_target_strings, is_edit_call
 from kiro_crew.security import is_sensitive_canonical_path
 
@@ -316,9 +317,10 @@ def find_git_root(path: str) -> str | None:
     existence, not ``isdir``: a linked worktree's ``.git`` is a file, and it
     counts only while its ``gitdir:`` line names an existing directory; a broken
     one ends the walk with no repository, as git's own discovery ends there
-    (:func:`_gitfile_is_broken`). A path that does not exist yet (a file the call
-    is creating, in a directory it is creating) still finds its repository
-    through its parents. Like git, the walk never enters a
+    (:func:`_gitfile_is_broken`). So does a jj repository without a ``.git``:
+    a git repository further up is not its own. A path that does not exist yet
+    (a file the call is creating, in a directory it is creating) still finds its
+    repository through its parents. Like git, the walk never enters a
     ``GIT_CEILING_DIRECTORIES`` entry above the starting directory -- the same
     rule the status and log routes inherit from ``git rev-parse --git-dir``,
     which owns discovery there. Exhausting the ancestor budget raises
@@ -336,6 +338,8 @@ def find_git_root(path: str) -> str | None:
         dot_git = os.path.join(cur, ".git")
         if os.path.exists(dot_git):
             return None if _gitfile_is_broken(dot_git, cur) else cur
+        if jj_repository.holds_jj_repository(cur):
+            return None
         parent = os.path.dirname(cur)
         if parent == cur:
             return None
