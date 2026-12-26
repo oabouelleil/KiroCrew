@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Callable
 
 from kiro_crew.work_ledger_records import (
     ACCEPTANCE_CHECK_NAME,
@@ -564,6 +564,29 @@ def _decided_after_report(item: WorkItem) -> str | None:
         return item.decided_at if decided >= reported else None
     except TypeError:
         return None
+
+
+def unreported_stop(item: WorkItem, stop_of: Callable[[str], Any] | None) -> Any:
+    """Why *item*'s worker stands still, when its own last report does not cover that.
+
+    *stop_of* reads one session's stop (:mod:`kiro_crew.dashboard.worker_stop`); the answer
+    is its answer or ``None``. Derived at read time, like :func:`is_stale`. A ``blocked`` /
+    ``question`` nobody answered covers a stop from before it, and a ``done`` every stop
+    until the conductor answers it. A remote worker's chat is its peer's to read.
+    """
+    if stop_of is None or item.is_terminal or item.worker_instance_id:
+        return None
+    try:
+        stop = stop_of(item.worker_session_key or "")
+    except Exception:  # noqa: BLE001 - extra news; the tick and the read go on without it
+        logger.debug("work ledger: no stop read for %s", item.item_id, exc_info=True)
+        return None
+    if stop is None or _worker_owns_next_move(item):
+        return stop
+    if item.status == "done" and _decided_after_report(item) is None:
+        return None
+    reported = parse_stamp(item.last_report_at or "")
+    return stop if reported is not None and reported.timestamp() < stop.at else None
 
 
 def is_pending_overdue(item: WorkItem, *, now: datetime | None = None) -> bool:

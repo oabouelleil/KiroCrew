@@ -1,8 +1,10 @@
 """The ``[needs you]`` list: the open work items that wait on their conductor.
 
-Two cases, the two that a wake names only once. A ``stale`` item has a worker
+Three cases, the three that a wake names only once. A ``stale`` item has a worker
 that went quiet (:func:`kiro_crew.work_ledger.is_stale`); its stall wakes the
-conductor once per episode. An ``unanswered`` item has a ``blocked``,
+conductor once per episode. A ``stopped`` item has a worker that stands at a usage
+limit or an approval and could not report it
+(:func:`kiro_crew.work_ledger.unreported_stop`). An ``unanswered`` item has a ``blocked``,
 ``question`` or ``done`` report the conductor has not answered
 (:func:`is_unanswered`, by the Board's own answer rule); its report woke the conductor
 once, and nothing flags it after that. A conductor busy with other work when
@@ -35,6 +37,7 @@ MAX_ROWS = 8
 _TITLE_CHARS = 80
 
 STALE = "stale"
+STOPPED = "stopped"
 UNANSWERED = "unanswered"
 
 _Resolver = Callable[[str], bool]
@@ -52,6 +55,8 @@ class Row:
     worker: str
     pr: int | None
     title: str
+    #: A ``stopped`` item's cause (``ledger_wake.stopped_words``).
+    why: str = ""
 
 
 def rows(
@@ -63,6 +68,7 @@ def rows(
     held: _Resolver | None = None,
     failing: _Resolver | None = None,
     reporting: _Resolver | None = None,
+    stop_of: Callable[[str], Any] | None = None,
     now: datetime | None = None,
 ) -> list[Row]:
     """Every open item of *conductor_key*'s ledger that waits on it, oldest first.
@@ -77,8 +83,10 @@ def rows(
     a ``done`` whose worker loop is failing is not an ordinary merge wait.
     *reporting* is ``ledger_wake.worker_loop_can_report``: a ``done`` whose worker
     loops only in its person-wait hold is not one either, as nothing reads the merge.
+    *stop_of* is the probe's ``worker_stop``: a worker it says goes on by itself waits on
+    nobody.
     """
-    from kiro_crew import work_ledger
+    from kiro_crew import ledger_wake, work_ledger
     from kiro_crew.dashboard.handlers import work_ledger_board
 
     moment = now or datetime.now().astimezone()
@@ -103,10 +111,15 @@ def rows(
             or bool(item.worker_instance_id)
             or bool(reporting(item.worker_session_key or ""))
         )
+        stop = work_ledger.unreported_stop(item, stop_of)
         if is_unanswered(conductor_key, item, tail) and not _merge_wait(
             item, closed=is_closed, looping=is_reporting, held=is_held, failing=is_failing
         ):
             case, since = UNANSWERED, work_ledger._report_clock(item) or ""
+        elif stop is not None:
+            if stop.continues or waits_on_person:
+                continue
+            case, since = STOPPED, datetime.fromtimestamp(stop.at).astimezone().isoformat()
         elif not waits_on_person and work_ledger.is_stale(
             item,
             worker_running=is_running,
@@ -127,6 +140,7 @@ def rows(
                 worker=_worker_state(is_running, is_closed, is_looping),
                 pr=item.pr,
                 title=item.title,
+                why=ledger_wake.stopped_words(stop) if case == STOPPED else "",
             )
         )
     # Unreadable age sorts first: it cannot be shown to be young.
@@ -203,9 +217,10 @@ def render(found: list[Row], *, titles: bool) -> str:
         lines.append(f"+{count - MAX_ROWS} more: read them with work_ledger_read.")
     lines.append(
         "For a stale row, read its pull request and the worker's last lines, then "
-        "steer it, dispatch it again or close it. For an unanswered row, decide, rule "
-        "on it or ask the user. Do it in this turn. This list comes back every turn "
-        "until the item leaves it."
+        "steer it, dispatch it again or close it. For a stopped row, send the worker on "
+        "after its reset, or ask the user for the approval it waits for. For an "
+        "unanswered row, decide, rule on it or ask the user. Do it in this turn. This "
+        "list comes back every turn until the item leaves it."
     )
     return "\n".join(lines)
 
@@ -237,6 +252,7 @@ def block_for(conductor_key: str, *, titles: bool, service: Any = None) -> str:
                 held=service._worker_loop_held,
                 failing=lambda key: ledger_wake.worker_loop_failing(service, key),
                 reporting=lambda key: ledger_wake.worker_loop_can_report(service, key),
+                stop_of=service._worker_stop,
             ),
             titles=titles,
         )
@@ -253,6 +269,8 @@ def _line(row: Row, *, titles: bool) -> str:
             title = title[: _TITLE_CHARS - 3] + "..."
         parts.append(f'"{title}"')
     parts.append(f"{row.case} {_age_text(row.age_secs)}")
+    if row.why:
+        parts.append(row.why)
     parts.append(f"status={row.status}")
     parts.append(f"worker={row.worker}")
     if row.pr:

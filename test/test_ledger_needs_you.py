@@ -221,6 +221,7 @@ def test_the_gateway_list_asks_whether_the_worker_loop_can_report():
         _worker_closed=lambda _k: False,
         _worker_looping=lambda _k: True,
         _worker_loop_held=lambda _k: False,
+        _worker_stop=None,
         get_by_slot=lambda _k: _HoldLoop(WORKER, waiting_on_person=True),
     )
     assert done in ledger_attention.block_for(CONDUCTOR, titles=False, service=service)
@@ -319,7 +320,9 @@ def test_nothing_waiting_and_no_service_leave_the_turn_alone(monkeypatch):
 
 
 class _Service:
-    """The four liveness resolvers the auto-nudge service carries."""
+    """The four liveness resolvers the auto-nudge service carries, and no stop reader."""
+
+    _worker_stop = None
 
     def _worker_running(self, _key: str) -> bool:
         return True

@@ -135,6 +135,7 @@ _DIGEST_EXCLUDED = frozenset(
         "unpatrolled",
         "pending_overdue",
         "report_undelivered",
+        "stopped",
         "acceptance_concrete",
         "read_at",
     }

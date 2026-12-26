@@ -132,7 +132,7 @@ from kiro_crew.dashboard import directive_queue
 from kiro_crew.dashboard import engine_fallback as _engine_fallback
 from kiro_crew.dashboard import git_repo_touches as _git_repo_touches
 from kiro_crew.dashboard import run_clock as _run_clock
-from kiro_crew.dashboard import trace_binding
+from kiro_crew.dashboard import trace_binding, worker_stop
 from kiro_crew.dashboard.chat_delivery import COMMANDS_OFF_META_KEY  # noqa: F401
 from kiro_crew.dashboard.chat_delivery import START_BACKGROUND_META_KEY  # noqa: F401
 from kiro_crew.dashboard.chat_delivery import TURN_ACTOR_META_KEY as _TURN_ACTOR_META_KEY
@@ -1825,6 +1825,7 @@ async def _run_chat(
             or _step_limit_still_owed(turn)
         ):
             _notify_turn_died(turn, turn.died_notice)
+        worker_stop.turn_ended(state, slot)  # never raises
         await _turn_release_handles(turn)
         _held_flush_cancel = await _turn_flush_file_changes(turn)
         await _turn_settle_debts(turn)

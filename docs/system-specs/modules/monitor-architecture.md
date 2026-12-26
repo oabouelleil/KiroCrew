@@ -240,10 +240,11 @@ wakes are untouched: they are `WAKE` verdicts and never reach the floor branch.
 
 Every full patrol turn of a `work-ledger` watch on a dashboard thread, wake or floor, carries the
 `[needs you]` list, under the cycle header (`ledger_attention.block_for`,
-inserted by `nudge_dashboard_fire._work_ledger_needs_you`): each open item that is `stale`
-or carries an unanswered `blocked` / `question` / `done` report, oldest first,
+inserted by `nudge_dashboard_fire._work_ledger_needs_you`): each open item that is `stale`,
+whose worker is `stopped` where it cannot report,
+or that carries an unanswered `blocked` / `question` / `done` report, oldest first,
 at most `ledger_attention.MAX_ROWS` (8) rows and a count of the rest. A row is
-structural (id, case, age, status, worker state, pull request number), for the
+structural (id, case, age, a stop's cause, status, worker state, pull request number), for the
 reason `ledger_wake.wake_brief` gives. A `done` whose worker still holds a loop
 that will report (`ledger_wake.worker_loop_can_report`, which a loop in its
 person-wait hold is not) waits on its merge and is not listed. The steer into a
@@ -304,6 +305,22 @@ wake once that time has come (`work_ledger.is_recheck_due`): the token
 `recheck:<pending_wake_at>` in the same seen set, replacing an older recheck token,
 on the item's own budget, with the brief `reason=recheck_due status=done`
 (`ledger_wake.recheck_brief`). A verdict still wakes nobody; it records a time.
+A worker that stopped where it cannot report raises one wake too: the token
+`stopped:<cause>:<id>` in the same seen set, a `usage_limit` one replacing the older one,
+on the item's own budget, with the brief `reason=worker_stopped cause=<cause>
+last_status=<status>` (`ledger_wake.stopped_brief`; a `usage_limit` adds `resets=`, an
+ISO time or `unknown`). Each tick reads the stop from the worker's own chat
+(`dashboard/worker_stop.py`: the usage-limit row it ends on, or an `approval` card open
+for longer than a turn waits before it goes on) and nothing stores it. The id is the
+card's own, or that of the row the limit stop began with: a retry refused before that
+row's reset, with no work in between, is the same stop. `work_ledger.unreported_stop`
+answers for the wake, the ledger reads and the `[needs you]` list whether the worker's
+last report already covers the stop. One the worker leaves by itself (`continues`: a loop
+that `ledger_wake.worker_loop_will_fire` counts, or "Continue automatically" on the card)
+raises no wake, and an item with a known stop raises no stall. A turn that leaves its chat
+stopped pulls the tick forward once it has ended (`worker_stop.turn_ended`, by the push of
+an undelivered report). Every other turn end still wakes nobody, and a turn that itself
+stands at its card waits for the next tick.
 The probe also raises host wakes that belong to no report
 (`_posture_observations`): a change of the host's memory-and-disk posture, a
 further fall at the same `tight` or `critical` level
@@ -628,7 +645,7 @@ stopped; it re-arms at the loop's interval and sets `waiting_on_person` (with
 `autonudge_state` frame carry. Every held tick sends that frame after its re-arm,
 so the dashboard never keeps a passed deadline and reads the held loop as due
 (which would disable Nudge now). A worker's report changes the fingerprint and
-releases it on the next tick, and so does a conductor `decide` or `close` (both clear the `ask` record); its other writes (`goal`, `verdict`, `ask`) do not; a manual fire clears `ledger_seen_fp` so it
+releases it on the next tick, and so does a worker that stopped after that report where it cannot report (its stop's id joins the fingerprint), and a conductor `decide` or `close` (both clear the `ask` record); its other writes (`goal`, `verdict`, `ask`) do not; a manual fire clears `ledger_seen_fp` so it
 is never held; a loop already held for an unanswered approval is left to that
 hold. On release the held time is added to `created_ts`, as the approval hold
 does, so it spends neither the runtime budget nor the backstop. That exemption

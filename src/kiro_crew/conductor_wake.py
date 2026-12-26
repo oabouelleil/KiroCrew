@@ -23,6 +23,11 @@ the only thing that ever covered a worker whose process died with its slot still
 A close carried no statement either, so it went with the turn end rather than keeping a
 second gate that would have to stay in step with this one.
 
+ONE TURN END THAT SAYS WHY. A worker whose turn ended at a usage limit, or that waits at an
+approval nobody answered, cannot call ``work_report``, and its own chat names the cause. That
+turn end asks for a look by the undelivered report's push (:mod:`kiro_crew.dashboard.worker_stop`);
+every other one still wakes nobody.
+
 ONE HOST TRIGGER. A change of the host's combined memory-and-disk posture pulls every
 watched board forward too (:func:`wake_for_posture_change`,
 ``docs/request-for-change/rfc-host-memory-guard.md`` §5.2); the tick's probe reads the

@@ -23,10 +23,10 @@ Moved verbatim from the goal-conductor `SKILL.md` core; the core says when to re
    place they asked. The worker is still running; do not answer it.
 
    Read the whole board (`state=open`, `compact=true`, then each id in
-   `omitted_items` by `item_id`) every turn you get, and its `stale`, `orphaned`,
+   `omitted_items` by `item_id`) every turn you get, and its `stale`, `stopped`, `orphaned`,
    `awaits_person`, `acceptance_concrete` and `report_undelivered` flags with it;
    the full read (no `compact`) is for a `done` item's bar. Act in that same turn
-   on every `stale` row and every report you have not answered, whatever woke
+   on every `stale` or `stopped` row and every report you have not answered, whatever woke
    you: a wake names only the item it is about. A row that reads
    `awaits_person: true` waits on a person: an ask you recorded still stands. What each flag means and what you do about it, and
    what each read returns: `<this skill's dir>/references/ledger-fields.md`.

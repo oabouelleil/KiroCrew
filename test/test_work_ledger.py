@@ -1595,6 +1595,11 @@ _PERMITTED_STORE_IMPORTERS = frozenset(
         # named there is the unit's own header slot, never a caller-supplied value,
         # and the relay writes nothing to the store.
         "crew_log/work_relay.py",
+        # The stopped-worker look reads ONE thing, the binding of the session whose turn
+        # just ended, to know which board's patrol to bring forward. The worker is the
+        # slot the gateway ran that turn in, never a caller-supplied value, and the look
+        # writes nothing to the store.
+        "dashboard/worker_stop.py",
         # The Crew panel's steer route reads ONE thing, the binding of the crew
         # member the person typed into, to land the ``steer`` event on that member's
         # item. Same principal argument as the Crew page below: the caller is the

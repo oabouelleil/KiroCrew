@@ -928,12 +928,16 @@ def _ledger_last_activity(conductor_key: str) -> float | None:
 
 
 def _ledger_person_wait_fp(
-    conductor_key: str, worker_closed: Callable[[str], bool] | None = None
+    conductor_key: str,
+    worker_closed: Callable[[str], bool] | None = None,
+    worker_stop: Callable[[str], Any] | None = None,
 ) -> str | None:
     """The ledger's fingerprint while every open item waits on a person. Blocking."""
     from kiro_crew.probes.work_ledger import person_wait_fingerprint
 
-    return person_wait_fingerprint(conductor_key, worker_closed=worker_closed)
+    return person_wait_fingerprint(
+        conductor_key, worker_closed=worker_closed, worker_stop=worker_stop
+    )
 
 
 def _ledger_person_wait_asked(conductor_key: str) -> bool:
@@ -1004,7 +1008,7 @@ async def _holds_for_person_wait(self: AutoNudgeService, loop: NudgeLoop) -> boo
         self._ledger_tick_fp.pop(loop.id, None)
         return False
     fp = await asyncio.get_running_loop().run_in_executor(
-        None, _ledger_person_wait_fp, loop.slot_key, self._worker_closed
+        None, _ledger_person_wait_fp, loop.slot_key, self._worker_closed, self._worker_stop
     )
     self._ledger_tick_fp[loop.id] = fp or ""
     # Read only once the fingerprint matches: the ask gate is the conductor's write,

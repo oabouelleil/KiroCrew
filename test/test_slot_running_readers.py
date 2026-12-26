@@ -421,6 +421,8 @@ def test_running_and_turn_running_slot_readers_are_enumerated() -> None:
                 # A worker's report asks whether a background job's turn runs now,
                 # through the same snapshot's `turn` kind.
                 ("handlers/work_ledger_worker.py", "_in_job_wake_turn"),
+                # A worker at a usage limit is one with nothing running or on its way.
+                ("worker_stop.py", "worker_stop"),
                 ("session_activity.py", "session_activity_for_key"),
                 # The desktop agent's report reads the snapshot's workflow, sub-agent and
                 # loop kinds only: a running turn it takes from the row, as the sidebar.

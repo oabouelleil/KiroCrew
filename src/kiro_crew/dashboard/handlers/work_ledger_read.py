@@ -1,8 +1,8 @@
 """The conductor's read of its own board: ``GET /api/work-ledger``.
 
 The query options and filters, the compact row, each item's event tail, and the flags
-a row derives at read time -- orphaned, stale, acceptance concrete, unpatrolled and
-pending overdue -- from the dashboard's own slot table and the wake gate's resolvers;
+a row derives at read time -- orphaned, stale, stopped, acceptance concrete, unpatrolled
+and pending overdue -- from the dashboard's own slot table and the wake gate's resolvers;
 and whether a slot is a worker still holding an open item.
 
 Served through :mod:`kiro_crew.dashboard.handlers.work_ledger`, which callers and tests
@@ -40,6 +40,7 @@ from kiro_crew.dashboard.session_activity import (
     session_work_pending,
 )
 from kiro_crew.dashboard.state import DashboardState
+from kiro_crew.dashboard.worker_stop import worker_stop
 from kiro_crew.tracing import work as trace_work
 from kiro_crew.validation import WORK_LEDGER_READ_SCHEMA, ValidationError, validate_tool_args
 
@@ -395,6 +396,10 @@ def _row_with_flags(
     ``ask`` still stands and the worker's turn is not running. It is what tells an
     ask passed to a person apart from a report nobody answered. With no
     *ask_events* (an item with no ``ask``) it is ``False``.
+
+    ``stopped`` says why a worker that could not report stands still, else ``None``
+    (:func:`kiro_crew.work_ledger.unreported_stop`, the wake's own rule). ``continues`` is
+    a worker that goes on by itself, which wakes nobody.
     """
     row = item.to_dict()
     row["orphaned"] = work_ledger.is_orphaned(item, conductor_slot_exists=conductor_alive)
@@ -439,6 +444,12 @@ def _row_with_flags(
     row["unpatrolled"] = item.state == "open" and not patrolled
     row["pending_overdue"] = work_ledger.is_pending_overdue(item)
     row["report_undelivered"] = report_undelivered
+    stop = work_ledger.unreported_stop(item, lambda k: worker_stop(state, k))
+    row["stopped"] = stop and {
+        "cause": stop.cause,
+        "resets_at": stop.resets_at or None,
+        "continues": stop.continues,
+    }
     return row
 
 
@@ -518,6 +529,7 @@ _COMPACT_ROW_FIELDS: tuple[str, ...] = (
     "unpatrolled",
     "pending_overdue",
     "report_undelivered",
+    "stopped",
 )
 
 #: Query-string spellings of ``compact``. ``true`` / ``false`` is what the tool

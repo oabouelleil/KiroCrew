@@ -259,6 +259,13 @@ def armed_resume_iso(slot: Any) -> str | None:
     return datetime.fromtimestamp(armed.resume_at, tz=timezone.utc).isoformat()
 
 
+def will_resume(slot: Any) -> bool:
+    """Whether a wait armed on the row *slot* ends on will continue it. Reads only, so
+    another thread than the event loop's may ask; :func:`armed_resume_iso` may not."""
+    armed = _ARMED.get(slot.key)
+    return armed is not None and armed.holds(slot)
+
+
 def _may_continue(state: DashboardState, armed: _Armed, slot: Any) -> bool:
     """Whether the armed chat may take its continue now; every automatic wake asks the same."""
     from kiro_crew import crew_pause

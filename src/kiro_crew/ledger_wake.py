@@ -1028,6 +1028,25 @@ def undelivered_wake_brief(*, item_id: str, tool: str) -> str:
     return f"[work-ledger wake] item={item_id} reason=report_undelivered tool={tool}"
 
 
+def stopped_words(stop: Any) -> str:
+    """*stop* (:mod:`kiro_crew.dashboard.worker_stop`) as a wake and the ``[needs you]`` list
+    name it: its cause, and for a limit when it opens again."""
+    resets = f" resets={stop.resets_at or 'unknown'}" if stop.cause == "usage_limit" else ""
+    return f"cause={stop.cause}{resets}"
+
+
+def stopped_brief(*, item_id: str, stop: Any, status: str | None) -> str:
+    """Text for a worker that stands still where it cannot report that itself.
+
+    Unlike :func:`stall_brief` the gateway knows why. The cause is one of two fixed words and
+    the time one the gateway rendered: structural only, for the reason :func:`wake_brief` gives.
+    """
+    return (
+        f"[work-ledger wake] item={item_id} reason=worker_stopped {stopped_words(stop)}"
+        f" last_status={status or '(none yet)'}"
+    )
+
+
 #: Chars the briefs may contribute to a delivered wake. ``irq`` already bounds the
 #: list it joins (``irq._MAX_LIST`` entries, then a "(+n more)" tail) and every brief
 #: this module builds is one short line, so a body past this is a kernel or probe

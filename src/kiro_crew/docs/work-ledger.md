@@ -298,7 +298,7 @@ crew-log line the oldest rows fall off, as they do past the 10-row cap; when not
 even the newest row fits, the report is filed without its new rows and the hub
 logs a warning.
 
-**A report is the only thing that wakes a conductor.** `blocked`, `question`
+**A report wakes a conductor; a turn that just ends does not.** `blocked`, `question`
 and `done` (and `reply`, while `work_ledger.remote_dispatch` is on) pull its
 `work-ledger` loop forward to within seconds, and so does any report with
 `deliverables`. A plain `progress`
@@ -325,11 +325,30 @@ ledger write: the next `work_brief` or `work_report` call that gets through
 clears it. A conductor that sees it checks the worker's session and pull request
 and tells you what it finds, rather than calling the worker stalled.
 
-**What still waits on the conductor comes back every turn.** Each report and
-each stall wakes the conductor once, so a conductor busy with other work when
+**A worker stopped where it cannot report wakes its conductor once, with the
+cause.** There are two such stops: its turn ended at a usage limit, or it waits at
+an approval you have not answered. The gateway reads them from the worker's own
+chat, so a turn that only ends still wakes nobody:
+`[work-ledger wake] item=it_1a2b3c4d reason=worker_stopped cause=usage_limit resets=2026-12-26T14:00:00+00:00 last_status=progress`.
+`resets=unknown` means nobody named a time, and an approval reads `cause=approval`.
+While the worker stands there, its item reads `stopped: {cause, resets_at, continues}`
+on `work_ledger_read` (full and compact), and the conductor can send it on after
+the reset or ask you for the approval.
+
+- **Once per stop.** A retry refused before the told reset is the same stop, and a
+  known stop raises no `reason=stall` wake on top. A worker that goes on by itself
+  (`continues: true`: its own timed loop, or **Continue automatically after …** on the
+  limit card) wakes nobody.
+- **When.** At the end of the worker's turn. A turn that itself stands at its card
+  is found by the next patrol check, within 5 minutes.
+- **What it leaves alone.** The wake answers no approval, sends the worker nothing
+  and moves no work. A worker on a peer crew is not covered.
+
+**What still waits on the conductor comes back every turn.** Each report, each
+stop and each stall wakes the conductor once, so a conductor busy with other work when
 one landed hears of the item again while it waits. Every patrol turn on a dashboard thread, and
 every heartbeat of a Bot with a work ledger, carries a `[needs you]` list:
-each open item that is `stale` or has a `blocked`, `question` or `done` report
+each open item that is `stale` or `stopped`, or has a `blocked`, `question` or `done` report
 the conductor has not answered (no `decide` or person's steer after it, as on
 the Board; no verdict on a `done`;
 no `ask` relayed to you since that report), oldest first, eight rows at most:

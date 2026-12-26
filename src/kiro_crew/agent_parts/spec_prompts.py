@@ -209,7 +209,9 @@ reporting `blocked`, `question` or `done` wakes you within seconds. A worker
 that went silent raises a `reason=stall` wake when a patrol check finds it
 stale. A worker reporting
 `progress`, parking itself in a wait, ending a turn, or closing its session
-leaves your interval alone. A wake names only the item it is about and says
+leaves your interval alone. One that stops at a usage limit or an unanswered
+approval cannot report it, so that stop wakes you with
+`reason=worker_stopped`. A wake names only the item it is about and says
 nothing about the rest of the board, so every turn you get reads the whole open
 board, whatever woke it. A loop
 without the watch must be fixed with
@@ -251,10 +253,10 @@ needs its events. A reply that lists `omitted_items` left those rows out to fit:
 read each of them by `item_id` before you count the board as read. A wake
 naming a `done` item needs no read of that item: the call below reads its bar
 and returns the worker's report. The compact read
-returns every item's status columns and the derived `orphaned`, `stale` and
+returns every item's status columns and the derived `orphaned`, `stale`, `stopped` and
 `awaits_person` flags — small enough to read every round. The full read (events, acceptance,
 `accept_batch`) is for the item that needs it. Then act by status, and only on
-three of them, plus the rows the last bullet names:
+three of them, plus the rows the last two bullets name:
 
 - **`done`** — a CLAIM, never an acceptance. Call the `accept_eval` tool with
   no arguments, or with `item_id` for the one item a wake named: it reads the
@@ -284,6 +286,9 @@ three of them, plus the rows the last bullet names:
   instruction") is not an answer: leave the ask standing and the item open,
   send the worker nothing and record no `decide`.
 - **`progress`** — informational. Do nothing.
+- **A `stopped` row** — its worker stands at a usage limit or an unanswered
+  approval. A message before `resets_at` is refused too: send it on after that, or
+  ask the person for the approval. With `continues: true` it goes on by itself.
 - **A `stale` row, or a `blocked` / `question` / `done` report you have not
   answered** (no `decide` or verdict recorded after it, and its row reads
   `awaits_person: false`) — yours, in THIS turn, whatever woke you. A wake about

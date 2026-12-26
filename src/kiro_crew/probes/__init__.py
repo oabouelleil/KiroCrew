@@ -15,7 +15,7 @@ classifier drift.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from kiro_crew.probes.gh_pr import PrWatchProbe
 
@@ -72,6 +72,7 @@ def build(
     worker_looping: Callable[[str], bool] | None = None,
     worker_loop_held: Callable[[str], bool] | None = None,
     worker_background: Callable[[str], float | None] | None = None,
+    worker_stop: Callable[[str], Any] | None = None,
 ) -> "Probe | None":
     """Return a fresh probe for *kind*, or ``None`` when nothing observes it.
 
@@ -87,9 +88,9 @@ def build(
     only effect is to move this mapping somewhere a reader has to search for.
     Revisit at the third kind, or at the first one shipped from elsewhere.
 
-    ``worker_running``, ``worker_closed``, ``worker_looping``, ``worker_loop_held`` and
-    ``worker_background`` are consumed only by the work-ledger probe (see :mod:`kiro_crew.probes.work_ledger`
-    for why it takes them as values).
+    ``worker_running``, ``worker_closed``, ``worker_looping``, ``worker_loop_held``,
+    ``worker_background`` and ``worker_stop`` are consumed only by the work-ledger probe
+    (see :mod:`kiro_crew.probes.work_ledger` for why it takes them as values).
     They are accepted here rather than at the call site so the kind-to-probe mapping
     stays in ONE place: a driver that constructed one probe itself and asked this
     function for the other would be a second, quieter copy of this branch.
@@ -108,5 +109,6 @@ def build(
             worker_looping=worker_looping,
             worker_loop_held=worker_loop_held,
             worker_background=worker_background,
+            worker_stop=worker_stop,
         )
     return None

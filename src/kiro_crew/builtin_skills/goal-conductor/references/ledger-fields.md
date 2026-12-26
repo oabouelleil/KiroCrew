@@ -38,6 +38,11 @@ holds.
   the harness never delivered the call. Check that worker's `session_status`
   and its pull request, and tell the user what you find ("couldn't send its
   report") instead of calling it stalled.
+- **`stopped`** (`{cause, resets_at, continues}`): its worker stands at a usage
+  limit or an approval nobody answered, and cannot report that. For a
+  `usage_limit`, message it only after `resets_at` (`null`: nobody named a time),
+  as an earlier message is refused too. For an `approval`, tell the user which
+  worker waits for them. With `continues: true` it goes on by itself: leave it.
 
 ## The full read
 

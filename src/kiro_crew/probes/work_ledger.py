@@ -49,7 +49,7 @@ import threading
 import time
 from collections import OrderedDict
 from datetime import datetime
-from typing import Callable
+from typing import Any, Callable
 
 from kiro_crew import irq, ledger_wake, work_ledger, work_preview
 from kiro_crew.probes import ledger_floor_check
@@ -96,6 +96,9 @@ _GROWTH_KEY = "growth"
 #: Prefix for an undelivered-report wake's dedupe key
 #: (:mod:`kiro_crew.work_ledger_undelivered`).
 _UNDELIVERED_KEY = "undelivered"
+
+#: Prefix for the wake of a worker stopped at a limit or an approval.
+_STOPPED_KEY = "stopped"
 
 #: Prefix for a pending acceptance's recheck wake (``pending_wake_at``).
 _RECHECK_KEY = "recheck"
@@ -195,6 +198,8 @@ class WorkLedgerProbe(irq.Probe):
         worker_background: ``session_key -> seconds since its harness last launched
             background work, or None``. Read only for the stall wake's text, never to
             decide whether it fires. Defaults to none.
+        worker_stop: ``session_key -> the limit or approval it stopped at, or None``
+            (:mod:`kiro_crew.dashboard.worker_stop`). Defaults to none.
     """
 
     def __init__(
@@ -205,9 +210,11 @@ class WorkLedgerProbe(irq.Probe):
         worker_looping: Callable[[str], bool] | None = None,
         worker_loop_held: Callable[[str], bool] | None = None,
         worker_background: Callable[[str], float | None] | None = None,
+        worker_stop: Callable[[str], Any] | None = None,
     ) -> None:
         self._worker_running = worker_running or _always_idle
         self._worker_background = worker_background
+        self._worker_stop = worker_stop
         self._worker_closed = worker_closed or _always_open
         self._worker_looping = worker_looping or _never_looping
         self._worker_loop_held = worker_loop_held or _never_looping
@@ -561,6 +568,24 @@ class WorkLedgerProbe(irq.Probe):
 
         found.extend(self._deliverable_observations(conductor_key, item))
 
+        stop = work_ledger.unreported_stop(item, self._worker_stop)
+        if stop is not None and not stop.continues:
+            # Keyed on the limit row's or the card's own id, so one stop wakes once. An older
+            # card is the newest again once a newer one is answered, so its token stays.
+            prefix = f"{_STOPPED_KEY}:{stop.cause}:"
+            gone = prefix if stop.cause == "usage_limit" else ""
+            if self._spend(conductor_key, item.item_id, f"{prefix}{stop.id}", replaces=gone):
+                found.append(
+                    irq.Observation(
+                        f"{_STOPPED_KEY}:{item.item_id}:{stop.cause}:{stop.id}",
+                        irq.Severity.WAKE,
+                        ledger_wake.stopped_brief(
+                            item_id=item.item_id, stop=stop, status=item.status
+                        ),
+                        irq.ResetsOn.NEVER,
+                    )
+                )
+
         if work_ledger.is_recheck_due(item):
             # The conductor's ``pending`` verdict named when to look again. Keyed on that
             # time: a re-read never wakes twice, a later verdict with a new time can.
@@ -587,12 +612,17 @@ class WorkLedgerProbe(irq.Probe):
         # item, so its silence is not the worker's to explain. The board's own
         # ``stale`` flag is left alone, and a closed worker session still raises.
         waits_on_person = bool(item.ask) and not closed
-        if not waits_on_person and work_ledger.is_stale(
-            item,
-            worker_running=running,
-            worker_closed=closed,
-            worker_looping=looping,
-            worker_loop_held=held,
+        # A known stop is no silence to explain: it was told above, or ends by itself.
+        if (
+            stop is None
+            and not waits_on_person
+            and work_ledger.is_stale(
+                item,
+                worker_running=running,
+                worker_closed=closed,
+                worker_looping=looping,
+                worker_loop_held=held,
+            )
         ):
             # The whole liveness conjunction is ``is_stale``'s, not this module's:
             # quiet past the window -- or the worker's session gone, which needs no
@@ -919,7 +949,10 @@ def worker_report_revision(items: list[work_ledger.WorkItem]) -> str:
 
 
 def person_wait_fingerprint(
-    conductor_key: str, *, worker_closed: Callable[[str], bool] | None = None
+    conductor_key: str,
+    *,
+    worker_closed: Callable[[str], bool] | None = None,
+    worker_stop: Callable[[str], Any] | None = None,
 ) -> str | None:
     """The ledger's fingerprint when every open item waits on a person, else ``None``.
 
@@ -993,6 +1026,13 @@ def person_wait_fingerprint(
         revision = worker_report_revision(items)
         if undelivered:
             revision = f"{revision}|undelivered:{ledger_wake.revision(undelivered)}"
+        # So does a worker stopped after its question, at a limit or another approval.
+        stops = {
+            item.item_id: work_ledger.unreported_stop(item, worker_stop) for item in open_items
+        }
+        told = {item_id: stop.id for item_id, stop in stops.items() if stop and not stop.continues}
+        if told:
+            revision = f"{revision}|stopped:{ledger_wake.revision(told)}"
         # The host posture is news no report carries either (rfc-host-memory-guard.md
         # §5.2): a level change, a further fall at the level, or an open item's
         # worker growth step releases the hold for the tick that wakes on it.

@@ -673,6 +673,12 @@ async def _init_autonudge(self: GatewayOrchestrator) -> None:
 
         return session_background_launch_secs(self.dashboard_state, session_key)
 
+    def _worker_slot_stop(session_key: str) -> Any:
+        """The usage limit or unanswered approval the worker's chat stopped at, or None."""
+        from kiro_crew.dashboard.worker_stop import worker_stop
+
+        return worker_stop(self.dashboard_state, session_key)
+
     def _slot_turn_running(slot_key: str) -> bool:
         """Whether the dashboard slot *slot_key* has a turn running or admitted.
 
@@ -709,6 +715,7 @@ async def _init_autonudge(self: GatewayOrchestrator) -> None:
         pull_remote_reports=_pull_remote_reports,
         worker_background=_worker_slot_background,
         slot_running=_slot_turn_running,
+        worker_stop=_worker_slot_stop,
     )
 
     def _monitor_owner_session_id(loop: NudgeLoop) -> str:

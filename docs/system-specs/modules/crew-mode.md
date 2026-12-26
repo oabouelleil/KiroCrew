@@ -4412,7 +4412,8 @@ view: a stage opened for another of its sessions closes the older one.
   against. For a Bot with the ledger tools, the out-of-date fields line is
   followed by the `[needs you]` list with titles (`goal_reminder.needs_you_for`,
   `ledger_attention.block_for` on `session_ledger.ledger_key(slot_key)`): its
-  open items that are stale or carry an unanswered report, oldest first, eight
+  open items that are stale, whose worker stopped where it cannot report, or
+  that carry an unanswered report, oldest first, eight
   rows at most. A thread a loop drives skips the heartbeat and gets the
   structural list on that loop's turn instead (monitor-architecture). Right
   under the progress block, the prompt asks for `nothing_to_do` at once, with

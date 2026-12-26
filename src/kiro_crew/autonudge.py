@@ -461,6 +461,7 @@ class AutoNudgeService:
         pull_remote_reports: Callable[[str], Awaitable[Any]] | None = None,
         worker_background: Callable[[str], float | None] | None = None,
         slot_running: Callable[[str], bool] | None = None,
+        worker_stop: Callable[[str], Any] | None = None,
     ) -> None:
         self._base_dir = base_dir or config_dir()
         # The durable store's state and file protocol (see autonudge_service.store).
@@ -497,6 +498,9 @@ class AutoNudgeService:
         #: Injected for the same reason; read only for a stall wake's text, so it
         #: never changes whether that wake fires. ``None`` leaves the text without it.
         self._worker_background_resolver = worker_background
+        #: ``session_key -> the limit or approval it stopped at``, for the work-ledger probe
+        #: and hold (:mod:`kiro_crew.dashboard.worker_stop`). ``None`` knows of no stop.
+        self._worker_stop = worker_stop
         #: ``slot_key -> that slot has a turn running or admitted``, the state the fire
         #: path declines a busy slot on. Injected for the same reason; read only by the
         #: stranded-loop reconciler, which leaves such a loop to the turn's own end.

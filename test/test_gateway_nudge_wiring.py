@@ -188,6 +188,20 @@ async def test_work_ledger_patrol_reads_session_owned_work() -> None:
 
 
 @pytest.mark.asyncio
+async def test_the_work_ledger_patrol_reads_why_a_worker_stopped() -> None:
+    """``worker_stop`` reads the dashboard's chats; no dashboard knows of no stop."""
+    orch = _orchestrator()
+    orch.dashboard_state = SimpleNamespace()
+    wired = await _wire(orch)
+
+    with patch("kiro_crew.dashboard.worker_stop.worker_stop", return_value="stop") as read:
+        assert wired.service_kwargs["worker_stop"]("worker") == "stop"
+    read.assert_called_once_with(orch.dashboard_state, "worker")
+    orch.dashboard_state = None
+    assert wired.service_kwargs["worker_stop"]("worker") is None
+
+
+@pytest.mark.asyncio
 async def test_the_reconciler_reads_the_slot_the_fire_path_refuses() -> None:
     """``slot_running`` is the slot's own ``running``; a missing slot reads idle."""
     orch = _orchestrator()

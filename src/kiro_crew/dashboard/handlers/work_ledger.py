@@ -286,6 +286,9 @@ if TYPE_CHECKING:  # names it serves from outside the family, from their homes
     from kiro_crew.dashboard.state import (  # noqa: F401
         DashboardState,
     )
+    from kiro_crew.dashboard.worker_stop import (  # noqa: F401
+        worker_stop,
+    )
     from kiro_crew.history import (  # noqa: F401
         is_incognito_transcript,
     )
