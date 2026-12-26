@@ -4269,6 +4269,22 @@
       "select_the_only_one_tick": "Tick the box for “{{name}}”, the only one in this list. The guide goes on once it is ticked.",
       "select_the_only_one_app": "Open the ⋯ menu on “{{name}}”, the only app in this list. The guide goes on once its menu is open."
     },
+    "harnessMove": {
+      "current": "Agent harness: {{current}}",
+      "new_chats": "New chats run on {{harness}}, which still reads old ones for titles, memory notes and suggestions.",
+      "moving": "Agent harness: {{harness}}, from your next message on.",
+      "move": "Move this chat to {{harness}}",
+      "stay": "Stay on {{current}}",
+      "effect": "Its old messages go to your {{harness}} sign-in.",
+      "effect_then": "Its old messages then go to your {{harness}} sign-in.",
+      "effect_menu": "Its old messages go to your {{harness}} sign-in. Approvals stay as they are.",
+      "effect_menu_approve_for_me": "Its old messages go to your {{harness}} sign-in. {{harness}} has no Approve for me, so this chat asks as in Normal there. Going back turns it on again.",
+      "cant_wait": "Can't wait?",
+      "blocked_people": "This chat can't move to {{harness}}, because other people wrote in it. Start a new chat instead.",
+      "blocked_channel": "This chat can't move to {{harness}}, because it's linked to a chat app. Start a new chat in that app instead.",
+      "default_changed": "The default harness has changed. Nothing was moved. Please look again.",
+      "still_running": "Something still runs in this chat. Stop it, or wait until it's done."
+    },
     "changeCards": {
       "added": "Added",
       "apply_fallback": "Apply",
@@ -6305,6 +6321,7 @@
       "sessionSummary": {
         "empty_body": "A summary is written when a turn finishes. Send a message to get one for this session.",
         "empty_generate_body": "This session has not been summarized yet.",
+        "empty_other_harness": "No summary, because this chat stays on {{harness}}.",
         "empty_private": "Incognito and temporary chats are not summarized.",
         "empty_title": "No summary yet",
         "empty_too_few": "Send a couple of messages first — there is not enough here to summarize.",

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
-import { renderWithProviders } from './helpers'
+import { createConnectedTestStore, renderWithProviders } from './helpers'
 import ChatInput from '../components/ChatInput'
 import { SlotProvider } from '../providers/SlotContext'
 import { loadChatConfig, saveChatConfig } from '../pages/chat/ChatSettings'
+import { sseSlots } from '../store/dashboardSlice'
+import type { ChatSlot } from '../types'
 import { optimizeRow } from './optimizeRow'
 
 /**
@@ -219,5 +221,31 @@ describe('ChatInput: Show Optimize Prompt', () => {
     pressEnter()
     expect(onSend).toHaveBeenCalledWith(ORIGINAL)
     expect(optimizerCalls(fetchMock)).toBe(0)
+  })
+
+  it('is off in a chat that stays on another harness, and names its chat in any other', async () => {
+    saveChatConfig({ ...loadChatConfig(), optimizeBeforeSend: true })
+    const fetchMock = stubFetch()
+    vi.stubGlobal('fetch', fetchMock)
+    const onSend = vi.fn()
+    const row = { messages: 1, running: false }
+    const store = createConnectedTestStore()
+    store.dispatch(sseSlots([
+      { ...row, key: 'stays', stays_on: { harness: 'kas', default: 'claude' } },
+      { ...row, key: 'moved' },
+    ] as ChatSlot[]))
+    const drafts = { stays: ORIGINAL, moved: 'another prompt' }
+    const { rerender } = renderWithProviders(<SlotHost slot="stays" drafts={drafts} onSend={onSend} />, { store })
+    expect(() => optimizeRow()).toThrow('composer-more-optimize')
+    chord()
+    pressEnter()
+    expect(onSend).toHaveBeenCalledWith(ORIGINAL)
+    expect(optimizerCalls(fetchMock)).toBe(0)
+
+    rerender(<SlotHost slot="moved" drafts={drafts} onSend={onSend} />)
+    chord()
+    await waitFor(() => expect(optimizerCalls(fetchMock)).toBe(1))
+    const [, init] = fetchMock.mock.calls.find(([url]) => url.includes('/api/optimizer/optimize')) as unknown as [string, RequestInit]
+    expect(JSON.parse(String(init.body)).slot).toBe('moved')
   })
 })

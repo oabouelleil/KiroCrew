@@ -57,8 +57,9 @@ Then select it in **Settings → Agent Harness**, or set it in
 }
 ```
 
-Use `"pi"` for Pi or `"goose"` for goose. The switch takes effect on the
-**next** session; an existing chat keeps the backend it started on. The Agent
+Use `"pi"` for Pi or `"goose"` for goose. The switch takes effect in new chats.
+An old chat goes on with the harness that gave its last answer, until you pick
+**Move this chat to …** in its model picker. The Agent
 Harness tab reports a harness whose binary is missing, with the install
 command to run. (`kirocrew doctor` shows the sign-in state only of the harnesses
 on the host identity store: KAS, whose row also reflects Kiro Crew's own
@@ -441,8 +442,8 @@ kirocrew config set agent.acp_backend goose
 | Back to the cloud default **KAS** | `kirocrew config set agent.acp_backend kas` |
 
 `agent.provider` always stays `acp`; you only ever change `acp_backend`. The
-switch takes effect on the **next** session - an existing chat keeps the
-backend it started on, so start a new chat after switching. An explicit value
+switch takes effect in new chats, so start one after switching, or pick
+**Move this chat to …** in the model picker of an old one. An explicit value
 that is unrecognized or unselectable logs a warning and falls back to the KAS
 floor, or, outside an LTS build, when a deployment policy denies KAS, to the
 first remaining selectable harness in sorted order. Outside an LTS build, a policy

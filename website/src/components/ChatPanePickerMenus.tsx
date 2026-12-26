@@ -1,6 +1,7 @@
 import { OverlayPortal } from './overlayRoot'
 import { LoaderCircle } from 'lucide-react'
 import ErrorNotice from './ErrorNotice'
+import HarnessMove from './HarnessMove'
 import { Btn } from './ui'
 import AgentDropdownList, { DefaultAgentRow, ManageAgentsFooter, defaultWriteKind, isCrewmateChat } from './AgentDropdownList'
 import ModelDropdownList from './ModelDropdownList'
@@ -117,6 +118,7 @@ export function ChatPaneModelMenu({ slotKey, paneSlot, models, actions, navigate
           style={(() => { const left = Math.max(8, Math.min(modelBtnRect.left, window.innerWidth - 348)); return { bottom: window.innerHeight - modelBtnRect.top + 4, left, maxHeight: Math.max(0, modelBtnRect.top - 12) } })()}
         >
          <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+          <HarnessMove slot={slotKey} place={selectionCapabilitiesQ.data?.approve_for_me ? 'menu_approve_for_me' : 'menu'} />
           <div className="shrink-0 px-1.5 pt-1.5 pb-1">
             <input
               ref={modelDD.inputRef}

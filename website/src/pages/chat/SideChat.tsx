@@ -128,8 +128,8 @@ export default function SideChat({ slot, onFileOpen, onFolderOpen, onArtifactOpe
   // with no tools, while a failed request only means this panel cannot say
   // which tools work.
   const sideToolsQ = useQuery({
-    queryKey: ['kirocrewConfig', 'sideTools'],
-    queryFn: () => api.sideTools(),
+    queryKey: ['kirocrewConfig', 'sideTools', slot],
+    queryFn: () => api.sideTools(slot),
   })
   const postureError = sideToolsQ.data?.config_unavailable === true
   const readOnlyToolsAvailable = sideToolsQ.data?.read_only_tools === true

@@ -7258,6 +7258,22 @@
       "select_the_only_one_tick": "Setze das Häkchen bei „{{name}}“, dem einzigen in dieser Liste. Die Anleitung geht weiter, sobald es gesetzt ist.",
       "select_the_only_one_app": "Öffne das ⋯-Menü von „{{name}}“, der einzigen App in dieser Liste. Die Anleitung geht weiter, sobald das Menü offen ist."
     },
+    "harnessMove": {
+      "blocked_channel": "Dieser Chat kann nicht zu {{harness}} wechseln, weil er mit einer Chat-App verbunden ist. Starte stattdessen in dieser App einen neuen Chat.",
+      "blocked_people": "Dieser Chat kann nicht zu {{harness}} wechseln, weil andere Personen darin geschrieben haben. Starte stattdessen einen neuen Chat.",
+      "cant_wait": "Kannst du nicht warten?",
+      "current": "Agent-Harness: {{current}}",
+      "default_changed": "Der Standard-Harness hat sich geändert. Es wurde nichts verschoben. Bitte sieh noch einmal nach.",
+      "effect": "Seine alten Nachrichten gehen an deine Anmeldung bei {{harness}}.",
+      "effect_menu": "Seine alten Nachrichten gehen an deine Anmeldung bei {{harness}}. Genehmigungen bleiben, wie sie sind.",
+      "effect_menu_approve_for_me": "Seine alten Nachrichten gehen an deine Anmeldung bei {{harness}}. {{harness}} hat kein „Für mich genehmigen“, daher fragt dieser Chat dort wie bei „Normal“ nach. Wenn du zurückwechselst, ist es wieder an.",
+      "effect_then": "Seine alten Nachrichten gehen dann an deine Anmeldung bei {{harness}}.",
+      "move": "Diesen Chat zu {{harness}} verschieben",
+      "moving": "Agent-Harness: {{harness}}, ab deiner nächsten Nachricht.",
+      "new_chats": "Neue Chats laufen auf {{harness}}. Alte werden dort weiter für Titel, Gedächtnisnotizen und Vorschläge gelesen.",
+      "stay": "Bei {{current}} bleiben",
+      "still_running": "In diesem Chat läuft noch etwas. Halte es an oder warte, bis es fertig ist."
+    },
     "changeCards": {
       "added": "Hinzugefügt",
       "apply_fallback": "Anwenden",
@@ -10728,7 +10744,11 @@
         "resource_wake_budget_paused": "Das Ressourcenabo {{subscription}} auf {{server}} hat seine {{limit}} Weckaufrufe für {{day}} (UTC) erreicht und pausiert bis zum nächsten UTC-Tag. Updates aus der Zwischenzeit werden nach der Pause zu einem Weckaufruf zusammengefasst.",
         "terminal_output_not_queued_full": "Füge die Ausgabe des Befehls in deine Nachricht ein, wenn der Agent sie braucht.",
         "terminal_output_not_queued_secret": "Füge die Ausgabe selbst ein, wenn der Agent sie braucht. Sie sah wie ein Passwort oder Schlüssel aus.",
-        "program_wake_failed": "Dieser Bot ist an der Anfrage deines Programms (ref: {{ref}}) gescheitert und versucht es nicht erneut. Prüfe, was er bereits getan hat, und lass dein Programm die Anfrage dann erneut senden."
+        "program_wake_failed": "Dieser Bot ist an der Anfrage deines Programms (ref: {{ref}}) gescheitert und versucht es nicht erneut. Prüfe, was er bereits getan hat, und lass dein Programm die Anfrage dann erneut senden.",
+        "chat_harness_not_installed": "{{harness}} ist hier nicht mehr installiert. Es wurde nichts gesendet, und alle Nachrichten dieses Chats sind noch da.",
+        "chat_harness_not_allowed": "{{harness}} ist auf diesem Computer nicht mehr erlaubt. Es wurde nichts gesendet, und alle Nachrichten dieses Chats sind noch da.",
+        "chat_harness_restart": "{{harness}} wurde erst nach dem Start von {{productName}} installiert. Starte {{productName}} neu und versuche es dann noch einmal.",
+        "chat_harness_moved": "Läuft ab hier auf {{harness}}. Ältere Nachrichten wurden als Text mitgeschickt."
       },
       "turnBlock": {
         "earlier_step_one": "{{count}} früherer Schritt",
@@ -10869,6 +10889,7 @@
       "sessionSummary": {
         "empty_body": "Die Zusammenfassung entsteht am Ende eines Durchlaufs. Sende eine Nachricht, um eine für diese Sitzung zu erhalten.",
         "empty_generate_body": "Diese Sitzung wurde noch nicht zusammengefasst.",
+        "empty_other_harness": "Keine Zusammenfassung, weil dieser Chat auf {{harness}} bleibt.",
         "empty_private": "Inkognito- und temporäre Chats werden nicht zusammengefasst.",
         "empty_title": "Noch keine Zusammenfassung",
         "empty_too_few": "Sende zuerst ein paar Nachrichten — hier ist noch nicht genug zum Zusammenfassen.",

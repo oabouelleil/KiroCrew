@@ -81,7 +81,9 @@ async def _report_consumed(turn, consumed: bool = True, *, irreversible: bool = 
     if irreversible and not turn._irreversible_consumption_reported:
         turn._irreversible_consumption_reported = True
         # The session a provider switch left does not hold this turn's output.
-        turn.state.sessions.forget_left_session(turn.session_key)
+        moved_to = turn.state.sessions.forget_left_session(turn.session_key)
+        if isinstance(moved_to, str):
+            _note_moved_chat(slot, moved_to)
         if _on_irreversibly_consumed is not None:
             try:
                 result = _on_irreversibly_consumed()
@@ -100,6 +102,19 @@ async def _report_consumed(turn, consumed: bool = True, *, irreversible: bool = 
                 _on_consumed(consumed)
             except Exception:
                 logger.debug("consumption report failed for slot %s", slot.key, exc_info=True)
+
+
+def _note_moved_chat(slot: Any, harness: str) -> None:
+    """One row where a chat's answers start to come from another harness."""
+    from kiro_crew.crewmate_harness import harness_label
+    from kiro_crew.dashboard import gateway_notice as gn
+
+    slot.append(
+        "notice",
+        gn.GATEWAY_CHAT_HARNESS_MOVED_TEXT.format(harness=harness_label(harness)),
+        "msg msg-info",
+        meta=gn.gateway_notice_meta(gn.GATEWAY_NOTICE_CHAT_HARNESS_MOVED, harness=harness),
+    )
 
 
 def _prompt_hooks_ran(turn) -> bool:

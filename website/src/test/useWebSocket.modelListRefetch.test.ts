@@ -105,6 +105,14 @@ describe('useWebSocket activity_event → model list refetch', () => {
     expect(keysOf(spy)).toContain(JSON.stringify(['available-models']))
   })
 
+  it('re-reads what the chat\'s model button offers when its session is new', () => {
+    const spy = vi.spyOn(qc, 'invalidateQueries')
+    send({ slot: 's1', kind: 'session', spawned: false, text: 'Session created · kirocrew · auto' })
+    expect(keysOf(spy)).not.toContain(JSON.stringify(['slot-selection-capabilities', 's1']))
+    send({ slot: 's1', kind: 'session', spawned: true, text: 'Session created · kirocrew · auto' })
+    expect(keysOf(spy)).toContain(JSON.stringify(['slot-selection-capabilities', 's1']))
+  })
+
   it('does NOT refetch on a warm turn that spawned nothing', () => {
     // The session frame is emitted on every turn, not only at a spawn. Nothing
     // was respawned here, so the advertised list cannot have changed — and

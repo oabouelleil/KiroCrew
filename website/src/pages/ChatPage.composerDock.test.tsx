@@ -61,9 +61,6 @@ vi.mock('../components/sessionEnvironmentHooks', async (orig) => ({
   useSlotRunsHere: () => runsHere.value,
 }))
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-
-
 const postOptionNote = vi.hoisted(() => vi.fn())
 vi.mock('../api/client', async (orig) => {
   const real = await orig<typeof import('../api/client')>()
@@ -72,8 +69,11 @@ vi.mock('../api/client', async (orig) => {
 
 import ComposerDockView from './chat/page/ComposerDockView'
 import { dismissFollowupItem } from '../store/chatSlice'
+import { sseSlots } from '../store/dashboardSlice'
 import { i18nT } from '../i18n/t'
 import { OVERLAY_Z_MAX } from '../lib/themeDecorLayer'
+import { createConnectedTestStore, renderWithProviders } from '../test/helpers'
+import type { ChatSlot } from '../types'
 
 type DockProps = Parameters<typeof ComposerDockView>[0]
 
@@ -177,10 +177,8 @@ describe('ComposerDockView', () => {
     [{}, false],
   ])("draws the model picker's Fast mode switch only while the slot's read carries it (%o)", (over, shown) => {
     realModelPicker.on = true
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <ComposerDockView {...dockProps({ modelDropdown: true, modelBtnRect: { top: 0, left: 0, width: 10, height: 10 } as never, filteredModels: [], ...over })} />
-      </QueryClientProvider>,
+    renderWithProviders(
+      <ComposerDockView {...dockProps({ modelDropdown: true, modelBtnRect: { top: 0, left: 0, width: 10, height: 10 } as never, filteredModels: [], ...over })} />,
     )
     const toggle = screen.queryByRole('switch', { name: i18nT('components.fastModeToggle.label') })
     expect(toggle !== null).toBe(shown)
@@ -190,18 +188,33 @@ describe('ComposerDockView', () => {
   it("draws a Fast mode switch the harness says cannot be turned on disabled, with the harness's reason", () => {
     realModelPicker.on = true
     const reason = 'disabled by environment configuration'
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <ComposerDockView {...dockProps({
-          modelDropdown: true, modelBtnRect: { top: 0, left: 0, width: 10, height: 10 } as never, filteredModels: [],
-          fastMode: false, fastUnavailable: reason,
-        })} />
-      </QueryClientProvider>,
+    renderWithProviders(
+      <ComposerDockView {...dockProps({
+        modelDropdown: true, modelBtnRect: { top: 0, left: 0, width: 10, height: 10 } as never, filteredModels: [],
+        fastMode: false, fastUnavailable: reason,
+      })} />,
     )
     const toggle = screen.getByRole('switch', { name: i18nT('components.fastModeToggle.label') })
     expect(toggle.getAttribute('aria-disabled')).toBe('true')
     expect(document.getElementById(toggle.getAttribute('aria-describedby') ?? '')?.textContent)
       .toBe(i18nT('components.fastModeToggle.unavailable', { reason }))
+  })
+
+  it.each([
+    [{}, 'Approvals stay as they are.'],
+    [{ approveForMe: true }, 'Claude Code has no Approve for me'],
+  ])('names the harness of a chat that stays on another one, above the filter (%o)', (over, text) => {
+    realModelPicker.on = true
+    const store = createConnectedTestStore()
+    store.dispatch(sseSlots([{ key: 'slot-a', messages: 1, running: false, stays_on: { harness: 'kas', default: 'claude' } } as ChatSlot]))
+    renderWithProviders(
+      <ComposerDockView {...dockProps({ modelDropdown: true, modelBtnRect: { top: 0, left: 0, width: 10, height: 10 } as never, filteredModels: [], ...over })} />,
+      { store },
+    )
+    const row = screen.getByTestId('harness-move')
+    expect(row).toHaveTextContent('Agent harness: Kiro Agent')
+    expect(row).toHaveTextContent(text)
+    expect(row.compareDocumentPosition(screen.getByRole('textbox')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('closes the project picker when its AWS profile footer hands off', () => {

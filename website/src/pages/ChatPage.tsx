@@ -1091,6 +1091,7 @@ export default function ChatPage({ mode, embedded, embedMode, popout, noUrlSync 
     embedded, dispatch, isMobile, activeSlot, messages, messagesRef, slotRunning, splitMode, crewWindow, slotHasMore, slotOldestIndex, cursorIsForActiveSlot, loadingOlder, activeViewIsBoundedPage,
     isWelcomeState, activeSlotRemoteBound, scrollerRef, search, navToDisplayIndex, navToMessage, pinnedJumpChrome, scrollToPinnedPrompt, rowOfMessage, markStep, markJump, splitFeatureEnabled, regenerating, setEditLast, editSeqRef,
     renderedDisplayItems, renderedTranscript, rowsTrailList, insertIntoComposer: insertDashboardReply, jumpWalkingRef,
+    labelLinks: !currentSlot?.stays_on,
   })
   // The transcript's one older-messages spinner: for a page landing while the
   // reader is near the top, and for the whole wait of any jump to a message.

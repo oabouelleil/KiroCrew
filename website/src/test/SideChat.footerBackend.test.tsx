@@ -61,6 +61,7 @@ describe('SideChat footer follows the gateway answer for the side turn', () => {
     renderSide()
     expect(await screen.findByText(/Lookups work here, but changes don't/)).toBeTruthy()
     expect(screen.queryByText(/^No lookups/)).toBeNull()
+    expect(api.sideTools).toHaveBeenCalledWith('slot-1')
   })
 
   it('says lookups are off on a backend outside the set', async () => {

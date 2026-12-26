@@ -340,11 +340,24 @@ def _terminal_error_meta(exc: BaseException) -> dict[str, object] | None:
     Ahead of all but the entitlement verdict, a start the declared-name resolver
     refused over contested specs (an ``AmbiguousAgentSpecError`` anywhere in the
     cause chain) carries ``agent_spec_ambiguous`` with the agent and its files
-    (:func:`kiro_crew.agent_spec_pin_ops.ambiguity_meta`), for the chooser card.
+    (:func:`kiro_crew.agent_spec_pin_ops.ambiguity_meta`), for the chooser card. So does a
+    chat whose own harness can't start (``ChatHarnessUnavailable``), with both harnesses
+    and the reason, for the card that offers the default.
     """
+    from kiro_crew.chat_harness import ChatHarnessUnavailable
+
     unentitled = _model_unentitled_meta(exc)
     if unentitled is not None:
         return unentitled
+    if isinstance(exc, ChatHarnessUnavailable):
+        from kiro_crew.dashboard import gateway_notice as gn
+
+        return gn.gateway_notice_meta(
+            gn.GATEWAY_NOTICE_CHAT_HARNESS_UNAVAILABLE,
+            harness=exc.stored,
+            default=exc.default,
+            reason=exc.reason,
+        )
     # A start refused because several specs declare the agent's name and no pin
     # chooses one (or the pin is broken): the row carries the files, and the card
     # offers to pin one and start again. A retry without a pin repeats the refusal.

@@ -11,6 +11,7 @@ import { createTranscriptRenderers } from '../pages/chat/transcriptRenderers'
 import en from '../i18n/locales/en.json'
 import '../i18n/all'
 import { i18next } from '../i18n'
+import { renderWithProviders } from './helpers'
 
 /**
  * Frontend half of the gateway status-row notice contract, starting with the
@@ -794,7 +795,9 @@ describe('the KAS signed-out row', () => {
     } as Partial<ChatMessage>)
 
   it('shows one line and a Sign in button when the card has one', () => {
-    renderWith(mergeRenderers(createTranscriptRenderers({ slot: 's1', onOpenSignIn: () => undefined })), row({ route: 'bundle' }))
+    const signedOut = row({ route: 'bundle' })
+    const entry = resolveRenderer(signedOut, mergeRenderers(createTranscriptRenderers({ slot: 's1', onOpenSignIn: () => undefined })))
+    renderWithProviders(<>{entry!.render(signedOut, ctx({ messages: [signedOut] }))}</>)
     const card = screen.getByTestId('error-card')
     expect(card).toHaveAttribute('data-auth-required', 'true')
     expect(card).toHaveTextContent('Sign in to Kiro to keep chatting')
@@ -895,6 +898,23 @@ describe('the auto-rejected sub-agent permission row', () => {
       const legacy = msg('notice', { content })
       expect(resolveGatewayNotice(legacy, [legacy], 0)).toEqual(expected)
     }
+  })
+})
+
+describe('the row where a chat went over to another harness', () => {
+  afterEach(async () => { await i18next.changeLanguage('en') })
+
+  it('names the new harness in the reader’s language', async () => {
+    await i18next.changeLanguage('de')
+    const row = msg('notice', {
+      content: 'the English fallback',
+      meta: { notice: 'chat_harness_moved', notice_args: { harness: 'claude' } },
+    } as Partial<ChatMessage>)
+    expect(resolveGatewayNotice(row, [row], 0)).toEqual({
+      card: 'notice',
+      tone: 'info',
+      text: 'Läuft ab hier auf Claude Code. Ältere Nachrichten wurden als Text mitgeschickt.',
+    })
   })
 })
 

@@ -117,6 +117,20 @@ describe('useChatNavigation', () => {
     expect(result.current.resolving).toBe(false)
   })
 
+  it('sends no words around a bare link while the chat stays on another harness', async () => {
+    const messages = [msg('user', 'see https://example.com/path')]
+    const map = new Map([[0, 0]])
+    const { result, rerender } = renderHook(({ labelLinks }) => useChatNavigation(messages, map, labelLinks), {
+      wrapper, initialProps: { labelLinks: false },
+    })
+    await new Promise(r => setTimeout(r, 50))
+    expect(api.resolveNavLinks).not.toHaveBeenCalled()
+    expect(result.current.links[0].url).toBe('https://example.com/path')
+
+    rerender({ labelLinks: true })
+    await waitFor(() => expect(api.resolveNavLinks).toHaveBeenCalledTimes(1))
+  })
+
   it('extracts context around URL in batched call', async () => {
     const { api } = await import('../api/client')
     ;(api.resolveNavLinks as ReturnType<typeof vi.fn>)

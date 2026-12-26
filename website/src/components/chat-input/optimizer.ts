@@ -1,8 +1,9 @@
 import { sliceCodePoints } from '../../utils/codePoints'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import type { useAppStore } from '../../store'
+import { useAppSelector, type useAppStore } from '../../store'
 import { selectSlotMessages } from '../../store/chatSlice'
+import { slotRowByKey } from '../../store/slotIndex'
 import { pruneBlocks, type PasteBlock } from '../../utils/pasteTokens'
 import { parseDirTokens } from '../../utils/fileTokens'
 import { i18nT } from '../../i18n/t'
@@ -31,8 +32,14 @@ const busyNotice = () => i18nT('components.chatInput.optimizing_another_chat_ple
 
 /** Whether this composer offers "Optimize prompt": the host's own
  *  `promptOptimizer` flag AND Settings > Chat > Composer > Show Optimize
- *  Prompt. A host that opts out stays off whatever the preference says. */
-export const usePromptOptimizerEnabled = (host: boolean) => useComposerShowOptimizePrompt() && host
+ *  Prompt. A host that opts out stays off whatever the preference says. Off
+ *  as well in a chat that stays on another agent harness than the default:
+ *  the rewrite runs on the default and carries the chat's last messages. */
+export function usePromptOptimizerEnabled(host: boolean, slotId: string | null): boolean {
+  const shown = useComposerShowOptimizePrompt()
+  const stays = useAppSelector(s => !!slotRowByKey(s.dashboard.slots, slotId)?.stays_on)
+  return shown && host && !stays
+}
 
 export function usePromptOptimizer({ slotId, chatStore, valueRef, pasteBlocks, onChange, onOptimizeResult, lexicalComposer, lexicalLoadFailed, composerControl, placeCaret, inputRef, valueFromUserRef, optimizingRef, appendUndoBoundary, terminalCommands, optimizerMentionGuard, composerDisabled }: {
   slotId: string | null
@@ -119,13 +126,15 @@ export function usePromptOptimizer({ slotId, chatStore, valueRef, pasteBlocks, o
   const optimizeMutation = useMutation({
     onMutate: () => { setOptimizeError('') },
     mutationFn: async (
-      { prompt, context, pastes, signal }: {
+      { prompt, context, pastes, chat, signal }: {
         prompt: string
         context: string
         pastes?: Array<{ seq: number; content: string }>
         /** The mention check, taken with `prompt` (see onSuccess). */
         keepsMentions?: (rewrite: string) => boolean
         slotId: string | null
+        /** The chat `context` is from. */
+        chat: string | null
         /** Aborted by `cancelOptimize`; onError reads it to tell a cancel from a failure. */
         signal?: AbortSignal
       },
@@ -134,7 +143,7 @@ export function usePromptOptimizer({ slotId, chatStore, valueRef, pasteBlocks, o
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-session-key': 'dashboard:ui' },
         credentials: 'same-origin',
-        body: JSON.stringify({ prompt, context, pastes }),
+        body: JSON.stringify({ prompt, context, pastes, slot: chat ?? undefined }),
         signal,
       })
       if (!resp.ok) throw new Error('optimizer failed')
@@ -288,7 +297,7 @@ export function usePromptOptimizer({ slotId, chatStore, valueRef, pasteBlocks, o
     const keepsMentions = (rewrite: string) => keepsFolderMentions(txt, rewrite) && (keepsFiles?.(rewrite) ?? true)
     const controller = new AbortController()
     abortRef.current = controller
-    runOptimize({ prompt: txt, context, pastes, keepsMentions, slotId, signal: controller.signal })
+    runOptimize({ prompt: txt, context, pastes, keepsMentions, slotId, chat: slotId ?? rootState.chat.activeSlot, signal: controller.signal })
     return true
   }, [runOptimize, pasteBlocks, slotId, chatStore, valueRef, terminalCommands, optimizerMentionGuard])
 

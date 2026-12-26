@@ -367,6 +367,9 @@ export interface ChatSlot extends TurnIdentityFields {
   queue_held_depth?: number
   /** The ISO instant this chat will resume by itself after its usage limit resets; present only while that wait is armed. */
   limit_continue_at?: string
+  /** Set while this chat stays on another agent harness than the default, both as stored ids.
+   *  `moving`: its next message starts on the default. `blocked`: why it can't move. */
+  stays_on?: { harness: string; default: string; moving?: boolean; blocked?: 'people' | 'channel' }
   /** Set when this session is a Slack code channel's (see `CodeChannelInfo`). */
   code_channel?: CodeChannelInfo
   /** Code channels are on but not read yet, so this Slack-linked row may still

@@ -7132,6 +7132,22 @@
       "select_the_only_one_tick": "勾选“{{name}}”的复选框，这个列表里只有它一个。勾选后指引会继续。",
       "select_the_only_one_app": "打开“{{name}}”卡片上的 ⋯ 菜单，这个列表里只有它一个应用。菜单打开后指引会继续。"
     },
+    "harnessMove": {
+      "blocked_channel": "此聊天无法移到 {{harness}}，因为它已连接到聊天应用。改为在那个应用中开始新聊天。",
+      "blocked_people": "此聊天无法移到 {{harness}}，因为其他人在其中写过消息。改为开始新聊天。",
+      "cant_wait": "等不及了？",
+      "current": "代理运行框架：{{current}}",
+      "default_changed": "默认运行框架已更改。没有移动任何聊天。请再看一下。",
+      "effect": "此聊天的旧消息会发送到你的 {{harness}} 登录。",
+      "effect_menu": "此聊天的旧消息会发送到你的 {{harness}} 登录。批准方式保持不变。",
+      "effect_menu_approve_for_me": "此聊天的旧消息会发送到你的 {{harness}} 登录。{{harness}} 没有“替我批准”，因此此聊天在那里会像“常规”一样询问。移回后会重新开启。",
+      "effect_then": "届时，此聊天的旧消息会发送到你的 {{harness}} 登录。",
+      "move": "将此聊天移到 {{harness}}",
+      "moving": "代理运行框架：{{harness}}，从你的下一条消息开始。",
+      "new_chats": "新聊天在 {{harness}} 上运行，它仍会读取旧聊天，用于标题、记忆笔记和建议。",
+      "stay": "留在 {{current}}",
+      "still_running": "此聊天中仍有内容在运行。停止它，或等它完成。"
+    },
     "changeCards": {
       "added": "已添加",
       "apply_fallback": "应用",
@@ -10493,7 +10509,11 @@
         "resource_wake_budget_paused": "{{server}} 上的资源订阅 {{subscription}} 已达到 {{day}}（UTC）的 {{limit}} 次唤醒上限，将暂停到下一个 UTC 日。期间的更新会在暂停结束后合并为一次唤醒。",
         "terminal_output_not_queued_full": "如果智能体需要，请把命令输出粘贴到你的消息里。",
         "terminal_output_not_queued_secret": "如果智能体需要，请自己粘贴输出。它看起来像密码或密钥。",
-        "program_wake_failed": "此 Bot 未能完成你的程序发来的请求（ref: {{ref}}），且不会重试。请先检查它已经做了什么，再让你的程序重新发送。"
+        "program_wake_failed": "此 Bot 未能完成你的程序发来的请求（ref: {{ref}}），且不会重试。请先检查它已经做了什么，再让你的程序重新发送。",
+        "chat_harness_not_installed": "这里已不再安装 {{harness}}。没有发送任何内容，此聊天的消息都还在。",
+        "chat_harness_not_allowed": "这台电脑不再允许使用 {{harness}}。没有发送任何内容，此聊天的消息都还在。",
+        "chat_harness_restart": "{{harness}} 是在 {{productName}} 启动之后安装的。重启 {{productName}}，然后重试。",
+        "chat_harness_moved": "从这里开始在 {{harness}} 上运行。较早的消息已作为文本一并发送。"
       },
       "turnBlock": {
         "earlier_step_other": "之前的 {{count}} 个步骤",
@@ -10629,6 +10649,7 @@
       "sessionSummary": {
         "empty_body": "摘要在一轮对话结束时生成。发送一条消息即可为此会话生成摘要。",
         "empty_generate_body": "此会话尚未生成摘要。",
+        "empty_other_harness": "没有摘要，因为此聊天留在 {{harness}} 上。",
         "empty_private": "隐身聊天和临时聊天不会生成摘要。",
         "empty_title": "还没有摘要",
         "empty_too_few": "先发送几条消息，目前内容太少，无法生成摘要。",

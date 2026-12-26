@@ -126,6 +126,13 @@ GATEWAY_NOTICE_MEMBER_REBIND_KEPT_AGENT = "member_rebind_kept_agent"
 # (``member_harness_notice``). ``notice_args``: ``bot``, ``bot_harness`` (where
 # the Bot's own chat runs) and ``chat_harness`` (where this chat stays).
 GATEWAY_NOTICE_MEMBER_HARNESS_ELSEWHERE = "member_harness_elsewhere"
+# A chat that stays on a harness this computer can't start (``kiro_crew.chat_harness``).
+# ``notice_args``: ``harness`` and ``default`` (stored ids) and ``reason``
+# (``not_installed``, ``not_allowed`` or ``restart_required``).
+GATEWAY_NOTICE_CHAT_HARNESS_UNAVAILABLE = "chat_harness_unavailable"
+# The first output of another harness than the one that spoke last in the chat.
+# ``notice_args``: ``harness`` (its stored id).
+GATEWAY_NOTICE_CHAT_HARNESS_MOVED = "chat_harness_moved"
 # A new KAS chat whose agent, the user's own file, lists no tools
 # (``agent_no_tools_notice``). ``notice_args``: ``agent``.
 GATEWAY_NOTICE_AGENT_NO_TOOLS = "agent_no_tools"
@@ -287,6 +294,9 @@ GATEWAY_TERMINAL_OUTPUT_NOT_READ_TEXT = (
 )
 GATEWAY_TERMINAL_OUTPUT_WAITING_TEXT = (
     "The agent gets this command's output with your next message."
+)
+GATEWAY_CHAT_HARNESS_MOVED_TEXT = (
+    "Runs on {harness} from here. Older messages were sent along as text."
 )
 GATEWAY_PROGRAM_WAKE_FAILED_TEXT = "This bot failed your program's request (ref: {ref}) and won't retry. Check what it already did, then have your program send it again."
 

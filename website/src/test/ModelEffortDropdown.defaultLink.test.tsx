@@ -499,6 +499,22 @@ describe('ModelEffortDropdown — inline effort', () => {
     fireEvent.keyDown(screen.getByRole('switch', { name: 'Use default effort' }), { key: 'Escape' })
     expect(onListKeyDown).toHaveBeenCalledTimes(2)
   })
+
+  it('reaches the harness row above the filter by Shift+Tab, and leaves Enter to its button', async () => {
+    const onListKeyDown = vi.fn()
+    const press = vi.fn()
+    wrap(<ModelEffortDropdown {...baseProps} harnessRow={<button onClick={press}>Move this chat</button>} onListKeyDown={onListKeyDown} />)
+    const user = userEvent.setup()
+    screen.getByPlaceholderText('Type to filter…').focus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'Move this chat' })).toHaveFocus()
+    // The list handler closes the picker on a Tab it is given.
+    expect(onListKeyDown).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'Tab' }))
+    await user.keyboard('{Enter}')
+    expect(press).toHaveBeenCalledTimes(1)
+    await user.keyboard('{Escape}')
+    expect(onListKeyDown.mock.lastCall![0]).toMatchObject({ key: 'Escape' })
+  })
 })
 
 describe('SETTINGS_DEFAULT_MODEL_ID', () => {

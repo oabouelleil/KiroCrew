@@ -37,6 +37,7 @@ from kiro_crew.dashboard import chat_harness_move, mode_scope
 from kiro_crew.dashboard.chat_api.slot_effort import api_chat_slot_selection_capabilities
 from kiro_crew.dashboard.chat_handlers import api_chat_slot_summary_generate
 from kiro_crew.dashboard.chat_harness_move import api_chat_harness_move
+from kiro_crew.dashboard.chat_turn.recovery import _is_start_failure, _terminal_error_meta
 from kiro_crew.dashboard.chat_utils import effective_session_key
 from kiro_crew.dashboard.handlers import agent_catalog, side
 from kiro_crew.dashboard.instance_pane_marker import PANE_RELAY_MARKER
@@ -317,6 +318,15 @@ def _gone(monkeypatch, backend: str = KAS) -> list[str]:
 
 def _refusal(key: str = CHAT) -> chat_harness.ChatHarnessUnavailable:
     return chat_harness.ChatHarnessUnavailable(key, KAS, CLAUDE, chat_harness.NOT_INSTALLED)
+
+
+def test_the_error_row_names_both_harnesses_and_the_reason():
+    assert _terminal_error_meta(_refusal()) == {
+        "notice": "chat_harness_unavailable",
+        "notice_args": {"harness": "kas", "default": "claude", "reason": "not_installed"},
+    }
+    # A loop in the chat counts it as a start that failed, not as a turn that did.
+    assert _is_start_failure(_refusal())
 
 
 def test_a_chat_app_shows_the_refusal_in_its_own_words():

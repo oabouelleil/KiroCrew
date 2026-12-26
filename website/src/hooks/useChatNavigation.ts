@@ -113,6 +113,8 @@ registerModuleStateReset(resetNavLinkLabelsForTest)
 export function useChatNavigation(
   messages: ChatMessage[],
   messageToDisplayIdx: Map<number, number>,
+  /** Whether a bare link's words may go to the background model for a label. */
+  labelLinks = true,
 ): ChatNavigationData {
   const links = useMemo(() => extractChatLinks(messages), [messages])
 
@@ -147,7 +149,7 @@ export function useChatNavigation(
       return r.summaries
     },
     staleTime: Infinity,
-    enabled: misses.length > 0,
+    enabled: labelLinks && misses.length > 0,
   })
 
   // Merge stored labels back into links

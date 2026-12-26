@@ -19,7 +19,7 @@
  * own guarantee. Both are pinned below.
  */
 import { describe, it, expect } from 'vitest'
-import { cleanup, render as renderDom, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ReactElement } from 'react'
@@ -39,6 +39,7 @@ import { isSubagentCompletionMessage } from '../lib/subagentCompletion'
 import { parseRecoveryMessage } from '../pages/chat/RecoveryCard'
 import CrewmateMessage from '../pages/chat/CrewmateMessage'
 import { CARD_ROLE } from '../cards/ConversationCard'
+import { renderWithProviders } from './helpers'
 
 const msg = (role: string, over: Partial<ChatMessage> = {}): ChatMessage =>
   ({ role, content: '', cls: '', ...over }) as ChatMessage
@@ -280,7 +281,7 @@ describe('a signed-out row offers Resume once the Kiro sign-in works again (#346
     const frame = { ...opts, onOpenSignIn: undefined, kiroSignInCheckError: failed }
     const el = render(signedOut, frame, { index: 1, messages: rows }) as ReactElement
     expect(el.props.onContinue).toBeUndefined()
-    renderDom(el)
+    renderWithProviders(el)
     const notice = screen.getByTestId('error-card-sign-in-check-failed')
     expect(notice).toHaveTextContent(i18nT('components.kasLogin.sign_in_status_unavailable'))
     expect(notice).toHaveTextContent(failed.message)

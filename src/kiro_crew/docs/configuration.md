@@ -347,6 +347,16 @@ Reference](agent-spec-fields.md) for the per-field behavior and the [agent host
 contract](../../../docs/system-specs/modules/agent-host-contract.md) for the
 per-harness capability matrix.
 
+A change of `agent.acp_backend` moves no chat. A chat goes on with the harness that
+gave its last answer. The default harness still reads it for titles, memory notes and
+suggestions, such as which folder fits. It also gets text from the chat once you turn on
+skills made from chats, Slack code channels or dictation clean-up. **Optimize prompt**,
+which runs on the default harness, is off in such a chat. To take a chat along, open its
+model menu and choose **Move this chat to** the new default. Its older messages then go
+to that harness with your next message. Until the new harness has answered, the same
+place offers the way back. When a chat's harness is uninstalled or no longer allowed, the
+chat says so, sends nothing and offers the same button.
+
 Set a registered value with, for example,
 `kirocrew config set agent.acp_backend claude`. `agent.member_acp_backend`, the
 harness for crew-member DM sessions, reads the same values; `kiro` selects KAS

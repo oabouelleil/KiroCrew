@@ -55,6 +55,7 @@ import { isUnpinnedModel, jevRouteShownModel } from '../../../lib/jevRoute'
 import ProjectPicker from '../../../components/ProjectPicker'
 import { ProjectAwsProfileSection } from '../../../components/ProjectAwsProfile'
 import ModelEffortDropdown from '../../../components/ModelEffortDropdown'
+import HarnessMove from '../../../components/HarnessMove'
 import ChatInput from '../../../components/ChatInput'
 import type { ComposerSpotDraftState } from '../../../components/chat-input/AppComposerSpots'
 import AppComposerSpots from '../../../components/chat-input/LazyAppComposerSpots'
@@ -925,6 +926,7 @@ export default function ComposerDockView({
                 retryingModels={ownModelsFetching}
                 onRetryModels={retryOwnModels}
                 kiroCliSignIn={kiroCliSignedOut ? { run: () => { setModelDropdown(false); kiroCliSignIn.askToSignIn() }, command: kiroCliSignIn.command, canRun: kiroCliCanRun } : undefined}
+                harnessRow={activeSlot && <HarnessMove slot={activeSlot} place={approveForMe ? 'menu_approve_for_me' : 'menu'} />}
                 filter={modelFilter}
                 setFilter={setModelFilter}
                 onClose={() => setModelDropdown(false)}

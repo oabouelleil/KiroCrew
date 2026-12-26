@@ -7384,6 +7384,22 @@
       "select_the_only_one_tick": "Marca la casilla de “{{name}}”, el único de esta lista. La guía sigue en cuanto esté marcada.",
       "select_the_only_one_app": "Abre el menú ⋯ de “{{name}}”, la única app de esta lista. La guía sigue en cuanto su menú esté abierto."
     },
+    "harnessMove": {
+      "blocked_channel": "Este chat no puede pasar a {{harness}} porque está vinculado a una app de chat. Inicia un chat nuevo en esa app.",
+      "blocked_people": "Este chat no puede pasar a {{harness}} porque otras personas escribieron en él. Inicia un chat nuevo.",
+      "cant_wait": "¿No puedes esperar?",
+      "current": "Harness del agente: {{current}}",
+      "default_changed": "El harness predeterminado cambió. No se movió nada. Vuelve a mirar, por favor.",
+      "effect": "Sus mensajes antiguos van a tu inicio de sesión de {{harness}}.",
+      "effect_menu": "Sus mensajes antiguos van a tu inicio de sesión de {{harness}}. Las aprobaciones se quedan como están.",
+      "effect_menu_approve_for_me": "Sus mensajes antiguos van a tu inicio de sesión de {{harness}}. {{harness}} no tiene “Aprobar por mí”, así que ahí este chat pregunta como en “Normal”. Al volver se activa de nuevo.",
+      "effect_then": "Sus mensajes antiguos van entonces a tu inicio de sesión de {{harness}}.",
+      "move": "Mover este chat a {{harness}}",
+      "moving": "Harness del agente: {{harness}}, a partir de tu próximo mensaje.",
+      "new_chats": "Los chats nuevos se ejecutan en {{harness}}, que sigue leyendo los antiguos para títulos, notas de memoria y sugerencias.",
+      "stay": "Quedarse en {{current}}",
+      "still_running": "Todavía se está ejecutando algo en este chat. Detenlo o espera a que termine."
+    },
     "changeCards": {
       "added": "Añadido",
       "apply_fallback": "Aplicar",
@@ -10963,7 +10979,11 @@
         "resource_wake_budget_paused": "La suscripción al recurso {{subscription}} en {{server}} alcanzó sus {{limit}} activaciones del {{day}} (UTC) y queda en pausa hasta el siguiente día UTC. Las actualizaciones de mientras tanto se agrupan en una sola activación después de la pausa.",
         "terminal_output_not_queued_full": "Pega la salida del comando en tu mensaje si el agente la necesita.",
         "terminal_output_not_queued_secret": "Pega tú mismo la salida si el agente la necesita. Parecía una contraseña o una clave.",
-        "program_wake_failed": "Este bot no pudo completar la solicitud de tu programa (ref: {{ref}}) y no volverá a intentarlo. Revisa lo que ya hizo y haz que tu programa la envíe de nuevo."
+        "program_wake_failed": "Este bot no pudo completar la solicitud de tu programa (ref: {{ref}}) y no volverá a intentarlo. Revisa lo que ya hizo y haz que tu programa la envíe de nuevo.",
+        "chat_harness_not_installed": "{{harness}} ya no está instalado aquí. No se envió nada, y todos los mensajes de este chat siguen aquí.",
+        "chat_harness_not_allowed": "{{harness}} ya no está permitido en este equipo. No se envió nada, y todos los mensajes de este chat siguen aquí.",
+        "chat_harness_restart": "{{harness}} se instaló cuando {{productName}} ya estaba en marcha. Reinicia {{productName}} y vuelve a intentarlo.",
+        "chat_harness_moved": "Desde aquí se ejecuta en {{harness}}. Los mensajes anteriores se enviaron también, como texto."
       },
       "turnBlock": {
         "earlier_step_many": "{{count}} pasos anteriores",
@@ -11109,6 +11129,7 @@
       "sessionSummary": {
         "empty_body": "El resumen se escribe cuando termina un turno. Envía un mensaje para obtener uno de esta sesión.",
         "empty_generate_body": "Esta sesión aún no se ha resumido.",
+        "empty_other_harness": "No hay resumen, porque este chat se queda en {{harness}}.",
         "empty_private": "Los chats de incógnito y temporales no se resumen.",
         "empty_title": "Aún no hay resumen",
         "empty_too_few": "Envía un par de mensajes primero — aquí no hay suficiente para resumir.",

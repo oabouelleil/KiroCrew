@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setTerminalEnabledFlag } from '../utils/terminalRegistry'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createRef } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { sseSlots } from '../store/dashboardSlice'
+import { createConnectedTestStore, renderWithProviders } from '../test/helpers'
+import type { ChatSlot } from '../types'
 import { ChatPaneAgentMenu, ChatPaneModelMenu } from './ChatPanePickerMenus'
 import type { useChatPanePickerActions, useChatPanePickerModels } from './useChatPanePickers'
 import { settingsPath } from './settingsPath'
@@ -32,7 +34,7 @@ function dropdown(items: { name: string }[]) {
   }
 }
 
-function setup(overrides: Partial<Record<string, unknown>> = {}) {
+function setup(overrides: Partial<Record<string, unknown>> = {}, slot = { key: 'slot-1', messages: 1, running: false } as ChatSlot) {
   const agentDD = dropdown([{ name: 'alpha', source: 'builtin' }, { name: 'beta', source: 'user' }] as never)
   const modelDD = dropdown([{ name: 'model-one' }, { name: 'model-two' }])
   const models = {
@@ -67,12 +69,15 @@ function setup(overrides: Partial<Record<string, unknown>> = {}) {
     modelDialogIme: { claimKey: vi.fn(() => true), bindComposition: () => ({}) },
   } as unknown as Actions
   const navigate = vi.fn()
+  const store = createConnectedTestStore()
+  store.dispatch(sseSlots([slot]))
   // The session switches under the effort control write through react-query.
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  renderWithProviders(
+    <>
       <ChatPaneAgentMenu paneSlot={undefined} models={models} actions={actions} navigate={navigate} />
       <ChatPaneModelMenu slotKey="slot-1" paneSlot={undefined} models={models} actions={actions} navigate={navigate} />
-    </QueryClientProvider>,
+    </>,
+    { store },
   )
   const [agentMenu, modelMenu] = screen.getAllByRole('dialog')
   return { models, actions, navigate, agentDD, modelDD, agentMenu, modelMenu }
@@ -204,6 +209,20 @@ describe('ChatPaneModelMenu', () => {
     const { modelMenu } = setup({ kiroCliSignedOut: true, paneRunsHere: true, activeSlotRunsHere })
     expect(within(modelMenu).getByRole('button', { name: i18nT('components.kiroCliSignInInTerminal.copy_sign_in') })).toBeInTheDocument()
     expect(within(modelMenu).queryByRole('button', { name: i18nT('components.kiroCliSignInInTerminal.sign_in') })).toBeNull()
+  })
+
+  it('names the harness of a chat that stays on another one, above the filter', () => {
+    const stays = { key: 'slot-1', messages: 1, running: false, stays_on: { harness: 'kas', default: 'claude' } } as ChatSlot
+    const { actions, modelMenu } = setup({ selectionCapabilitiesQ: { data: { known: true, approve_for_me: true } } }, stays)
+    const row = within(modelMenu).getByTestId('harness-move')
+    const filter = within(modelMenu).getByLabelText(i18nT('components.chatPane.type_to_filter'))
+    expect(row).toHaveTextContent('Agent harness: Kiro Agent')
+    expect(row).toHaveTextContent('Claude Code has no Approve for me')
+    expect(row.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The row is outside the list, so its button keeps Enter and the list keeps its keys.
+    expect(within(row).getByRole('button')).not.toHaveAttribute('data-option')
+    fireEvent.keyDown(filter, { key: 'ArrowDown' })
+    expect(actions.onModelListKeyDown).toHaveBeenCalledTimes(1)
   })
 
   it('draws no sign-in row while the list is not held back', () => {

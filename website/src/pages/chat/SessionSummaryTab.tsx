@@ -9,7 +9,9 @@ import { fmtRelative } from '../../i18n/format'
 import { safeGetItem, safeSetItem } from '../../utils/safeStorage'
 import { Btn, PanelSectionHeader } from '../../components/ui'
 import ErrorNotice from '../../components/ErrorNotice'
+import { acpBackendName } from '../../api/acpBackend'
 import { useAppSelector } from '../../store'
+import { slotRowByKey } from '../../store/slotIndex'
 import { selectSlotStreamState } from '../../store/chatSlice'
 import {
   collectTriage,
@@ -314,6 +316,8 @@ export default function SessionSummaryTab({ slot }: { slot: string }) {
   // selector is live, so the button re-enables the moment the turn ends.
   const turnRunning = useAppSelector(s => selectSlotStreamState(s, slot) !== 'idle')
   const qc = useQueryClient()
+  const harness = useAppSelector(s => slotRowByKey(s.dashboard.slots, slot)?.stays_on?.harness)
+  const otherHarness = i18nT('pages.chat.sessionSummary.empty_other_harness', { harness: acpBackendName({ id: harness ?? '' }) })
 
   const onGenerate = useCallback(async () => {
     setGenerating(true)
@@ -341,7 +345,9 @@ export default function SessionSummaryTab({ slot }: { slot: string }) {
           ? i18nT('pages.chat.sessionSummary.generate_in_flight')
           : code === 'summary_turn_running'
             ? i18nT('pages.chat.sessionSummary.generate_turn_running')
-            : i18nT('pages.chat.sessionSummary.generate_failed'),
+            : code === 'summary_other_harness'
+              ? otherHarness
+              : i18nT('pages.chat.sessionSummary.generate_failed'),
       )
     } finally {
       setGenerating(false)
@@ -362,7 +368,7 @@ export default function SessionSummaryTab({ slot }: { slot: string }) {
         /* the query keeps its own error state */
       }
     }
-  }, [slot, refetch, qc])
+  }, [slot, refetch, qc, otherHarness])
 
   const toggleIntent = useCallback(
     (key: string, currentlyOpen: boolean) => {
@@ -478,19 +484,19 @@ export default function SessionSummaryTab({ slot }: { slot: string }) {
   }
 
   if (intents.length === 0) {
-    // Four states, because "no summary" has four different causes and only one
+    // Five states, because "no summary" has five different causes and only one
     // of them is actionable. `generate_state` is the server's verdict, absent on
     // a gateway that predates the POST route — treated as `unavailable`, which
     // degrades to the read-only behaviour this panel shipped with.
     const gen = data?.generate_state ?? 'unavailable'
-    if (gen === 'private') {
+    if (gen === 'private' || gen === 'other_harness') {
       // The sentence stands alone: a "No summary yet" title or a "Check again"
       // button would promise a summary that never comes.
       return (
         <Centered>
           <ListTree className="lucide-inline" />
           <div className="text-text max-w-[280px] text-center">
-            {i18nT('pages.chat.sessionSummary.empty_private')}
+            {gen === 'private' ? i18nT('pages.chat.sessionSummary.empty_private') : otherHarness}
           </div>
         </Centered>
       )

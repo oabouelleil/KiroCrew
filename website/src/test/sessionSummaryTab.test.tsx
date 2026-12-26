@@ -17,7 +17,9 @@ import { Provider } from 'react-redux'
 import SessionSummaryTab from '../pages/chat/SessionSummaryTab'
 import { createTestStore } from './helpers'
 import { setActiveSlot, setSlotState } from '../store/chatSlice'
+import { sseSlots } from '../store/dashboardSlice'
 import { ApiError } from '../api/client'
+import type { ChatSlot } from '../types'
 import type { SessionSummary, SessionIntent } from '../types/sessionSummary'
 
 const sessionSummary = vi.fn()
@@ -82,9 +84,10 @@ type StreamState = 'idle' | 'streaming' | 'tool_running' | 'stopping' | 'compact
  *  "could not find react-redux context value". `streamState` is dispatched
  *  through the real reducer (setActiveSlot, then setSlotState — the former resets
  *  the latter to idle) so the selector is exercised as it runs in the app. */
-function mount(slot = 'chat-1', streamState: StreamState = 'idle') {
+function mount(slot = 'chat-1', streamState: StreamState = 'idle', stays_on?: ChatSlot['stays_on']) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const store = createTestStore()
+  if (stays_on) store.dispatch(sseSlots([{ key: slot, messages: 1, running: false, stays_on } as ChatSlot]))
   store.dispatch(setActiveSlot(slot))
   if (streamState !== 'idle') store.dispatch(setSlotState(streamState))
   return render(
@@ -246,6 +249,25 @@ describe('on-demand generation', () => {
     expect(screen.queryByText(/send a message/i)).toBeNull()
     expect(screen.queryByText(/no summary yet/i)).toBeNull()
     expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  it('names the harness a chat stays on when the server says other_harness, and offers nothing', async () => {
+    sessionSummary.mockResolvedValue(payload({ intents: [], generate_state: 'other_harness' }))
+    mount('chat-1', 'idle', { harness: 'kas', default: 'claude' })
+
+    expect(await screen.findByText('No summary, because this chat stays on Kiro Agent.')).toBeTruthy()
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  it('says the same when the backend rejects with summary_other_harness', async () => {
+    sessionSummary.mockResolvedValue(payload({ intents: [], generate_state: 'ready' }))
+    generateSessionSummary.mockRejectedValue(
+      new ApiError(409, 'conflict', JSON.stringify({ code: 'summary_other_harness' })),
+    )
+    mount('chat-1', 'idle', { harness: 'kas', default: 'claude' })
+    fireEvent.click(await screen.findByRole('button', { name: GENERATE }))
+
+    expect(await screen.findByText('No summary, because this chat stays on Kiro Agent.')).toBeTruthy()
   })
 
   it('degrades the same way when the server says unavailable', async () => {

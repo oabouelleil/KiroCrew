@@ -7384,6 +7384,22 @@
       "select_the_only_one_tick": "Coche la case de « {{name}} », le seul de cette liste. Le guide continue dès qu’elle est cochée.",
       "select_the_only_one_app": "Ouvre le menu ⋯ de « {{name}} », la seule app de cette liste. Le guide continue dès que son menu est ouvert."
     },
+    "harnessMove": {
+      "blocked_channel": "Ce chat ne peut pas passer sur {{harness}}, car il est lié à une app de chat. Lance plutôt un nouveau chat dans cette app.",
+      "blocked_people": "Ce chat ne peut pas passer sur {{harness}}, car d’autres personnes y ont écrit. Lance plutôt un nouveau chat.",
+      "cant_wait": "Tu ne peux pas attendre ?",
+      "current": "Harness de l’agent : {{current}}",
+      "default_changed": "Le harness par défaut a changé. Rien n’a été déplacé. Regarde de nouveau, s’il te plaît.",
+      "effect": "Ses anciens messages vont à ta connexion {{harness}}.",
+      "effect_menu": "Ses anciens messages vont à ta connexion {{harness}}. Les approbations restent comme elles sont.",
+      "effect_menu_approve_for_me": "Ses anciens messages vont à ta connexion {{harness}}. {{harness}} n’a pas « Approuver pour moi », donc ce chat y demande comme avec « Normal ». Au retour, l’option est réactivée.",
+      "effect_then": "Ses anciens messages vont alors à ta connexion {{harness}}.",
+      "move": "Passer ce chat sur {{harness}}",
+      "moving": "Harness de l’agent : {{harness}}, à partir de ton prochain message.",
+      "new_chats": "Les nouveaux chats tournent sur {{harness}}, qui lit encore les anciens pour les titres, les notes de mémoire et les suggestions.",
+      "stay": "Rester sur {{current}}",
+      "still_running": "Quelque chose tourne encore dans ce chat. Arrête-le ou attends que ce soit fini."
+    },
     "changeCards": {
       "added": "Ajouté",
       "apply_fallback": "Appliquer",
@@ -10963,7 +10979,11 @@
         "resource_wake_budget_paused": "L’abonnement à la ressource {{subscription}} sur {{server}} a atteint ses {{limit}} réveils pour le {{day}} (UTC) et reste en pause jusqu’au jour UTC suivant. Les mises à jour d’ici là sont regroupées en un seul réveil après la pause.",
         "terminal_output_not_queued_full": "Colle la sortie de la commande dans ton message si l'agent en a besoin.",
         "terminal_output_not_queued_secret": "Colle toi-même la sortie si l'agent en a besoin. Elle ressemblait à un mot de passe ou une clé.",
-        "program_wake_failed": "Ce bot a échoué sur la demande de ton programme (ref : {{ref}}) et ne réessaiera pas. Vérifie ce qu'il a déjà fait, puis demande à ton programme de la renvoyer."
+        "program_wake_failed": "Ce bot a échoué sur la demande de ton programme (ref : {{ref}}) et ne réessaiera pas. Vérifie ce qu'il a déjà fait, puis demande à ton programme de la renvoyer.",
+        "chat_harness_not_installed": "{{harness}} n’est plus installé ici. Rien n’a été envoyé, et tous les messages de ce chat sont encore là.",
+        "chat_harness_not_allowed": "{{harness}} n’est plus autorisé sur cet ordinateur. Rien n’a été envoyé, et tous les messages de ce chat sont encore là.",
+        "chat_harness_restart": "{{harness}} a été installé après le démarrage de {{productName}}. Redémarre {{productName}}, puis réessaie.",
+        "chat_harness_moved": "Tourne sur {{harness}} à partir d’ici. Les messages plus anciens ont été envoyés avec, sous forme de texte."
       },
       "turnBlock": {
         "earlier_step_many": "{{count}} étapes précédentes",
@@ -11109,6 +11129,7 @@
       "sessionSummary": {
         "empty_body": "Le résumé est écrit à la fin d'un tour. Envoyez un message pour en obtenir un pour cette session.",
         "empty_generate_body": "Cette session n'a pas encore été résumée.",
+        "empty_other_harness": "Pas de résumé, car ce chat reste sur {{harness}}.",
         "empty_private": "Les discussions incognito et temporaires ne sont pas résumées.",
         "empty_title": "Pas encore de résumé",
         "empty_too_few": "Envoyez d'abord quelques messages — il n'y a pas encore assez de matière à résumer.",

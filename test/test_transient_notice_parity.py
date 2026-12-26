@@ -386,6 +386,10 @@ def _run_time_wording() -> dict[str, list[str]]:
             "wakes for 2026-11-01 (UTC) and is paused until the next UTC day. Updates "
             "meanwhile are folded into one wake after the pause."
         ],
+        # The row names the harness at run time.
+        "chat_harness_moved": [
+            "Runs on Claude Code from here. Older messages were sent along as text."
+        ],
     }
 
 
@@ -477,7 +481,7 @@ def test_composed_owner_modules_read_the_notice_module_locally() -> None:
             assert not global_reads, (info.name, global_reads)
             if any("gn" in c.co_varnames or "gn" in c.co_freevars for c in codes):
                 readers += 1
-    assert readers == 16
+    assert readers == 17
 
 
 def test_gateway_notice_meta_shape() -> None:

@@ -107,6 +107,8 @@ interface TranscriptPinsOptions {
   /** True while the rows on screen draw an older list than `messages`: a landed
    *  page waits to render, so a loaded message can have no row yet. */
   rowsTrailList: boolean
+  /** False while this chat stays on another agent harness than the background model's. */
+  labelLinks?: boolean
   /** Merge text into this chat's composer after anything already typed; never sends. */
   insertIntoComposer: (text: string) => void
   /** Set while a jump to a message is pending: the transcript's scroll events then leave an in-flight older page alone. */
@@ -123,7 +125,7 @@ interface TranscriptPinsOptions {
 export function useTranscriptPins({
   embedded, dispatch, isMobile, activeSlot, messages, messagesRef, slotRunning, splitMode, crewWindow, slotHasMore, slotOldestIndex, cursorIsForActiveSlot, loadingOlder, activeViewIsBoundedPage,
   isWelcomeState, activeSlotRemoteBound, scrollerRef, search, navToDisplayIndex, navToMessage, pinnedJumpChrome, scrollToPinnedPrompt, rowOfMessage, markStep, markJump, splitFeatureEnabled, regenerating, setEditLast, editSeqRef,
-  renderedDisplayItems, renderedTranscript, rowsTrailList, insertIntoComposer, jumpWalkingRef,
+  renderedDisplayItems, renderedTranscript, rowsTrailList, labelLinks, insertIntoComposer, jumpWalkingRef,
 }: TranscriptPinsOptions) {
   // Who may edit which row, for the Cmd/Ctrl+Up target below.
   const editViewer = useEditRuleViewer()
@@ -148,7 +150,7 @@ export function useTranscriptPins({
   // Navigation tab. Both read the deferred snapshot, so the link list trails a
   // landing history page by one deferred commit -- deliberate, and harmless for
   // a side panel.
-  const chatNav = useChatNavigation(renderedTranscript.messages, messageToDisplayIdx)
+  const chatNav = useChatNavigation(renderedTranscript.messages, messageToDisplayIdx, labelLinks)
   // Alt+↑ / Alt+↓ step through the same turns by way of the pinned-prompt jump.
   // Single chat only: split view draws its sessions as panes, a crew window
   // covers this transcript, and an embedded chat is not the page the keyboard

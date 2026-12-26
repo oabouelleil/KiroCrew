@@ -7384,6 +7384,22 @@
       "select_the_only_one_tick": "Spunta la casella di “{{name}}”, l’unico di questo elenco. La guida prosegue appena è spuntata.",
       "select_the_only_one_app": "Apri il menu ⋯ di “{{name}}”, l’unica app di questo elenco. La guida prosegue appena il menu è aperto."
     },
+    "harnessMove": {
+      "blocked_channel": "Questa chat non può passare a {{harness}}, perché è collegata a un’app di chat. Avvia invece una nuova chat in quell’app.",
+      "blocked_people": "Questa chat non può passare a {{harness}}, perché altre persone vi hanno scritto. Avvia invece una nuova chat.",
+      "cant_wait": "Non puoi aspettare?",
+      "current": "Harness dell’agente: {{current}}",
+      "default_changed": "L’harness predefinito è cambiato. Non è stato spostato nulla. Ricontrolla, per favore.",
+      "effect": "I suoi vecchi messaggi vanno al tuo accesso {{harness}}.",
+      "effect_menu": "I suoi vecchi messaggi vanno al tuo accesso {{harness}}. Le approvazioni restano come sono.",
+      "effect_menu_approve_for_me": "I suoi vecchi messaggi vanno al tuo accesso {{harness}}. {{harness}} non ha «Approva per me», quindi lì questa chat chiede come con «Normale». Tornando indietro si riattiva.",
+      "effect_then": "I suoi vecchi messaggi vanno allora al tuo accesso {{harness}}.",
+      "move": "Sposta questa chat su {{harness}}",
+      "moving": "Harness dell’agente: {{harness}}, dal tuo prossimo messaggio in poi.",
+      "new_chats": "Le nuove chat girano su {{harness}}, che legge ancora le vecchie per titoli, note di memoria e suggerimenti.",
+      "stay": "Resta su {{current}}",
+      "still_running": "In questa chat c’è ancora qualcosa in esecuzione. Fermalo o aspetta che finisca."
+    },
     "changeCards": {
       "added": "Aggiunto",
       "apply_fallback": "Applica",
@@ -10963,7 +10979,11 @@
         "resource_wake_budget_paused": "L’abbonamento alla risorsa {{subscription}} su {{server}} ha raggiunto i suoi {{limit}} risvegli per il {{day}} (UTC) ed è in pausa fino al prossimo giorno UTC. Gli aggiornamenti nel frattempo vengono riuniti in un unico risveglio dopo la pausa.",
         "terminal_output_not_queued_full": "Incolla l'output del comando nel tuo messaggio se l'agente ne ha bisogno.",
         "terminal_output_not_queued_secret": "Incolla tu l'output se l'agente ne ha bisogno. Sembrava una password o una chiave.",
-        "program_wake_failed": "Questo bot non è riuscito a completare la richiesta del tuo programma (ref: {{ref}}) e non riproverà. Controlla cosa ha già fatto, poi fai inviare di nuovo la richiesta dal tuo programma."
+        "program_wake_failed": "Questo bot non è riuscito a completare la richiesta del tuo programma (ref: {{ref}}) e non riproverà. Controlla cosa ha già fatto, poi fai inviare di nuovo la richiesta dal tuo programma.",
+        "chat_harness_not_installed": "{{harness}} non è più installato qui. Non è stato inviato nulla, e tutti i messaggi di questa chat sono ancora qui.",
+        "chat_harness_not_allowed": "{{harness}} non è più consentito su questo computer. Non è stato inviato nulla, e tutti i messaggi di questa chat sono ancora qui.",
+        "chat_harness_restart": "{{harness}} è stato installato dopo l’avvio di {{productName}}. Riavvia {{productName}}, poi riprova.",
+        "chat_harness_moved": "Da qui in poi gira su {{harness}}. I messaggi precedenti sono stati inviati insieme, come testo."
       },
       "turnBlock": {
         "earlier_step_many": "{{count}} passaggi precedenti",
@@ -11109,6 +11129,7 @@
       "sessionSummary": {
         "empty_body": "Il riepilogo viene scritto quando un turno finisce. Invia un messaggio per ottenerne uno per questa sessione.",
         "empty_generate_body": "Questa sessione non è ancora stata riassunta.",
+        "empty_other_harness": "Nessun riepilogo, perché questa chat resta su {{harness}}.",
         "empty_private": "Le chat in incognito e temporanee non vengono riassunte.",
         "empty_title": "Nessun riepilogo per ora",
         "empty_too_few": "Invia prima un paio di messaggi — qui non c'è ancora abbastanza da riassumere.",

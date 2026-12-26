@@ -116,6 +116,12 @@ export const isKiroCliSignIn = (m: Pick<ChatMessage, 'kind' | 'meta'>): boolean 
 export const kiroCliRowOffersCrewSignIn = (m: Pick<ChatMessage, 'kind' | 'meta'>): boolean =>
   isKiroCliSignIn(m) && (m.meta as { crew_sign_in?: unknown } | undefined)?.crew_sign_in === true
 
+/** Row kind for the same turn on a harness that signs in by itself (Codex, Claude Code). */
+const SIGN_IN_REQUIRED_KIND = 'sign_in_required'
+
+export const isHarnessSignIn = (m: Pick<ChatMessage, 'kind' | 'meta'>): boolean =>
+  m.kind === SIGN_IN_REQUIRED_KIND || (m.meta as { kind?: string } | undefined)?.kind === SIGN_IN_REQUIRED_KIND
+
 /** Row kind the backend stamps on the terminal error a SPENT PLAN ALLOWANCE
  *  produces (`chat_utils.USAGE_LIMIT_KIND`): the provider refused the turn
  *  because the account's usage limit is reached. Decided from the raw frame on
@@ -424,6 +430,8 @@ export interface ErrorCardProps {
    * else, so no other card changes.
    */
   limitContinueSlot?: string
+  /** The way on when the failure is the chat's own agent harness (`HarnessMove`), below the card's buttons. */
+  harnessMove?: ReactNode
   /**
    * Set beside `featureRequestFormUrl` when the row is a `kiro_cli_missing`
    * start failure rather than a spent allowance: the same form is offered, and
@@ -813,6 +821,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
     unentitledElsewhere,
     featureRequestFormUrl,
     limitContinueSlot,
+    harnessMove,
     kiroCliMissing,
     sessionStartRepeat,
     installRemovedRestart = false,
@@ -1006,7 +1015,10 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
   )
   if (kiroCliSignIn) {
     return (
-      <KiroCliSignInRow fallback={content} crewSignIn={kiroCliCrewSignIn} />
+      <>
+        <KiroCliSignInRow fallback={content} crewSignIn={kiroCliCrewSignIn} />
+        {harnessMove}
+      </>
     )
   }
   if (onOpenSignIn) {
@@ -1024,6 +1036,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
           testId="error-card-sign-in"
           action={signInWorks ? resumeButton : undefined}
         />
+        {harnessMove}
       </div>
     )
   }
@@ -1377,6 +1390,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
           </div>
         )}
         {signInCheckNotice}
+        {harnessMove}
       </div>
     )
   }
@@ -1394,6 +1408,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
         <LimitContinueRow slot={limitContinueSlot} resetAt={limitIso} time={fmtDateTime(limitAt)}>
           {resumeButton}
         </LimitContinueRow>
+        {harnessMove}
       </div>
     )
   }
@@ -1408,6 +1423,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
         <LimitResetLine meta={meta} />
         {attempts && <RunAttempts attempts={attempts} disclosureKey={disclosureKey} />}
         {limitHeld}
+        {harnessMove}
       </div>
       {resumeButton}
     </div>

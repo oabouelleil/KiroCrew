@@ -6,7 +6,7 @@
  * don't have to re-export it.
  */
 
-import { isNotFoundError } from '../api/apiError'
+import { apiErrorCode, isNotFoundError } from '../api/apiError'
 import { i18nT } from '../i18n/t'
 import { supportsEffort } from '../providers/modelRegistry'
 
@@ -159,10 +159,11 @@ export function effortInForce(
  * slot has not been registered yet, which is the same "no ACP session has
  * advertised its options" state that `known: false` reports. Treating it as an
  * error flashed the "could not verify effort options" notice, and disabled the
- * effort control, on every cold-start poll (issue #14817). Only a real fault --
+ * effort control, on every cold-start poll (issue #14817). Neither is the refusal of
+ * a chat whose harness can't start here: its own card says that. Only a real fault --
  * a 403, a 5xx, a transport failure -- counts, which keeps the
  * notice's "until the connection recovers" claim true.
  */
 export function selectionCapabilitiesFailed(q: { isError: boolean; error?: unknown }): boolean {
-  return q.isError && !isNotFoundError(q.error)
+  return q.isError && !isNotFoundError(q.error) && apiErrorCode(q.error) !== 'chat_harness_unavailable'
 }

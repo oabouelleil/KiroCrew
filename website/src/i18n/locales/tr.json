@@ -4495,6 +4495,22 @@
       "waiting_for_confirmation": "Gönderildi. {{productName}} kaydı onayladığında kılavuz tamamlanır.",
       "waiting_for_your_answer": "Açılan onay isteğini yanıtlayın. Siz onayladığınızda kılavuz tamamlanır."
     },
+    "harnessMove": {
+      "blocked_channel": "Bu sohbet {{harness}} üzerine taşınamaz, çünkü bir sohbet uygulamasına bağlı. Bunun yerine o uygulamada yeni bir sohbet başlatın.",
+      "blocked_people": "Bu sohbet {{harness}} üzerine taşınamaz, çünkü başka kişiler de bu sohbete yazdı. Bunun yerine yeni bir sohbet başlatın.",
+      "cant_wait": "Bekleyemiyor musunuz?",
+      "current": "Ajan altyapısı: {{current}}",
+      "default_changed": "Varsayılan altyapı değişti. Hiçbir şey taşınmadı. Lütfen yeniden bakın.",
+      "effect": "Eski mesajları {{harness}} girişinize gider.",
+      "effect_menu": "Eski mesajları {{harness}} girişinize gider. Onaylar olduğu gibi kalır.",
+      "effect_menu_approve_for_me": "Eski mesajları {{harness}} girişinize gider. {{harness}} üzerinde “Benim için onayla” yoktur, bu yüzden bu sohbet orada “Normal” gibi sorar. Geri dönünce yeniden açılır.",
+      "effect_then": "Bu durumda eski mesajları {{harness}} girişinize gider.",
+      "move": "Bu sohbeti {{harness}} üzerine taşı",
+      "moving": "Ajan altyapısı: {{harness}}, bir sonraki mesajınızdan itibaren.",
+      "new_chats": "Yeni sohbetler {{harness}} üzerinde çalışır. Eskiler de başlıklar, bellek notları ve öneriler için orada okunmaya devam eder.",
+      "stay": "{{current}} üzerinde kal",
+      "still_running": "Bu sohbette hâlâ çalışan bir şey var. Durdurun veya bitmesini bekleyin."
+    },
     "guideLinkNotice": {
       "check_updates": "Güncellemeleri denetle",
       "open_settings": "Ayarlar'ı aç",
@@ -11454,7 +11470,11 @@
         "workflow_no_reply": "Kiro Agent bu sohbette iş akışına yanıt vermedi.",
         "terminal_output_not_queued_full": "Ajanın ihtiyacı varsa komutun çıktısını mesajına yapıştır.",
         "terminal_output_not_queued_secret": "Ajanın ihtiyacı varsa çıktıyı kendin yapıştır. Bir parola ya da anahtara benziyordu.",
-        "program_wake_failed": "Bu bot, programınızın isteğinde (ref: {{ref}}) başarısız oldu ve yeniden denemeyecek. Botun şimdiye kadar ne yaptığını kontrol edin, ardından programınızın isteği yeniden göndermesini sağlayın."
+        "program_wake_failed": "Bu bot, programınızın isteğinde (ref: {{ref}}) başarısız oldu ve yeniden denemeyecek. Botun şimdiye kadar ne yaptığını kontrol edin, ardından programınızın isteği yeniden göndermesini sağlayın.",
+        "chat_harness_not_installed": "{{harness}} artık burada yüklü değil. Hiçbir şey gönderilmedi ve bu sohbetin tüm mesajları hâlâ burada.",
+        "chat_harness_not_allowed": "Bu bilgisayarda artık {{harness}} kullanımına izin verilmiyor. Hiçbir şey gönderilmedi ve bu sohbetin tüm mesajları hâlâ burada.",
+        "chat_harness_restart": "{{harness}}, {{productName}} başladıktan sonra yüklendi. {{productName}} uygulamasını yeniden başlatın, ardından tekrar deneyin.",
+        "chat_harness_moved": "Buradan itibaren {{harness}} üzerinde çalışır. Eski mesajlar metin olarak birlikte gönderildi."
       },
       "initialPrompt": {
         "copied": "Kopyalandı",
@@ -11757,6 +11777,7 @@
       "sessionSummary": {
         "empty_body": "Özet, bir tur bittiğinde yazılır. Bu oturumun özetini almak için bir mesaj gönderin.",
         "empty_generate_body": "Bu oturum henüz özetlenmedi.",
+        "empty_other_harness": "Özet yok, çünkü bu sohbet {{harness}} üzerinde kalıyor.",
         "empty_private": "Gizli ve geçici sohbetler özetlenmez.",
         "empty_title": "Henüz özet yok",
         "empty_too_few": "Önce birkaç mesaj gönderin — burada özetlenecek kadar içerik yok.",

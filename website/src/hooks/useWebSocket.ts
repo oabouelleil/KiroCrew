@@ -799,6 +799,8 @@ export function useWebSocket() {
             // spawned" so an unexpected emitter cannot reintroduce that.
             if (ev.kind === 'session' && ev.spawned === true) {
               queryClient.invalidateQueries({ queryKey: ['available-models'] })
+              // The new session can run on another harness, which offers other models.
+              queryClient.invalidateQueries({ queryKey: ['slot-selection-capabilities', ev.slot] })
             }
             dispatch(sseActivityEvent(ev))
             break

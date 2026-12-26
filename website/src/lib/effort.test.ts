@@ -12,6 +12,11 @@ describe('selectionCapabilitiesFailed', () => {
     expect(selectionCapabilitiesFailed({ isError: true, error: new ApiError(404, 'not found') })).toBe(false)
   })
 
+  it("leaves a chat whose harness can't start to that chat's own card", () => {
+    const refused = new ApiError(409, 'This chat runs on Claude Code.', '{"code":"chat_harness_unavailable"}')
+    expect(selectionCapabilitiesFailed({ isError: true, error: refused })).toBe(false)
+  })
+
   it('counts real faults as failures', () => {
     expect(selectionCapabilitiesFailed({ isError: true, error: new ApiError(503, 'peer unavailable') })).toBe(true)
     expect(selectionCapabilitiesFailed({ isError: true, error: new ApiError(403, 'forbidden') })).toBe(true)

@@ -176,6 +176,9 @@ export function createChatSlotSettingsEndpoints({ get, post, put, j, jfetch: fet
      *  set has moved since the count. */
     chatSlotsFollowDefault: (digest: string) =>
       post('/api/chat/slots/follow-default', { digest }).then(j) as Promise<{ ok: boolean; changed: number }>,
+    /** Move a chat to the default harness `to` with its next message, or keep it where it is (`stay`). */
+    chatHarnessMove: (body: { slot: string; to: string } | { slot: string; stay: true }) =>
+      post('/api/chat/harness-move', body).then(j),
     chatSlotReasoningEffort: (slot: string, reasoning_effort: string) =>
       post('/api/chat/slots/' + encodeURIComponent(slot) + '/reasoning-effort', { reasoning_effort }).then(j) as Promise<{ ok?: boolean; reasoning_effort?: string; model?: string; deferred?: boolean }>,
     /** Turn the KAS session's approve-for-me on or off; answers the value it reads back.

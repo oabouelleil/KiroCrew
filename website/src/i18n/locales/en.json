@@ -4676,7 +4676,11 @@
         "resource_wake_budget_paused": "Resource subscription {{subscription}} on {{server}} reached its {{limit}} wakes for {{day}} (UTC) and is paused until the next UTC day. Updates meanwhile are folded into one wake after the pause.",
         "terminal_output_not_queued_full": "Paste the command's output into your message if the agent needs it.",
         "terminal_output_not_queued_secret": "Paste the output yourself if the agent needs it. It looked like a password or key.",
-        "program_wake_failed": "This bot failed your program's request (ref: {{ref}}) and won't retry. Check what it already did, then have your program send it again."
+        "program_wake_failed": "This bot failed your program's request (ref: {{ref}}) and won't retry. Check what it already did, then have your program send it again.",
+        "chat_harness_not_installed": "{{harness}} isn't installed here any more. Nothing was sent, and this chat's messages are all still here.",
+        "chat_harness_not_allowed": "{{harness}} isn't allowed on this computer any more. Nothing was sent, and this chat's messages are all still here.",
+        "chat_harness_restart": "{{harness}} was installed after {{productName}} started. Restart {{productName}}, then try again.",
+        "chat_harness_moved": "Runs on {{harness}} from here. Older messages were sent along as text."
       },
       "userMessage": {
         "cancel": "Cancel",

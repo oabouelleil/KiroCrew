@@ -1,5 +1,6 @@
 import type { ChatMessage } from '../../types'
 
+import { acpBackendName } from '../../api/acpBackend'
 import { fmtList } from '../../i18n/format'
 import { i18nT } from '../../i18n/t'
 import { isRetryNotice } from '../../lib/retryNotice'
@@ -161,6 +162,8 @@ const NOTICE_FAMILIES = {
   terminal_output_not_read: { role: 'notice', card: 'notice', tone: 'warn' },
   terminal_output_waiting: { role: 'notice', card: 'notice', tone: 'info' },
   program_wake_failed: { role: 'error', card: 'error' },
+  chat_harness_unavailable: { role: 'error', card: 'error' },
+  chat_harness_moved: { role: 'notice', card: 'notice', tone: 'info' },
 } as const satisfies Record<string, Family>
 
 export type GatewayNoticeToken = keyof typeof NOTICE_FAMILIES
@@ -283,6 +286,8 @@ const COPY_KEY = {
   terminal_output_not_read: 'pages.chat.gatewayNotice.terminal_output_not_read',
   terminal_output_waiting: 'pages.chat.gatewayNotice.terminal_output_waiting',
   program_wake_failed: 'pages.chat.gatewayNotice.program_wake_failed',
+  chat_harness_unavailable: 'pages.chat.gatewayNotice.chat_harness_not_installed',
+  chat_harness_moved: 'pages.chat.gatewayNotice.chat_harness_moved',
 } as const satisfies Record<GatewayNoticeToken, string>
 
 /** Copy for a row whose args carry a recovery ordinal (`n` of `max`). */
@@ -724,6 +729,7 @@ const LEGACY: readonly Legacy[] = [
     re: /^This bot failed your program's request \(ref: (?<ref>[^)]*)\) and won't retry\. Check what it already did, then have your program send it again\.$/u,
     token: 'program_wake_failed',
   },
+  { re: /^Runs on (?<harness>.+) from here\. Older messages were sent along as text\.$/u, token: 'chat_harness_moved' },
 ]
 
 /**
@@ -835,6 +841,19 @@ function resumeTextOf({ token, args, hiccupResume }: Shape): string | undefined 
 /** `install_removed` when no restart can run from this gateway. */
 const INSTALL_REMOVED_QUIT_KEY = 'pages.chat.gatewayNotice.install_removed_quit'
 
+/** `chat_harness_unavailable` for a reason other than an uninstalled harness. */
+const HARNESS_UNAVAILABLE_KEY: Readonly<Record<string, string>> = {
+  not_allowed: 'pages.chat.gatewayNotice.chat_harness_not_allowed',
+  restart_required: 'pages.chat.gatewayNotice.chat_harness_restart',
+}
+
+/** True when *m* is a turn refused because the chat's own harness is gone or not
+ *  allowed here: every start is refused until the chat moves to another one. */
+export function isHarnessGone(m: ChatMessage): boolean {
+  const shape = shapeOf(m)
+  return shape?.token === 'chat_harness_unavailable' && shape.args.reason !== 'restart_required'
+}
+
 /** True when *m* is an `install_removed` start refusal whose gateway said a
  *  restart from it can run (`notice_args.restart === 1`): only then does the
  *  card offer its restart button. */
@@ -877,6 +896,9 @@ function copyOf({ token, args }: Shape): string {
   // to quit and open the app again. A row from before the flag has none and
   // keeps the restart sentence.
   if (token === 'install_removed' && args.restart === 0) return i18nT(INSTALL_REMOVED_QUIT_KEY, vars)
+  if (token === 'chat_harness_unavailable' || token === 'chat_harness_moved') {
+    return i18nT(HARNESS_UNAVAILABLE_KEY[vars.reason] ?? COPY_KEY[token], { harness: acpBackendName({ id: vars.harness }) })
+  }
   if (token in MCP_AUTH_BLOCKED_IDP_KEY) return mcpAuthBlockedCopy(token as keyof typeof MCP_AUTH_BLOCKED_IDP_KEY, args)
   return i18nT(COPY_KEY[token], vars)
 }

@@ -252,6 +252,11 @@ describe('a refused edit-and-resend shows why and restores the transcript', () =
       new ApiError(503, 'Kiro CLI setup or sign-in is required before starting a session.', JSON.stringify({ code: 'kiro_prerequisite_required' })),
       'Kiro CLI setup or sign-in is required',
     ],
+    [
+      "the 503 of a chat whose own harness can't start",
+      new ApiError(503, "This chat runs on Kiro Agent, which isn't installed on this computer any more.", JSON.stringify({ code: 'chat_harness_unavailable' })),
+      "This chat runs on Kiro Agent, which isn't installed on this computer any more.",
+    ],
     ['a 409 running slot', new ApiError(409, 'slot is running'), 'slot is running'],
     ['a network failure', new TypeError('Failed to fetch'), 'Failed to fetch'],
   ]

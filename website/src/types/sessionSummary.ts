@@ -54,9 +54,10 @@ export interface SessionIntent {
  *
  *  `ready` — offer the button. `too_few_turns` — say so and offer nothing, since
  *  a click could only fail. `private` — the session is incognito or temporary and
- *  is never summarized. `unavailable` — the feature is off, or a pass is already
- *  running. */
-export type SummaryGenerateState = 'ready' | 'too_few_turns' | 'private' | 'unavailable'
+ *  is never summarized. `other_harness` — the chat stays on another agent harness than
+ *  the default one, which writes the summaries. `unavailable` — the feature is off, or a
+ *  pass is already running. */
+export type SummaryGenerateState = 'ready' | 'too_few_turns' | 'private' | 'other_harness' | 'unavailable'
 
 export interface SessionSummary {
   /** False when the feature is switched off. The panel explains itself rather

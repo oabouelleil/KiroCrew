@@ -1,4 +1,6 @@
 /**
+ * Notice rows a collapsed turn keeps in view.
+ *
  * The Crew Mode dispatch notice is never folded away with the tool steps that
  * surround it: it exists to make a mid-turn `session_create` visible, so a
  * collapsed turn (the default `collapseAllSteps`) still shows the notice row
@@ -51,5 +53,20 @@ describe('a collapsed turn', () => {
     expect(row.closest('[data-collapsed="true"]')).toBeNull()
     expect(container.querySelectorAll('[data-collapsed="true"]')).toHaveLength(2)
     expect(screen.queryAllByTestId('row-tool')).toHaveLength(0)
+  })
+
+  it('keeps the row that says from where on another harness answers', () => {
+    seq = 0
+    const moved: ChatMessage = {
+      role: 'notice', content: 'Runs on Claude Code from here.', cls: 'msg msg-info', ts: '1.5',
+      meta: { notice: 'chat_harness_moved', notice_args: { harness: 'claude' } },
+    }
+    const messages: ChatMessage[] = [
+      { role: 'user', content: 'go on', ts: `${++seq}` }, moved, tool(), tool(), text('Done.'),
+    ]
+    const turn = applyRunningState(groupDisplayItems(messages), false).find(i => i.kind === 'turn')
+    render(<TurnBlock turn={turn as never} renderItem={renderTurnItem} collapseAll disclosureKey="m" />)
+    expect(screen.queryAllByTestId('row-tool')).toHaveLength(0)
+    expect(screen.getByTestId('row-notice').closest('[data-collapsed="true"]')).toBeNull()
   })
 })

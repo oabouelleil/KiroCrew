@@ -265,6 +265,22 @@ async def test_the_yes_takes_the_chat_to_the_default_with_its_next_message(gatew
 
 
 @pytest.mark.asyncio
+async def test_the_chat_says_once_where_its_harness_changes(gateway):
+    async def said() -> list[tuple[str, dict]]:
+        await gateway.message()
+        rows = [(row["content"], row["meta"]) for row in gateway.turn.rows("notice")]
+        return [(text, meta["notice_args"]) for text, meta in rows if "notice_args" in meta]
+
+    assert await said() == []
+    await gateway.set_default(CLAUDE)
+    assert await said() == []
+    chat_harness.follow_default(CHAT, CLAUDE)
+    text = "Runs on Claude Code from here. Older messages were sent along as text."
+    assert await said() == [(text, {"harness": "claude"})]
+    assert await said() == []
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("restart", [False, True], ids=["same-gateway", "restarted-gateway"])
 async def test_staying_brings_the_old_session_back_when_the_default_never_answered(
     gateway, restart

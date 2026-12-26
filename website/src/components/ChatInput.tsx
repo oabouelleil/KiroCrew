@@ -373,7 +373,7 @@ function ChatInput({
   // render site of this component honours it and none can forget to pass it.
   const spellCheck = useComposerSpellcheck()
   const inlineMarkdown = useComposerInlineMarkdown()
-  const promptOptimizer = usePromptOptimizerEnabled(promptOptimizerProp)
+  const promptOptimizer = usePromptOptimizerEnabled(promptOptimizerProp, slotId)
   // ↑/↓ recall off: no composer engine gets the sent prompts, so the keys only move the caret.
   const sentMessages = useComposerArrowKeyHistory() ? sentMessagesProp : undefined
   // Live markdown styling needs rich text, which a textarea cannot draw, so the

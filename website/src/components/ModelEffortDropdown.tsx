@@ -53,6 +53,9 @@ interface Props {
    *  (`/api/models` answered `kiro_prerequisite_required`): the picker says so
    *  and its button signs kiro-cli in. Omit for no such row. */
   kiroCliSignIn?: KiroCliSignIn
+  /** The row above the filter that names the chat's agent harness (`HarnessMove`), handed
+   *  in so a picker for another gateway's chat never shows it. */
+  harnessRow?: React.ReactNode
   filter: string
   setFilter: (v: string) => void
   onClose: () => void
@@ -125,7 +128,7 @@ export default function ModelEffortDropdown({
   modelVisibilityError = false, onRetryModelVisibility,
   defaultEffort = '', effortLevelsOverride, onPinToAgent, agentName = '', pinModelName = '',
   pinModelUnavailable = false, pinnedToAgent = false, modelsLoading = false,
-  modelsFailed = false, modelsFailedMessage, onRetryModels, retryingModels = false, kiroCliSignIn,
+  modelsFailed = false, modelsFailedMessage, onRetryModels, retryingModels = false, kiroCliSignIn, harnessRow,
   writeEffort, onWriteError, ultracode, fastMode, fastUnavailable, autoMode,
 }: Props) {
   const ime = useImeGuard()
@@ -160,6 +163,7 @@ export default function ModelEffortDropdown({
               high in a short pane never opens a picker with no model in it
               (the fixed rows scroll in this column instead). */}
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-1">
+            {harnessRow}
             <div className="shrink-0 px-1.5 pt-1.5 pb-1">
               <Input
                 ref={inputRef}

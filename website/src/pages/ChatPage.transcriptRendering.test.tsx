@@ -26,6 +26,7 @@ import { useTranscriptRendering } from './chat/page/transcriptRendering'
 import { UserMessage, AssistantMessage } from './chat'
 import { KIRO_SIGN_IN_NOTICE_POLL_MS } from '../components/KiroSignInNotice'
 import { __resetGatewayConnectedForTests, setGatewayConnected } from '../utils/errorReport'
+import { renderWithProviders } from '../test/helpers'
 import ForkPointMarker from './chat/ForkPointMarker'
 
 type Props = Parameters<typeof useTranscriptRendering>[0]
@@ -324,7 +325,6 @@ describe('a signed-out row on the dashboard and in an embed or popout frame (#34
 
   function renderRow(over: Partial<Props>, path: string) {
     window.history.replaceState(null, '', path)
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const rows = [user, signedOut]
     const p = props({ interrupted: true, continuable: true, messages: rows, messagesRef: { current: rows }, ...over })
     function Row() {
@@ -334,8 +334,7 @@ describe('a signed-out row on the dashboard and in an embed or popout frame (#34
       const read = useQuery({ queryKey: ['kas-login', 'm-out'], queryFn: api.kasLoginStatus, enabled: false })
       return <><span data-testid="row-read" data-status={read.status} />{row}</>
     }
-    renderDom(<QueryClientProvider client={client}><Row /></QueryClientProvider>)
-    return client
+    return renderWithProviders(<Row />).queryClient
   }
 
   it('withdraws Resume and shows the failure once a later sign-in read fails', async () => {

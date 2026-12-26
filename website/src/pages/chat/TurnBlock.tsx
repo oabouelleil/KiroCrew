@@ -145,6 +145,7 @@ const isConclusion = (it: TurnItem) => it.kind === 'single' && (it.msg.role === 
  * whether the folder's hooks run (or, blocked, why every tool call is refused),
  * so it is never folded with the steps.
  * section_marker: a boundary between units of work; folded away, it marks nothing.
+ * chat_harness_moved: the row that says from where on another agent harness answers.
  */
 const isAlwaysVisible = (it: TurnItem) => it.kind === 'single' && (
   it.msg.role === 'mcp_oauth' || it.msg.role === 'error' || it.msg.role === 'card' ||
@@ -154,7 +155,7 @@ const isAlwaysVisible = (it: TurnItem) => it.kind === 'single' && (
   it.msg.meta?.kind === 'agent_welcome' || it.msg.meta?.kind === 'agent_no_tools' ||
   it.msg.meta?.kind === 'mcp_sign_in_unsupported' || it.msg.meta?.kind === 'mcp_servers_left_out' ||
   it.msg.meta?.kind === 'mcp_client_secret_needed' || it.msg.meta?.kind === 'mcp_organization_sign_in_needed' ||
-  it.msg.meta?.kind === 'tools_withheld' ||
+  it.msg.meta?.kind === 'tools_withheld' || it.msg.meta?.notice === 'chat_harness_moved' ||
   isProjectHooksNotice(it.msg) ||
   (it.msg.role === 'inject' && (it.msg.meta?.injectKind === 'mcp_app' || it.msg.meta?.injectKind === 'webhook'))
 )
