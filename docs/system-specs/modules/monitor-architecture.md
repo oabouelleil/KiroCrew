@@ -283,7 +283,7 @@ same status, the same `reason` as the cause last delivered for the item
 (`ledger_wake.cause_token`, kept in the seen set), and for a `question` the same
 summary. A new reason or a re-worded question is news. The worker's previous report is
 looked for after the item's newest `bind` only, so a new worker's first wait
-wakes the conductor even when the released worker before it said the same. A `done` repeat is
+wakes the conductor even when the worker before it said the same. A `done` repeat is
 suppressed only back to back; every `reply` is a new ask and wakes.
 
 The work-ledger probe is the one kernel-path probe that wakes once per token for
@@ -292,9 +292,9 @@ the same report events and the same silence on every tick while an item is open,
 so the kernel's expiring mask would re-wake the conductor every
 `DEFAULT_REALERT_SECS` about a report it already read. Each report event id and
 each stall token (`stall:<episode>`, `ledger_wake.stall_episode`: the item's
-status, the newest worker report of another status, a `decide` the worker has
-not answered, its `wake_at`, and whether its session is gone) is kept in a seen
-set in the
+status, the newest worker report of another status or the last `bind`, whichever is
+newer, a `decide` the worker has not answered, its `wake_at`, and whether its session
+is gone) is kept in a seen set in the
 `ledger_wake` rate file: per item, per polling driver (the `irq` job id, so the
 gate's terminal recheck cannot spend the loop's own wake), bounded by
 `_MAX_REMEMBERED_TOKENS` and `_MAX_WATCHERS_PER_ITEM`, and dropped when the item

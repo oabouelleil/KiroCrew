@@ -305,6 +305,8 @@ WORK_LEDGER_RECORD_SCHEMA: ToolSchema = ToolSchema(
         FieldSpec("title", str, max_len=200),
         FieldSpec("acceptance", dict),
         FieldSpec("worker_session_key", str, max_len=512),
+        # ``bind`` on an item that has a worker: that worker's key, named to replace it.
+        FieldSpec("replaces", str, max_len=512),
         FieldSpec("decision", str, max_len=2000),
         FieldSpec("verdict", str, allowed=_WORK_VERDICTS),
         FieldSpec("state", str, allowed=_WORK_ITEM_STATES),
@@ -344,7 +346,10 @@ WORK_LEDGER_RECORD_SCHEMA: ToolSchema = ToolSchema(
 
 
 def _validate_work_record(cleaned: dict[str, Any]) -> None:
-    """``pending_wake_at`` asks for a recheck, so it rides only on a ``pending`` verdict."""
+    """``pending_wake_at`` asks for a recheck, so it rides only on a ``pending`` verdict;
+    ``replaces`` names the worker a ``bind`` takes the item from."""
+    if cleaned.get("replaces") and cleaned.get("action") != "bind":
+        raise ValidationError("replaces", "is allowed only with action bind")
     if cleaned.get("pending_wake_at") is not None and (
         cleaned.get("action") != "verdict" or cleaned.get("verdict") != "pending"
     ):

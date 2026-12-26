@@ -504,10 +504,13 @@ async def _record_conductor_write(
             note = conductor_patrol.patrol_note(state, key, reason)
             if note:
                 payload["patrol_note"] = note
+        warning = ""
         if action == "close" and item is not None:
             warning = _close_warning(state, item.worker_session_key or "")
-            if warning:
-                payload["warning"] = warning
+        elif action == "bind" and item is not None:
+            warning = _reassign_warning(state, cleaned.get("replaces") or "", item.item_id)
+        if warning:
+            payload["warning"] = warning
         conductor = result.get("conductor")
         if conductor is not None:
             payload["conductor"] = conductor.to_dict()
@@ -634,7 +637,9 @@ async def _work_ledger_record(request: web.Request) -> web.Response:
     async with guard:
         if action == "bind":
             worker = cleaned.get("worker_session_key")
-            refusal = _refuse_unowned_worker(request, key, worker)
+            refusal = _refuse_unowned_worker(
+                request, key, worker, reassigns=bool(cleaned.get("replaces"))
+            )
             if refusal is None:
                 refusal = await _refuse_granted_bind_too_deep(state, key, worker)
             if refusal is None:
@@ -972,8 +977,19 @@ def _close_warning(state: DashboardState, worker_session_key: str) -> str:
     )
 
 
+def _reassign_warning(state: DashboardState, former: str, item_id: str) -> str:
+    """The note a ``bind`` with ``replaces`` carries while the former worker's chat is open."""
+    if not former or _worker_slot(state, former) is None:
+        return ""
+    return (
+        f"Worker session {former} is still open. Its work_report on {item_id} is refused "
+        "from now on, but nothing stopped its work: a turn that still runs, or an approval "
+        "answered later, can do the work twice. session_close it, or tell it to stop."
+    )
+
+
 def _refuse_unowned_worker(
-    request: web.Request, conductor_key: str, worker_session_key: Any
+    request: web.Request, conductor_key: str, worker_session_key: Any, *, reassigns: bool = False
 ) -> web.Response | None:
     """Refuse a ``bind`` whose worker session this conductor does not own.
 
@@ -1025,7 +1041,21 @@ def _refuse_unowned_worker(
     # what a dashboard conductor without a live tab has always compared as.
     conductor_slot_key = session_control.caller_slot_key(state, conductor_key) or conductor_key
     holder = session_ledger.ledger_key(session_managers.bind_holder(slot))
-    if not holder or holder != session_ledger.ledger_key(conductor_slot_key):
+    own_key = session_ledger.ledger_key(conductor_slot_key)
+    if reassigns and session_ledger.ledger_key(getattr(slot, "_created_by", "") or "") != own_key:
+        _audit(
+            conductor_key,
+            "work_ledger_record",
+            "denied",
+            resources="bind",
+            error="worker_not_owned",
+        )
+        return _refuse_403(
+            "worker_not_owned",
+            "With 'replaces', an item goes only to a session this conductor created "
+            "itself: session_create one and bind the item to it.",
+        )
+    if not holder or holder != own_key:
         _audit(
             conductor_key,
             "work_ledger_record",
@@ -1449,6 +1479,7 @@ def _write(key: str, action: str, cleaned: dict[str, Any]) -> dict[str, Any]:
     worker_key = cleaned.get("worker_session_key")
     if isinstance(worker_key, str) and worker_key:
         worker_key = session_ledger.ledger_key(worker_key)
+    replaces = cleaned.get("replaces")
     return work_ledger.apply_conductor_action(
         key,
         action,
@@ -1456,6 +1487,7 @@ def _write(key: str, action: str, cleaned: dict[str, Any]) -> dict[str, Any]:
         title=cleaned.get("title"),
         acceptance=cleaned.get("acceptance"),
         worker_session_key=worker_key,
+        replaces=session_ledger.ledger_key(replaces) if replaces else None,
         decision=cleaned.get("decision"),
         verdict=cleaned.get("verdict"),
         state=cleaned.get("state"),

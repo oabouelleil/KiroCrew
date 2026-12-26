@@ -416,6 +416,9 @@ found something, or two hours passed with nobody reporting) and the ledger shows
 re-read the board: for each open item, compare its elapsed time with its
 `budget: <N>m` and look for the files its brief named. Re-plan now, and say why,
 any item that is stalled, past budget with nothing to show, or on a wrong brief.
+When its worker can't go on, `session_create` another, `bind` the item to it with
+`replaces` naming the worker it has, `decide` what is left, seed it, then close
+the former session.
 With nothing wrong, reply as your patrol-reply rule says.
 
 """,

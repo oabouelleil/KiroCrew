@@ -80,6 +80,25 @@ logger = logging.getLogger("kiro_crew.dashboard.handlers.work_ledger")
 
 # ── worker half ───────────────────────────────────────────────────────────
 
+#: The answer to a session whose item its conductor gave to another one. Not
+#: ``not_bound``, which tells a session that its first message is its whole task.
+_CODE_ITEM_REASSIGNED = "item_reassigned"
+
+
+async def _refuse_if_reassigned(
+    conductor_key: str, item_id: str, worker: str, operation: str
+) -> web.Response | None:
+    """The refusal for *worker*, whose item another session has now, or ``None``."""
+    if not await asyncio.to_thread(work_ledger.was_reassigned, conductor_key, item_id, worker):
+        return None
+    _audit(worker, operation, "denied", resources=item_id, error=_CODE_ITEM_REASSIGNED)
+    return _refuse_403(
+        _CODE_ITEM_REASSIGNED,
+        "Your conductor gave this work item to another session, which reports on it now, "
+        "so nothing was recorded. Stop working on it, do not start it again, and say in "
+        "your reply what you left unfinished. New work reaches you as a new message.",
+    )
+
 
 async def api_work_brief(request: web.Request) -> web.Response:
     """GET /api/work-ledger/brief — the ONE item this session was dispatched for.
@@ -113,6 +132,9 @@ async def api_work_brief(request: web.Request) -> web.Response:
         except WorkLedgerError as exc:
             if exc.field != "worker_session_key":
                 raise
+            moved = await _refuse_if_reassigned(conductor_key, item_id, key, "work_brief")
+            if moved is not None:
+                return moved
             # A stale binding (the item names someone else) is answered as no binding.
             _audit(key, "work_brief", "denied", error=CODE_NOT_BOUND)
             return _refuse_403(
@@ -269,7 +291,10 @@ async def _work_report(request: web.Request) -> web.Response:
             return stale and not work_ledger.cache_dirty(conductor_key)
         return False
 
-    def _not_named(worker: str) -> web.Response:
+    async def _not_named(worker: str) -> web.Response:
+        moved = await _refuse_if_reassigned(conductor_key, item_id, worker, "work_report")
+        if moved is not None:
+            return moved
         _audit(worker, "work_report", "denied", error=CODE_NOT_BOUND)
         return _refuse_403(
             CODE_NOT_BOUND,
@@ -281,9 +306,8 @@ async def _work_report(request: web.Request) -> web.Response:
     # Under the board lock, before any other answer: a bind or release whose record
     # fails is undone under it, so a read outside can miss a name about to come back.
     async with _board_lock(conductor_key):
-        stale = await asyncio.to_thread(_names_another, key)
-    if stale:
-        return _not_named(key)
+        if await asyncio.to_thread(_names_another, key):
+            return await _not_named(key)
 
     state: DashboardState = request.app["state"]
     unit, urefusal = await asyncio.to_thread(
@@ -429,7 +453,7 @@ async def _work_report(request: web.Request) -> web.Response:
             return dirty
         # Again in the write's own hold: the item may have moved on since the first check.
         if await asyncio.to_thread(_names_another, caller):
-            return _not_named(caller)
+            return await _not_named(caller)
         # Under the lock, so a close that is still landing (or rolling back) has settled.
         done = cleaned.get("status") == "done"
         closed = ""
@@ -478,7 +502,7 @@ async def _work_report(request: web.Request) -> web.Response:
                 )
             except WorkLedgerError as exc:
                 if exc.field == "worker_session_key":
-                    return _not_named(caller)
+                    return await _not_named(caller)
                 if exc.code == work_ledger.CODE_ITEM_CLOSED and _in_job_wake_turn(state, caller):
                     return _dropped(caller, item_id, "closed")
                 _audit(caller, "work_report", "denied", resources=item_id, error=exc.code)

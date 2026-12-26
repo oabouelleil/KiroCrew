@@ -537,8 +537,8 @@ def previous_report(events: list[Any], index: int) -> Any:
     The conductor's own writes (``decision``, ``verdict``, ``ask``) are skipped: they
     are things the conductor already knows, so a worker saying the same wait on
     either side of one has still said nothing new. A ``bind`` ends the search: it
-    starts a new worker's run (a bind needs a released item), and that worker's first
-    wait is news even when the worker before it said the same.
+    starts a new worker's run, and that worker's first wait is news even when the
+    worker before it said the same.
     """
     for prior in reversed(events[:index]):
         kind = (getattr(prior, "kind", "") or "").strip()
@@ -568,12 +568,13 @@ def repeats_wait(
 def stall_episode(item: Any, events: list[Any], *, closed: bool, handed_back: str | None) -> str:
     """What one stall wake is ABOUT, so the same silence wakes the conductor once.
 
-    The item's status, the newest worker report whose status differs from it (the
-    status run's anchor), a ``decide`` the worker has not answered (*handed_back*),
-    a ``wake_at`` the worker declared, and whether its session is gone. A
-    ``progress`` report that keeps the status moves none of these, so a worker that
-    says "still waiting" and stops again is not a second stall; a status change, a
-    new unanswered decide, a new ``wake_at`` or the session ending is.
+    The item's status, the newest worker report whose status differs from it or the
+    last ``bind``, whichever is newer (the status run's anchor), a ``decide`` the
+    worker has not answered (*handed_back*), a ``wake_at`` the worker declared, and
+    whether its session is gone. A ``progress`` report that keeps the status moves
+    none of these, so a worker that says "still waiting" and stops again is not a
+    second stall; a status change, another worker, a new unanswered decide, a new
+    ``wake_at`` or the session ending is.
 
     The anchor is read from the event tail: an anchor rolled out of it reads as
     none, which costs one repeated stall rather than a lost one. The stale flag on
@@ -582,8 +583,9 @@ def stall_episode(item: Any, events: list[Any], *, closed: bool, handed_back: st
     status = item.status or "none"
     anchor = ""
     for event in reversed(events):
-        if (event.kind or "").strip() in WORKER_EVENT_KINDS and (event.status or "") != (
-            item.status or ""
+        kind = (event.kind or "").strip()
+        if kind == "bind" or (
+            kind in WORKER_EVENT_KINDS and (event.status or "") != (item.status or "")
         ):
             anchor = event.id
             break

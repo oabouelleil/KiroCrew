@@ -89,6 +89,7 @@ from kiro_crew.work_ledger_store import (
     list_work_items,
     mint_item_id,
     read_conductor,
+    read_events,
     read_work_item,
 )
 from kiro_crew.work_vocab import (
@@ -255,6 +256,7 @@ def apply_conductor_action(
     title: Any = None,
     acceptance: Any = None,
     worker_session_key: Any = None,
+    replaces: Any = None,
     decision: Any = None,
     verdict: Any = None,
     state: Any = None,
@@ -277,7 +279,8 @@ def apply_conductor_action(
     ``create``  ``title``, ``acceptance``, optional ``round_number`` — mints an id;
                 ``guidance`` is the server's own ``{name, path, hash}`` record of a
                 ``work_dispatch``'s worker guidance, never a model's value.
-    ``bind``    ``item_id``, ``worker_session_key`` — writes the binding file.
+    ``bind``    ``item_id``, ``worker_session_key`` — writes the binding file. On an item
+                that has a worker, ``replaces`` must name that worker.
     ``decide``  ``item_id``, ``decision``, optional ``round_number``.
     ``verdict`` ``item_id``, ``verdict``, optional ``fails`` and, on ``pending``,
                 ``pending_wake_at`` (every verdict replaces it).
@@ -322,6 +325,7 @@ def apply_conductor_action(
         action,
         item_id,
         worker_session_key=worker_session_key,
+        replaces=replaces,
         decision=decision,
         verdict=verdict,
         state=state,
@@ -636,6 +640,33 @@ def create_bound_item(
     return {"conductor": live, "item": item, "event": event}
 
 
+def _refuse_unless_held_by(item: WorkItem, replaces: str | None) -> None:
+    """Refuse a bind that does not name the worker *item* has now (``None``: it has none).
+
+    A compare and swap: an item changes hands only when the caller says from whom, so a
+    conductor that acts on an old read moves nothing.
+    """
+    held = item.worker_session_key or None
+    if held == replaces and not item.worker_instance_id:
+        return
+    if held is None:
+        raise WorkLedgerError(
+            f"item {item.item_id!r} has no worker to replace; bind it without 'replaces'",
+            code=CODE_INVALID_VALUE,
+            field="replaces",
+        )
+    way_out = (
+        "action=retire takes it back from its crew"
+        if item.worker_instance_id
+        else "to give it to another session, name that worker in 'replaces'"
+    )
+    raise WorkLedgerError(
+        f"item {item.item_id!r} is already bound to {held!r}; {way_out}",
+        code=CODE_ALREADY_BOUND,
+        field="worker_session_key",
+    )
+
+
 def _write_item_action(
     slot_key: str,
     record: ConductorRecord,
@@ -643,6 +674,7 @@ def _write_item_action(
     item_id: str | None,
     *,
     worker_session_key: Any,
+    replaces: Any,
     decision: Any,
     verdict: Any,
     state: Any,
@@ -658,6 +690,7 @@ def _write_item_action(
     """
     checked_id = _require_item_id(item_id or "")
     checked_worker: str | None = None
+    checked_replaces: str | None = None
     checked_decision: str | None = None
     checked_verdict: str | None = None
     checked_state: str | None = None
@@ -666,6 +699,7 @@ def _write_item_action(
     checked_pending_wake_at: str | None = None
 
     if action == "bind":
+        checked_replaces = _require_text(replaces, 512, "replaces", required=False) or None
         checked_worker = _require_text(worker_session_key, 512, "worker_session_key")
         if "\0" in checked_worker:
             raise WorkLedgerError(
@@ -712,12 +746,7 @@ def _write_item_action(
             item.round = checked_round
 
         if action == "bind":
-            if item.worker_session_key:
-                raise WorkLedgerError(
-                    f"item {checked_id!r} is already bound",
-                    code=CODE_ALREADY_BOUND,
-                    field="worker_session_key",
-                )
+            _refuse_unless_held_by(item, checked_replaces)
             assert checked_worker is not None
             with binding_lock(checked_worker):
                 prior_binding = _read_binding_text(checked_worker)
@@ -731,6 +760,8 @@ def _write_item_action(
                     # The new worker has not reported; a wake_at here was left by a
                     # released worker (apply_local_release keeps it).
                     item.wake_at = None
+                    item.status = None
+                    item.reason = None
                     event = _commit_item_locked(slot_key, item, "bind", _store_name(checked_worker))
                 except BaseException:
                     _restore_binding_text(checked_worker, prior_binding)
@@ -924,7 +955,9 @@ def apply_worker_report(
         return {"item": item, "event": event}
 
 
-def apply_guard_report(slot_key: str, item_id: str, *, summary: Any) -> dict[str, Any] | None:
+def apply_guard_report(
+    slot_key: str, item_id: str, *, summary: Any, worker_session_key: str | None = None
+) -> dict[str, Any] | None:
     """The gateway's ``question`` report on a worker's item after the memory guard
     stopped one of that worker's process trees (rfc-host-memory-guard.md §4.4).
 
@@ -933,7 +966,8 @@ def apply_guard_report(slot_key: str, item_id: str, *, summary: Any) -> dict[str
     ``pr`` and ``discussion`` are carried forward, so the worker's pointers survive;
     ``wake_at`` is cleared as every non-progress report clears it. The worker's next
     own report replaces this one. *slot_key* and *item_id* come from the worker's own
-    binding (:func:`read_binding`), resolved by the caller.
+    binding (:func:`read_binding`), resolved by the caller; an item that does not name
+    *worker_session_key* is refused as :func:`apply_worker_report` does.
     """
     checked_summary = _require_text(summary, MAX_SUMMARY_CHARS, "summary")
     checked_id = _require_item_id(item_id)
@@ -942,6 +976,14 @@ def apply_guard_report(slot_key: str, item_id: str, *, summary: Any) -> dict[str
         if item is None:
             raise WorkLedgerError(
                 f"unknown item {checked_id!r}", code=CODE_UNKNOWN_ITEM, field="item_id"
+            )
+        if worker_session_key is not None and (
+            item.worker_instance_id or item.worker_session_key != worker_session_key
+        ):
+            raise WorkLedgerError(
+                f"item {checked_id!r} is not bound to that worker",
+                code=CODE_INVALID_VALUE,
+                field="worker_session_key",
             )
         if item.is_terminal:
             raise WorkLedgerError(f"item {checked_id!r} is {item.state}", code=CODE_ITEM_CLOSED)
@@ -1017,6 +1059,21 @@ def read_work_brief(
         "status": item.status,
         "summary": item.summary,
     }
+
+
+def was_reassigned(slot_key: str, item_id: str, worker_session_key: str) -> bool:
+    """Whether *worker_session_key* had the item before a bind gave it to another session.
+
+    Read from the item's own ``bind`` events: a bind cut off before its item write left
+    none, so that session never had the item.
+    """
+    item = read_work_item(slot_key, item_id)
+    if item is None or item.worker_instance_id:
+        return False
+    if item.worker_session_key in (None, "", worker_session_key):
+        return False
+    named = _store_name(worker_session_key)
+    return any(e.kind == "bind" and e.text == named for e in read_events(slot_key, item_id))
 
 
 def accept_batch(items: list[WorkItem]) -> dict[str, Any]:

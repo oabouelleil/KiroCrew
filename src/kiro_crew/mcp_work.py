@@ -179,6 +179,7 @@ _RECORD_FIELDS: tuple[str, ...] = (
     "title",
     "acceptance",
     "worker_session_key",
+    "replaces",
     "decision",
     "verdict",
     "state",

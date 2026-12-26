@@ -328,14 +328,13 @@ def _ledger_tool_definitions() -> list[dict[str, Any]]:
                 "Write one conductor-owned field set on your own ledger. Send this call "
                 "alone, in a step after the calls that prove what it records have "
                 "returned. One action per "
-                "call, because the field sets are disjoint: 'goal' sets the goal and "
+                "call: 'goal' sets the goal and "
                 "round (and opens the ledger); 'create' mints an item from title + "
                 "acceptance; 'bind' attaches a worker session key to an item — do this "
                 "BEFORE seeding that session, so the worker never starts unbound. A "
-                "session holds one OPEN item at a time: binding a session whose item is "
-                "still open is refused worker_already_dispatched, while a session whose "
-                "items are all closed can be bound to a new one, and its work_brief and "
-                "work_report then resolve to that new item. When "
+                "session holds one OPEN item at a time: a second bind is refused "
+                "worker_already_dispatched until that item is closed, and its work_brief "
+                "and work_report then resolve to the new item. When "
                 "your session has no active loop (none, or one the system stopped), a "
                 "bind also arms a default work-ledger patrol on it; a loop a person "
                 "stopped is kept. The reply always ends 'patrol=<armed|existing|"
@@ -345,8 +344,8 @@ def _ledger_tool_definitions() -> list[dict[str, Any]]:
                 "as an instruction); 'verdict' records accept_eval's verdict and the "
                 "fail count; 'accept' promotes a worker's claimed pr into the item's "
                 "acceptance once you have checked it; 'close' stamps a terminal state, "
-                "and when the item's worker session is still open the reply warns that "
-                "its report channel is now cut (bind a new item to it to restore it). "
+                "and while the item's worker session is open the reply warns that "
+                "its report channel is cut (bind a new item to it to restore it). "
                 "A close that carries verdict records it first, then closes: settle "
                 "a pass with action=close state=accepted verdict=pass. If the verdict "
                 "write is refused the item stays open. 'retire' frees your crew-bound item "
@@ -395,6 +394,13 @@ def _ledger_tool_definitions() -> list[dict[str, Any]]:
                     "worker_session_key": {
                         "type": "string",
                         "description": "bind: the worker session's key from session_create.",
+                    },
+                    "replaces": {
+                        "type": "string",
+                        "description": (
+                            "bind: the worker the item has, to move the item to another "
+                            "session you created."
+                        ),
                     },
                     "decision": {
                         "type": "string",

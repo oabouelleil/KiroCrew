@@ -1292,6 +1292,7 @@ from kiro_crew.work_ledger_writes import (  # noqa: E402, F401
     _read_binding_text,
     _refuse_if_host_critical,
     _refuse_if_worker_holds_open_item,
+    _refuse_unless_held_by,
     _require_ask_options,
     _restore_binding_text,
     _write_binding,
@@ -1309,6 +1310,7 @@ from kiro_crew.work_ledger_writes import (  # noqa: E402, F401
     ensure_conductor,
     read_binding,
     read_work_brief,
+    was_reassigned,
 )
 
 #: Owner modules, lowest layer first: the first holder of a name answers its reads.

@@ -109,6 +109,7 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _ensure,
         _forward_remote_decide,
         _is_code_channel_worker,
+        _reassign_warning,
         _record_conductor_retire,
         _record_conductor_write,
         _refuse_code_channel_worker,
@@ -217,6 +218,7 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
     from kiro_crew.dashboard.handlers.work_ledger_worker import (  # noqa: F401
         _CODE_DONE_WITH_RUNNING_JOBS,
         _CODE_DONE_WITHOUT_EVIDENCE,
+        _CODE_ITEM_REASSIGNED,
         _WORKER_REPORT_FIELDS,
         APPROVAL_ANSWERED_TEXT,
         STEER_CREW_LOG_OFF,
@@ -232,6 +234,7 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
         _dropped,
         _in_job_wake_turn,
         _last_report_id,
+        _refuse_if_reassigned,
         _report,
         _running_jobs,
         _steer_unit,

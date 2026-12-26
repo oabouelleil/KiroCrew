@@ -87,7 +87,11 @@ async def _record(
             try:
                 result = await asyncio.to_thread(
                     functools.partial(
-                        work_ledger.apply_guard_report, conductor_key, item_id, summary=summary
+                        work_ledger.apply_guard_report,
+                        conductor_key,
+                        item_id,
+                        summary=summary,
+                        worker_session_key=worker_key,
                     )
                 )
             except WorkLedgerError as exc:

@@ -1583,8 +1583,12 @@ def _worker_item(root: str, worker: str, tree: frozenset[str]) -> tuple[str, str
     from kiro_crew import session_ledger, work_ledger
 
     folded_root = session_ledger.ledger_key(root)
+    worker_key = session_ledger.ledger_key(worker)
     try:
-        binding = work_ledger.read_binding(session_ledger.ledger_key(worker))
+        binding = work_ledger.read_binding(worker_key)
+        item = None if binding is None else work_ledger.read_work_item(*binding)
+        if item is not None and (item.worker_instance_id or item.worker_session_key != worker_key):
+            binding = None  # the item is another session's now
     except Exception:
         binding = None
     if binding is not None:
@@ -1592,7 +1596,7 @@ def _worker_item(root: str, worker: str, tree: frozenset[str]) -> tuple[str, str
         board = session_ledger.ledger_key(board)
         if board == folded_root or board in tree or _persisted_under(board, folded_root):
             return board, item_id
-    item_id = _ledger_items(root).get(session_ledger.ledger_key(worker), NO_LEDGER).item
+    item_id = _ledger_items(root).get(worker_key, NO_LEDGER).item
     return (folded_root, item_id) if item_id else ("", "")
 
 
@@ -1660,9 +1664,17 @@ async def person_steer(
     board, item_id = await asyncio.to_thread(_worker_item, root, worker, tree)
     landed, why = "", STEER_NO_ITEM
     if item_id:
+        from kiro_crew.session_ledger import ledger_key
+
         try:
             landed, why = await wl.record_person_steer_result(
-                state, board, item_id, _steer_text(message), unit_keys=(worker,)
+                state,
+                board,
+                item_id,
+                _steer_text(message),
+                unit_keys=(worker,),
+                # Asked again under the board lock: the item can move after the look above.
+                only_while=lambda item, _events: item.worker_session_key == ledger_key(worker),
             )
         except Exception:
             logger.warning("crew steer: the ledger event was not written", exc_info=True)

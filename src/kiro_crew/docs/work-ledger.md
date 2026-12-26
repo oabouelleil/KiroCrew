@@ -51,8 +51,8 @@ An item is the unit of dispatch. It holds:
 | `fails` | conductor | how many acceptance attempts came back `fail` |
 | `pending_wake_at` | conductor | on a `pending` verdict, when to recheck the acceptance: an ISO-8601 time with a zone, at most 24 hours ahead |
 | `state` | conductor | `open`, or terminal: `accepted` / `rejected` / `abandoned` |
-| `status` | worker | `progress` / `done` / `blocked` / `question`, and `reply` while `work_ledger.remote_dispatch` is on |
-| `reason` | worker | on `blocked` / `question`, when only a person can move it: `approval` / `needs_human` |
+| `status` | worker | `progress` / `done` / `blocked` / `question`, and `reply` while `work_ledger.remote_dispatch` is on. Binding the item to a new worker clears it and `reason`, so once the item has a new worker `accept_eval` does not judge an earlier worker's `done` |
+| `reason` | worker | on `blocked` / `question`, when only a person can move it: `approval` / `needs_human`. A bind to a new worker clears it with `status` |
 | `wake_at` | worker | on `progress`, when the worker will resume: an ISO-8601 time with a zone, at most 24 hours ahead |
 | `summary` | worker | the worker's own account, up to 500 chars |
 | `artifacts` | worker | pointers to what it produced |
@@ -193,6 +193,33 @@ is flagged dirty still answers `cache_dirty`.
 
 The seed is the worker's whole contract. A worker session inherits no context
 from the conductor beyond it.
+
+## Moving an open item to another worker
+
+A conductor can move an open item from its worker to another session it created,
+for example when that worker is at a usage limit. The item keeps its title,
+acceptance, history and what was reported. Its `status` is cleared, because the
+new worker has not reported yet.
+
+1. `session_create` the new worker.
+2. `work_ledger_record action=bind` with the `item_id`, the new
+   `worker_session_key`, and `replaces`: the key of the worker the item has now.
+3. `action=decide` with what the new worker must know, such as the branch and
+   what is left to do. It reads that in `work_brief`.
+4. `session_send` the seed, then close the former session.
+
+An item has one worker at any moment. A bind on an item that has a worker is
+refused `already_bound` unless `replaces` names that worker, and the refusal says
+who it is. The new session must be one this conductor created itself; a right to
+bind that a `session_handoff` gave is not enough (`worker_not_owned`). An item on
+another crew moves with `action=retire` instead. When the gateway stops halfway
+through a move, the former worker still has the item, and the same call can be
+sent again.
+
+From then on the former worker's `work_brief` and `work_report` are refused
+`item_reassigned` and nothing is written: it is told to stop and to say in its
+reply what it left unfinished. The move sends that session nothing, stops no turn
+and answers no approval, so the reply warns while the session is still open.
 
 ## `work_brief` — what a worker reads
 

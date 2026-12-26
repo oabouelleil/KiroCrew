@@ -2814,7 +2814,9 @@ creator's **slot** key as `session_create` stamps it, unless a handoff moved it)
 **session** key's resolved slot (`caller_slot_key`), because a channel-born
 conductor is keyed `discord:…:genN` while its slot is that key folded to the
 filename charset — a string comparison refused every worker such a conductor
-created as `worker_not_owned`. A dashboard conductor compares as before.
+created as `worker_not_owned`. A dashboard conductor compares as before. A bind that carries
+`replaces` (it moves an open item to another worker) also needs `_created_by` to be this
+conductor: a right to bind that a handoff moved is not enough.
 
 Pinned by `test/test_session_control_owner_dm.py`, against a real `SessionMap`
 whose rows carry the dispatcher's first-turn `set_channel` bucket: a Discord
