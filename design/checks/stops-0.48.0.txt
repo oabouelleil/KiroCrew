@@ -23,9 +23,8 @@ jj 0.48.0
   files written                    after it                      1 x right
   removal noted                    after it                      1 x right
   folder renamed                   after it                      1 x right
-  jj status                        before change 1 to 43        37 x right
+  jj status                        before change 1 to 43        38 x right
   jj status                        before change 36 to 39        4 x right: a person runs jj workspace update-stale
-  jj status                        before change 15              1 x right: a second try works
   jj status                        before change 22              1 x right: a person deletes .git/worktrees/repo-wt-task/index.lock
   jj restore, for the start        before change 1 to 56        41 x right
   jj restore, for the start        before change 35 to 49       14 x right: a person is told once more
@@ -38,7 +37,7 @@ jj 0.48.0
   git's entry dropped              after it                      1 x right
   jj abandon                       before change 1 to 15        15 x right
   own start dropped                after it                      1 x right
-  => right: 682 of 682. Without any help: 628
+  => right: 682 of 682. Without any help: 629
 
 ## Without .git: 517 stops
   record written                   after it                      1 x right

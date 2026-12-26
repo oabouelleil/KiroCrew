@@ -143,21 +143,34 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
       moved, jj status after that: draft.txt isn't on the disk; the list: draft.txt, moved.txt; after taking the list back, its text is on the disk; the old text: copied by the look, jj restore brings it back from the look at the start
       moved, jj status before that: draft.txt isn't on the disk; the list: draft.txt, moved.txt; after taking the list back, its text is on the disk; the old text: copied by the look, jj restore brings it back from the look at the start
 
-## 5. The message of the undo button. It says: stop if jj says "divergent", "conflict" or "Nothing changed"
-   1: jj --no-integrate-operation op revert <ID>. 2: jj --ignore-working-copy op show <trial ID> --summary. 3: jj op revert <ID>
-   96 cases: 48 with .git and the same without. After 1 and 2, the list of operations, the files, jj's own state, git's branches and its HEAD were as before in 96
-   really two versions: 22 cases. "divergent" is in what 1 prints in 0, in what 2 prints in 22, in what 3 prints in 0. The message says stop in 22
-   really a new conflict: 4 cases. "conflict" is in what 1 prints in 4, in what 2 prints in 4, in what 3 prints in 4. The message says stop in 4
-   really nothing changed: 12 cases. "Nothing changed" is in what 1 prints in 2, in what 2 prints in 0, in what 3 prints in 2. The message says stop in 2
-      it doesn't say stop: jj new, then not recorded
-      it doesn't say stop: jj new, then edit
-      it doesn't say stop: jj new, then same file
-      it doesn't say stop: jj new, then squash
-      it doesn't say stop: jj bookmark create, then the bookmark deleted again, and an edit not recorded
-   really one version, and something changed: 58 cases. None of the words in 54
-      it says stop, and needn't: jj describe -m "Fix a conflict ...", then nothing ("conflict")
-      it says stop, and needn't: jj describe, in a change that has a conflict already, then nothing ("conflict")
-   What tells the 10 silent ones: 2 prints nothing below its line "args:" in 10 of them, and in 0 of the 84 where something changed
-   A better message: stop if 1 names no trial or says "New conflicts appeared", or if 2 says "(divergent)" with the brackets or prints nothing below "args:". It says stop in 22 of 22 with two versions, 4 of 4 with a new conflict, 12 of 12 with nothing changed, and needlessly in 0 of the other 58
-   With edits that jj hadn't recorded, 1 prints two IDs: 20 cases. The last one is the trial. 6 of them end in two versions or a conflict: 2 says so for the last ID in 6, for the first ID in 0
-   3 changed files on the disk in 10 cases. 2 had named each of them in 10
+## 5. The message of the undo button
+   1: jj --no-integrate-operation op revert <ID>
+   2: jj --ignore-working-copy op show <trial ID> --summary --config=templates.commit_summary='format_commit_summary_with_refs(self, separate(" ", local_bookmarks, local_tags))'
+   3: jj --ignore-working-copy diff --summary --from 'at_operation(<trial ID>-, @)' --to 'at_operation(<trial ID>, @)'
+   4: jj op revert <ID>
+   It says: stop if 1 names no trial, or if you read "New conflicts appeared", "(divergent)", ?? behind a name, or nothing below "args:".
+   124 cases: 62 with .git and the same without. After 1 to 3, the list of operations, the files, jj's own state, git's branches and its HEAD were as before in 124
+   really one version, and something changed: 74. The message says stop in 2
+      jj bookmark set, then nothing: no sign
+      jj bookmark set, then jj new: no sign
+      jj describe on a change with a bookmark, then nothing: no sign
+      jj abandon @- with a bookmark on it, then the bookmark moved: no sign
+      jj describe with ?? in the text, then nothing: ??
+      jj tag set, then nothing: no sign
+      jj edit @-, then nothing: no sign
+      jj new main@origin, then nothing: no sign
+      jj commit, then nothing, and the person has a row without (divergent): no sign
+   really two versions: 24. The message says stop in 24
+      jj describe, then edit, and the person has a row without (divergent): (divergent)
+   really nothing changed: 12. The message says stop in 12
+   really a new conflict: 4. The message says stop in 4
+   really a name on two changes: 10. The message says stop in 10
+      jj bookmark set, then the bookmark moved again: ??
+      jj bookmark create, then the bookmark moved: ??
+      jj describe on a change with a bookmark, then the bookmark moved: ??
+      jj tag set, then the tag moved again: ??
+   With the person's own row in place of the one in 2, "(divergent)" and ?? are missing in 2 of the 36 cases where 2 has one of them
+   With edits that jj hadn't recorded, 1 prints two IDs: 20 cases. The last one is the trial
+   4 changed files on the disk in 16 cases. 3 named exactly these files, or none where there were none, in 124 of 124. 2 had named them in 12 of the 16
+      not named by 2: jj edit @-, then nothing
+      not named by 2: jj new main@origin, then nothing

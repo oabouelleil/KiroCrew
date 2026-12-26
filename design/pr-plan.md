@@ -2,7 +2,7 @@
 
 [Back to the summary](README.md)
 
-The work has 25 numbered parts on top of an open pull request. Twelve of them are split from the start, so that's 42 pull requests. In front of them goes a list of separate small fixes. Each one is useful if the next never comes. The sizes are [guesses with a stated basis](#how-big-and-what-depends-on-what).
+The work has 25 numbered parts on top of an open pull request. Twelve of them are split from the start, so that's 42 pull requests. In front of them goes a list of separate small fixes. Each one is useful if the next never comes, except PR 1a and 13b, which only carry what the next ones share. The sizes are [guesses with a stated basis](#how-big-and-what-depends-on-what).
 
 - [How they go upstream](#how-they-go-upstream) · [What the RFC asks](#what-the-rfc-asks)
 - [Before PR 1: one list](#before-pr-1-one-list)
@@ -21,7 +21,7 @@ The work has 25 numbered parts on top of an open pull request. Twelve of them ar
 4. **The ones that read,** once phase 1 is accepted.
 5. **The ones that write,** once phase 2 is accepted.
 
-**What is asked for now is small:** nine pull requests, with 2,650 to 6,600 lines. They are PR 1a, 1b, 1c, 2, 3 and 11, and the three of PR 9, which are built. None of them needs the RFC, and all but 1a are useful if nothing follows. Ten more come before the pause after stage 2: PR 4 to 8, 10 and 12a.
+**What is asked for now is small:** nine pull requests, with 2,650 to 6,600 lines. They are PR 1a, 1b, 1c, 2, 3 and 11, and the three of PR 9. PR 3 and 9 are built. None of them needs the RFC, and all but 1a are useful if nothing follows. Ten more come before the pause after stage 2: PR 4 to 8, 10 and 12a.
 
 **Why an RFC, and why so early?**
 
@@ -140,13 +140,13 @@ The small fixes are bugs found on the way. They need none of this design, and 14
 | 24 | The files that jj makes up for a conflict stay out of a remote session's Git view, and out of the count before it's archived | jj | [`fix/remote-git-view-hides-jj-conflict-files`](https://github.com/oabouelleil/KiroCrew/tree/fix/remote-git-view-hides-jj-conflict-files) | 10 |
 | 25 | About says why an update stopped, and what to run. Today it offers the same update again, or names `kirocrew update --force`, which discards your work | git and jj | [`fix/about-says-why-update-stopped`](https://github.com/oabouelleil/KiroCrew/tree/fix/about-says-why-update-stopped) | |
 | | **Then: jj support that doesn't start jj** | | | |
-| 26 | [PR 3](#pr-3-recognise-a-jj-repository-everywhere) | jj | Being built | |
+| 26 | [PR 3](#pr-3-recognise-a-jj-repository-everywhere) | jj | [`feat/recognise-jj-repositories`](https://github.com/oabouelleil/KiroCrew/tree/feat/recognise-jj-repositories) | |
 | 27 | [PR 9](#pr-9-chat-labels-waiting-hints-and-commit-counts), the labels | jj | [`feat/jj-command-labels`](https://github.com/oabouelleil/KiroCrew/tree/feat/jj-command-labels) | |
 | 28 | PR 9, the waiting hint | jj | [`feat/jj-waiting-hint`](https://github.com/oabouelleil/KiroCrew/tree/feat/jj-waiting-hint) | |
 | 29 | PR 9, the commit count | jj | [`feat/jj-commit-counts`](https://github.com/oabouelleil/KiroCrew/tree/feat/jj-commit-counts) | |
 
 - **One more, at any time:** Dev Fleet's Rebase refuses in a worktree that jj uses. It's built, in [the app's own repository](https://github.com/oabouelleil/kirocrew-app-dev-fleet/tree/fix/rebase-refuses-jj-workspace), where nothing has to be claimed.
-- **PR 3 waits for none of them.** It edits some of the same lines as number 3, 21 and 22. Whichever comes later moves onto the other.
+- **PR 3 waits for none of them.** It edits one line of a spec page that number 3, 13 and 19 edit too. Whichever comes later keeps both sentences.
 - **#52949 shares a file with some of these.** Number 3, 4, 5, 13, 15 and 19 edit the same spec page as it does, so each one that merges first can give its author one more conflict to solve.
 
 **Left out on purpose:**
@@ -175,8 +175,8 @@ The sums are added up first and rounded after, so they can differ a little from 
 
 | | What it has | Lines |
 |---|---|---|
-| The chip | #52949 and the small fixes | About 1,800 and 3,200, all built |
-| **The smallest useful set** | Those, and PR 1 to 4, 9 and 11, in 12 pull requests. The chip, the project list, the chat labels, the Git tab's header and list, and what agents are told are right | 3,650 to 9,850 more |
+| Only the small fixes | The 25 in [the list](#before-pr-1-one-list) | About 3,200, all built |
+| **The smallest useful set** | Those, #52949 with its 1,800 lines, and PR 1 to 4, 9 and 11, in 12 pull requests. The chip, the project list, the chat labels, the Git tab's header and list, and what agents are told are right | 3,650 to 9,850 more |
 | All of it | Separate copies, updates, pods, Dev Fleet and other machines too | 13,500 to 45,000 more |
 
 The ranges are wide because hardly any of it is built yet. They rest on six things that were counted:
@@ -188,15 +188,15 @@ The ranges are wide because hardly any of it is built yet. They rest on six thin
 - **A new text on screen costs about 15 lines,** because every language file needs it.
 - **The small fixes** have about two lines of tests for each line of code. Nine of them, with the one for Dev Fleet, had a guess first. All their lines came out at 1.8 times that guess, 820 instead of 445. Their code alone came out at 2.3 times, partly because reviews found more cases.
 
-So each guess is: lines of code, plus 1.5 to 2.5 lines of tests for each of them, plus 15 lines for each new text, plus docs. Because the small fixes came out larger than guessed, the upper end of the code is raised by half. With that, an upper end is about twice the middle of its guess. That would have been enough for all lines of the small fixes, and a little short for their code. PR 9 is the first one that is built, and it came out larger than its guess: 948 lines instead of 180 to 800, and 434 of them code instead of 70 to 200. So the other ranges may be too low as well. **After PR 1 is built, all of it is counted again.**
+So each guess is: lines of code, plus 1.5 to 2.5 lines of tests for each of them, plus 15 lines for each new text, plus docs. Because the small fixes came out larger than guessed, the upper end of the code is raised by half. With that, an upper end is about twice the middle of its guess. That would have been enough for all lines of the small fixes, and a little short for their code. PR 9 is the first one that is built, and it came out larger than its guess: 948 lines instead of 180 to 800, and 434 of them code instead of 70 to 200. PR 3 came second: 1,042 new lines, near the top of its 300 to 1,100, and 386 of them code instead of 100 to 300. So the other ranges may be too low as well. **After PR 1 is built, all of it is counted again.**
 
 **What depends on what**
 
 | | Which |
 |---|---|
 | Every one that starts jj needs it | 1a |
-| Others need them too | 1b, 3, 4a, 4b, 4c, 13a, 13b, 14a, 14b, 16a, 17a, 18, 19a, 19b, 20a, 20b and 21a |
-| No other one needs them | 1c, 2, 5 to 12, 13c, 15, 16b, 17b, 20c, 21b and 22 to 25 |
+| Others need them too | 1b, 3, 4a, 4b, 4c, 13a, 13b, 13c, 14a, 14b, 16a, 17a, 18, 19a, 19b, 20a, 20b and 21a |
+| No other one needs them | 1c, 2, 5 to 12, 15, 16b, 17b, 20c, 21b and 22 to 25 |
 
 That says only what would stop working. It doesn't say what is wanted: the owner of this fork asked for all of it, and by name for a tested minimum version (2), the Git tab (4), the operation log and undo (5), diffs (6 and 8), About and updates (10 and 21), what agents are told and their tools (11), skills (12), copies for sub-agents (13 and 14), code channels (17), pods (18), Dev Fleet (20) and remote sessions (23). So nothing here goes without the owner's word.
 
@@ -209,12 +209,12 @@ That says only what would stop working. It doesn't say what is wanted: the owner
 | 1b. Say why jj can't answer, and a setting to turn jj's view off<br>`feat/jj-reasons` | 450 to 1,050 | 60 to 170 | One text for each reason, five short word tips, and one setting | PR 1c, 4a, 13c | The chip stays silent when jj can't answer |
 | 1c. Project chip: conflicts, distance and bookmarks<br>`feat/jj-chip` | 250 to 900 | 80 to 200 | One mark, two counts, a narrow layout and one timer | – | The chip can say `main` when you're six changes ahead of it |
 | 2. Test with two jj versions<br>`feat/jj-ci-versions` | 40 to 140 | 40 to 120 | The CI step in #52949 has 31 lines. This adds a second version and one scheduled job | – | A new jj release can break things unnoticed |
-| 3. Recognise a jj repository everywhere<br>`feat/jj-find-repositories` | 300 to 1,100 | 100 to 300 | Five functions with 10 to 25 lines each, and the part of "who moved last" that only reads files | PR 1a, 4a, 7, 11, 13a, 18, 19a, 22, 24 | Projects without `.git` stay invisible |
+| 3. Recognise a jj repository everywhere<br>`feat/recognise-jj-repositories` | 300 to 1,100 | 100 to 300 | Five functions with 10 to 25 lines each, and the part of "who moved last" that only reads files. Built: 1,042 lines, 386 of them code. The sums still have the guess | PR 1a, 4a, 7, 11, 13a, 18, 19a, 22, 24 | Projects without `.git` stay invisible |
 | 4a. Git tab: the top line, and git's list without made-up files<br>`feat/jj-git-tab` | 250 to 900 | 80 to 250 | One read behind a header that exists, and two exclusions in one git command | PR 4b, 5a, 8 | The Git tab keeps naming the wrong commit |
 | 4b. Git tab: jj's own list of changed files<br>`feat/jj-changed-files` | 350 to 1,250 | 110 to 300 | October had 93 lines for this on the server, 224 of tests and no UI | PR 4c, 5b, 6, 7, 18, 23, 24 | Without `.git` there's no list of changed files |
-| 4c. Git tab: conflicts and rare states<br>`feat/jj-git-tab-conflicts` | 350 to 1,100 | 90 to 250 | One row per conflict, the states of the table in the design, and the function that writes names | Every later one with a name in a command | A conflict shows as one plain row |
+| 4c. Git tab: conflicts and rare states<br>`feat/jj-git-tab-conflicts` | 350 to 1,100 | 90 to 250 | One row per conflict, the states of the table in the design, and the function that writes names | PR 5b, 12b, 13c, 14a, 14b, 15 and 17a, because each has a name in a command | A conflict shows as one plain row |
 | 5a. Git tab: history<br>`feat/jj-history` | 190 to 750 | 60 to 200 | One list, like the list of commits today | – | Git's list stays, one change too low |
-| 5b. Git tab: what each turn did, and undo<br>`feat/jj-turns-and-undo` | 400 to 1,450 | 110 to 350 | Two lists and one button. The rule for an undo was run in 96 cases | – | Files that a shell command changed in a turn aren't listed, and nobody sees jj's operations |
+| 5b. Git tab: what each turn did, and undo<br>`feat/jj-turns-and-undo` | 400 to 1,450 | 110 to 350 | Two lists and one button. The rule for an undo was run in 124 cases | – | Files that a shell command changed in a turn aren't listed, and nobody sees jj's operations |
 | 6. Git tab: changes since trunk<br>`feat/jj-since-trunk` | 200 to 750 | 60 to 200 | One jj command behind a panel that exists | – | "Branch changes" stays without your current change |
 | 7. Files: the tree and "Changed"<br>`feat/jj-files` | 250 to 1,050 | 80 to 250 | Reuses the changed files from PR 4 | – | Files shows none of your edits without `.git` |
 | 8. File diffs and "Compare with"<br>`feat/jj-file-diffs` | 350 to 1,400 | 110 to 350 | Two diff routes and one picker | – | An open file has nothing to compare with, without `.git` |
@@ -225,7 +225,7 @@ That says only what would stop working. It doesn't say what is wanted: the owner
 | 12b. The pull request skill<br>`feat/jj-pr-skill` | 350 to 1,250 | 140 to 450 | Five scripts that call git, their instructions, and one small `kirocrew` command | – | The skill keeps stopping in a jj repository |
 | 13a. Your yes to a project counts in its jj workspaces<br>`feat/jj-project-consent` | 250 to 950 | 90 to 250 | Two lookups that know git worktrees today | PR 13b | Each new copy asks again, and uses the default AWS profile |
 | 13b. The shared code that makes a copy<br>`feat/jj-make-copy` | 950 to 2,850 | 350 to 800 | The script in the checks does this in about 360 lines, with putting the start back and the clean-up after a stop. Today's git version is one file of 1,590 lines, with 1,715 of tests | PR 13c, 14a, 19b | None of this stage is possible |
-| 13c. Follow-up card: "Start in a separate copy"<br>`feat/jj-follow-up-copy` | 350 to 900 | 70 to 200 | One card, and one notice in the new chat | – | Follow-ups stay in your own folder, or in a copy without jj |
+| 13c. Follow-up card: "Start in a separate copy"<br>`feat/jj-follow-up-copy` | 350 to 900 | 70 to 200 | One card with its list of changes, and one notice in the new chat | PR 14a | Follow-ups stay in your own folder, or in a copy without jj |
 | 14a. Sub-agents get a copy, and nothing is deleted<br>`feat/jj-sub-agent-copy` | 300 to 1,000 | 90 to 250 | One caller of 13b, and a card that names the changes. The git version has 127 lines | PR 14b to 17 | Isolated sub-agents fail or can't use jj |
 | 14b. Remove a copy<br>`feat/jj-remove-copy` | 800 to 2,300 | 250 to 550 | The script in the checks does this in about 200 lines. One text for each step | PR 15 to 17, 19b | Copies pile up until you remove them |
 | 15. Bots<br>`feat/jj-bots` | 450 to 1,850 | 170 to 500 | The git version has 767 lines of checks. Most of its questions don't exist in jj | – | Bots share your checkout without `.git` |
@@ -351,7 +351,7 @@ In all stages, "today" means upstream's `main` without any of the [small fixes](
 - **It brings two more things early,** because they protect people who use git:
   - the part of [who moved last](technical-design.md#did-git-move-last) that only reads files. It begins with question 0: is a git merge, rebase or the like unfinished there? If this part has no answer, the answer is git. It follows a `.git` that is a file, as in a linked worktree or a submodule. #52949's chip asks it from PR 3 on, or from PR 1a on if #52949 merges after PR 3. The small fix for the update and PR 11 use it too.
   - one sentence when a separate copy is made in a jj repository: "This copy is made with git, so jj doesn't work in it." Without `.git`: "No copy was made, because Kiro Crew makes copies with git, and this repository has no `.git`. To give it one:" `jj git colocation enable` "Or add the follow-up to this session."
-- **Size:** 300 to 1,100 lines. **Needs:** nothing. It doesn't start jj, so it can go upstream before #52949.
+- **Size:** 300 to 1,100 lines. It's built, with 1,042. **Needs:** nothing. It doesn't start jj, so it can go upstream before #52949.
 - **What it leaves alone:** the Git tab, and everything that makes a copy. They still need git at this point. For a jj repository without `.git` they say that there's no git repository, and none of them uses an outer one any more. The tab itself doesn't open there before PR 4. If it did, it would ask git, and show the outer repository's files under the inner one's name.
 - **Risk:** git users run this code every day. So the answers of today's `main` are recorded first, for each of the five, and in a repository without `.jj` they must stay the same. That's done for a plain repository and for seven other shapes: a linked worktree, a submodule, a worktree of a bare repository, a folder with `.bare` and a `.git` file, an empty `.git` folder inside another repository, `GIT_DIR` set and asked from another folder, and a repository of another account.
 - **What the rule is tested with:** the [178 states](checks/README.md) of this design. Among them are a linked worktree, a submodule, a repository where git keeps no log and one with git's newer way to store branches (reftable). Three damaged `.jj` folders come on top, and each has to say git: an empty one, one with only a `.gitignore`, and one whose `.jj/repo` has no store. So do ten git commands that have stopped half way, which [the script doesn't have yet](technical-design.md#did-git-move-last), and each is tried again once the command is finished or aborted.
@@ -366,7 +366,7 @@ In all stages, "today" means upstream's `main` without any of the [small fixes](
 - **Size:** 4a: 250 to 900, 4b: 350 to 1,250, 4c: 350 to 1,100 lines. **Needs:** 1a, 1b and 3 for 4a, 4a for 4b, and 4b for 4c.
 - **First step of 4b:** count how many tries a large look needs in the strict sandbox, where everything starts more slowly. If looks don't work there, the tab [stays at 4a](technical-design.md#if-a-look-fails).
 - **What the tests for 4b have to show:** a look copies no new file, also for someone whose own settings say `auto-track = "all()"`. That's why every setting [comes after the subcommand](technical-design.md#settings), and `snapshot.auto-track` last. A file that only your global ignore file names isn't listed as new.
-- **What the tests for 4c have to show:** every form in [the table of names](technical-design.md#finding-and-starting-jj) means that one thing, for a bookmark called `a|b` and for a file called `x|login.py`. Each command of the texts does what its text says, on both versions of jj.
+- **What the tests for 4c have to show:** every form in [the table of names](technical-design.md#finding-and-starting-jj) means that one thing, for a bookmark called `a|b` and for a file called `x|login.py`. Each command of the texts does what its text says, on both versions of jj, in the states of [`texts.py` and `two_versions.py`](checks/README.md). No text names `jj converge` where one version of a change sits on top of another. After a conflict in two changes is repaired, both are still there, each with its description.
 - **Risk:** two open upstream pull requests [edit the same files](#overlap-with-other-work), and a third is coming.
 - **If one gets too large:** in 4b, first the look and the list. Then the chip, new files and submodules. In 4c, first the conflicts, then the rare states.
 
@@ -374,8 +374,8 @@ In all stages, "today" means upstream's `main` without any of the [small fixes](
 
 - **Today:** the list of commits starts one change too low. If you go back to edit an older change, the later ones vanish from it. Once an agent has run `jj commit`, its edits are gone from "uncommitted". What a turn changed is still there, in two places: [under each reply](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/website/src/components/FileChangeChips.tsx#L619) and in [the Files tab](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/website/src/pages/chat/FilesHomePanel.tsx#L24-L29). Both know only what a tool for writing files wrote, and [not what a shell command changed](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/dashboard/chat_turn/file_changes.py#L344-L346). Nothing shows jj's operations.
 - **After 5a, history:** your own list, as `jj log` shows it, with your setting `revsets.log` or else jj's own. `jj config list --include-defaults revsets.log` prints the one that counts. jj's own also shows the work in every separate copy.
-- **After 5b, turns and undo:** for each turn, a list with the heading "Changed while the agent worked". It also has the files that a shell command changed, and those in a change that the agent has finished. Your own new files from before the turn are never in it, and never in an undo. Under that, closed until you open it, is the list of operations, with what each one did. From both you can [ask the agent to undo](technical-design.md#undo). The button only writes a message, whose words are in the design: try it first, stop at any of four signs, and wait for your yes.
-- **Size:** 5a: 190 to 750 and 5b: 400 to 1,450 lines. **Needs:** 4a for 5a, and 4b for 5b.
+- **After 5b, turns and undo:** for each turn, a list with the heading "Changed while the agent worked". It also has the files that a shell command changed, and those in a change that the agent has finished. Your own new files from before the turn are never in it, and never in an undo. Under that, closed until you open it, is the list of operations, with what each one did. From both you can [ask the agent to undo](technical-design.md#undo). The button only writes a message, whose words are in the design: try it first, stop at any of five signs, and wait for your yes.
+- **Size:** 5a: 190 to 750 and 5b: 400 to 1,450 lines. **Needs:** 4a for 5a, and 4b and 4c for 5b.
 - **Risk:** few people read a list of operations today. So it's closed at first, and starts jj only when it's opened.
 - **Why 5b is the last one in this stage:** for most files, Kiro Crew already shows what a turn changed. Upstream has also [accepted a button](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/docs/request-for-change/rfc-chat-file-revert.md?plain=1#L17-L20) that takes back one edit. 5b adds what those two can't know. It stays in the plan because this fork's owner asked for it.
 - **If 5b gets too large:** first what a turn changed. Then the list of operations.
@@ -433,7 +433,8 @@ PR 11 goes up right after PR 1a, long before the rest of stage 1.
   - Never let an editor open, and never use `-i`. Read differences with `jj diff --git`.
   - Never rewrite a change that isn't yours. Never take back someone else's operation, and never run `jj op restore`.
   - Stale? When you update the folder, edits that jj hasn't recorded leave it. jj keeps them as a second version of the change, and you join the two afterwards. To update it: `jj workspace update-stale`.
-  - Two versions of a change, the current one or one below it? `jj converge --no-interactive -r "change_id(<ID>)"`. If that ends with an error: `jj squash -u --from "change_id(<ID>) ~ ::@" --into "change_id(<ID>) & ::@"`.
+  - Two versions of a change? Does one sit on top of the other? `jj log -r 'change_id(<ID>) & (change_id(<ID>)+)::'` shows it. Then never run `jj converge`, because it drops what both have in common. Run `jj squash -u --from "change_id(<ID>) & (change_id(<ID>)+)::" --into "roots(change_id(<ID>) & ::(change_id(<ID>)-))"`.
+  - If neither does: `jj converge --no-interactive -r "change_id(<ID>)"`. If that ends with an error: `jj squash -u --from "change_id(<ID>) ~ ::@" --into "change_id(<ID>) & ::@"`. Then look through the change. A line that one side had taken out can be back.
   - A conflict doesn't block you.
   - No bookmark until something is published. Never push what sits on a change that starts with "private:". Move the work first.
 - **After an agent's own git command,** prompts [go on naming jj](technical-design.md#a-turn-that-ends-in-git), in a new chat too. If that command isn't finished, such as a rebase that met a conflict, they first say to finish or abort it with git.
@@ -444,7 +445,8 @@ PR 11 goes up right after PR 1a, long before the rest of stage 1.
   - *jj's view:* it comes back after a git command with the next edit that jj records, or with `jj new`. Finish or abort a git merge or rebase before that, because `jj new` deletes what git still has to do. How to turn the view off, and how to remove `.jj`. What stays in `.git` then: jj's own names under `refs/jj`, and commits that only `git log --all` shows.
   - *Setting up:* `jj git colocation enable` gives a repository a `.git`. Old settings inside `.jj`. Changes without an author. `git.sign-on-push = true` signs what you push.
   - *Separate copies:* how to take work over. `jj new <the last change>` then brings it into your folder. Your unfinished files leave the folder with that, and `jj edit` with the ID of your change brings them back. How to remove a copy. Leave a row that starts with "private:" alone while its copy is in use. After a fetch, `jj rebase -b @ -o 'trunk()'` leaves the copies alone, and `jj rebase -s 'roots(trunk()..mutable())' -o 'trunk()'` puts them out of date.
-  - *Two versions of a change:* the two commands. `-u` keeps the description from your side.
+  - *Two versions of a change:* first the check for one on top of the other, with its command, and why `jj converge` is wrong there. Otherwise the two commands. `-u` keeps the description from your side. After the second one, look through the change, because a line that one side had taken out can be back. If the two have different descriptions, `jj describe -r "change_id(<ID>)" -m "…"` comes first. It gives both the same one, and then `jj converge` can join them.
+  - *A conflict in an older change:* `jj new <that change>`, repair the file, `jj squash -u`, then `jj edit <your change>`. One change at a time, the lowest first.
   - *A teammate who uses jj:* [what you get from them](#what-the-rfc-asks).
   - *Cleaning up:* `jj util gc`, then `jj debug reindex`.
 - **What stays:** the descriptions of tools and the schedule templates. In a git repository, every prompt is the same as today, letter by letter, and a test compares them.
@@ -457,7 +459,7 @@ PR 11 goes up right after PR 1a, long before the rest of stage 1.
 - **Today:** checks on a worker's folder refuse a jj repository. The skill that prepares a pull request for Kiro Crew stops at "detached HEAD" or "not a git repository".
 - **After 12a,** conductors' checks work from the change and its bookmark.
 - **After 12b,** the skill does too. It gives `gh` the repository, the branch and, for a stack, [the base](technical-design.md#push) by name. It shows what a push would move before it pushes. It says that jj runs no git hooks, so a pre-push hook of your own doesn't run.
-- **Size:** 12a: 140 to 500 and 12b: 350 to 1,250 lines. **Needs:** 1a for both. The skill's scripts can't import Kiro Crew's code, so 12b also brings one small `kirocrew` command that runs a jj read through the runner. It also prints the bookmark's name in the form that a push reads as one name, and the base as a plain name for `gh`.
+- **Size:** 12a: 140 to 500 and 12b: 350 to 1,250 lines. **Needs:** 1a for both, and 4c for 12b. The skill's scripts can't import Kiro Crew's code, so 12b also brings one small `kirocrew` command that runs a jj read through the runner. It also prints the bookmark's name in the form that a push reads as one name, and the base as a plain name for `gh`.
 - **Risk:** the skill's scripts are long, had 94 commits upstream since 30 October, and help only people who work on Kiro Crew itself. So 12b goes upstream only when someone asks.
 - **If 12b gets too large:** first what reads. Then the push and the pull request.
 
@@ -470,8 +472,8 @@ PR 11 goes up right after PR 1a, long before the rest of stage 1.
 - **Today:** with `.git` it makes a git worktree where jj doesn't work, and leaves an extra bookmark. Without `.git` it's refused, and both chats share one folder.
 - **After 13a, your yes:** what you agreed to for a project counts in its jj workspaces exactly as it does in a git worktree today. That's your yes to its settings for Claude Code, Codex and the like, for the same files at the same place. Kiro Crew asks again about a folder's own hooks and a project's MCP servers, as it does today. The AWS profile follows only the copies that Kiro Crew made.
 - **After 13b, the shared code:** it makes a workspace [in small steps](technical-design.md#making-a-workspace), looks at the result, keeps a record, and [clears up after a stop](technical-design.md#after-a-stop). Before it clears a half-made copy, it walks that folder, and anything that isn't from the start keeps it there. The record alone says which folders may be deleted. So it's kept where agents can't write, in a place that [upstream has already](https://github.com/kirodotdev/KiroCrew/blob/35b836b2a9b0aac900f6722d868dc1834b42df7e/src/kiro_crew/sandbox_leaves.py). With it come the function that [puts a copy's start back](technical-design.md#putting-the-start-back), the lock, the time limits for writes, and the settings that count when jj records something. Two texts are new, and otherwise nobody sees anything of it yet.
-- **After 13c, the card:** a jj workspace that starts from `trunk()`. Without a remote it starts from your local `main`, or else from your last finished change, and a notice at the top of the new chat says which. If that is a change that you can still rewrite, the copy has [a start of its own](technical-design.md#making-a-workspace). Then the start is put back after each turn, the agent's first message says how to move its work before a push, and the notice links to the help page for taking the work over. If jj doesn't know your name and email yet, no copy is made, and the text gives both commands. Two rules hold here and for the rest of the stage. Where [jj doesn't answer](technical-design.md#writing), the copy is a git worktree, as today, and the notice says so. And if nothing is finished yet, no copy is made. Two texts of today change, because the copy isn't always a git worktree any more: "Create a separate copy of {{path}} and open a new session there", and "The separate copy couldn't be made".
-- **Size:** 13a: 250 to 950, 13b: 950 to 2,850, 13c: 350 to 900 lines. **Needs:** 1a, 3 and the RFC for 13a, 13a for 13b, and 1b and 13b for 13c.
+- **After 13c, the card:** a jj workspace that starts from `trunk()`. Without a remote it starts from your local `main`, or else from your last finished change, and a notice at the top of the new chat says which. If that is a change that you can still rewrite, the copy has [a start of its own](technical-design.md#making-a-workspace). Then the start is put back after each turn, the agent's first message says how to move its work before a push, and the notice links to the help page for taking the work over. If jj doesn't know your name and email yet, no copy is made, and the text gives both commands. Two rules hold here and for the rest of the stage. Where [jj doesn't answer](technical-design.md#writing), the copy is a git worktree, as today, and the notice says so. And if nothing is finished yet, no copy is made. If someone deletes the copy's folder, the card lists the changes that were made in it, because they're still in the repository. Two texts of today change, because the copy isn't always a git worktree any more: "Create a separate copy of {{path}} and open a new session there", and "The separate copy couldn't be made".
+- **Size:** 13a: 250 to 950, 13b: 950 to 2,850, 13c: 350 to 900 lines. **Needs:** 1a, 3 and the RFC for 13a, 13a for 13b, and 1b, 4c and 13b for 13c.
 - **What the tests for 13b have to show:** each case of [what was tried](technical-design.md#what-was-tried), and a stop before each change to the disk. Copies are made while three agents run jj beside it. A record that can't be read deletes nothing. And making a copy puts no new file into your change, not even if your own settings say `auto-track = "all()"`, nor one that only your global ignore file names.
 - **Why first in this stage:** it's the simplest writer. It deletes nothing except what a try that failed has just made.
 - **If 13b gets too large:** first making and looking. Then the clean-up after a stop. Nothing uses the first without the second.
@@ -479,9 +481,9 @@ PR 11 goes up right after PR 1a, long before the rest of stage 1.
 ### PR 14. Sub-agents with their own copy
 
 - **Today:** without `.git` the run fails. With it, the copy has no jj.
-- **After 14a, a copy, and nothing is deleted:** one jj workspace per run, starting from your last finished change, with [a start of its own](technical-design.md#making-a-workspace). So everyday commands on one side don't stop jj on the other. Three commands of yours still do: `jj abandon` on the copy's "private:" row, `jj rebase -s 'roots(trunk()..mutable())' -o 'trunk()'` after a fetch, and the card's own first command if you changed your work since the copy was made. Each gets a test: after `jj workspace update-stale` and the two commands for two versions, every file of the agent has to be back. After each turn [the start is put back](technical-design.md#putting-the-start-back), so that a fix of the agent's can't stay behind in it. At the end, [the card](technical-design.md#what-can-go-wrong) names every change that was made in the copy. First comes the command that puts them on your finished work, and then the one that gives them a branch name. The other way round, a push would publish the "private:" change too.
+- **After 14a, a copy, and nothing is deleted:** one jj workspace per run, starting from your last finished change, with [a start of its own](technical-design.md#making-a-workspace). So everyday commands on one side don't stop jj on the other. Three commands of yours still do: `jj abandon` on the copy's "private:" row, `jj rebase -s 'roots(trunk()..mutable())' -o 'trunk()'` after a fetch, and the card's own first command if you changed your work since the copy was made. Each gets a test: after `jj workspace update-stale` and the two commands for two versions, every file of the agent has to be back. After each turn [the start is put back](technical-design.md#putting-the-start-back), so that a fix of the agent's can't stay behind in it. At the end, [the card](technical-design.md#what-can-go-wrong) names every change that was made in the copy, with the list from 13c. First comes the command that puts them on your finished work, and then the one that gives them a branch name. The other way round, a push would publish the "private:" change too. If the agent has rebuilt its history, that change can still be below the work after the first command. The card [checks that](technical-design.md#making-a-workspace) in a trial, and then has one more command between the two.
 - **After 14b, the removal:** in [ten steps](technical-design.md#removing-a-workspace), the folder gets another name, is checked there, and is deleted a day later. Any doubt gives it its old name back, and the card says why, with [a text for each step](technical-design.md#what-can-go-wrong) that says what to do. A command in it has the name that jj has for the folder at that moment. The deletion uses upstream's [`remove_leftover`](technical-design.md#removing-a-workspace), which compares the folder with a receipt.
-- **Size:** 14a: 300 to 1,000 and 14b: 800 to 2,300 lines. **Needs:** 13b for 14a, and 14a for 14b, with a release in between.
+- **Size:** 14a: 300 to 1,000 and 14b: 800 to 2,300 lines. **Needs:** 4c and 13c for 14a, and 4c and 14a for 14b, with a release in between.
 - **Risk:** 14b is the first one that deletes folders. It deletes only a folder that it made, renamed and checked itself.
 - **If one gets too large:** in 14a, first the copy, with its start put back and the changes named as plain text, and then the card with its two commands. In 14b, first the checks and their texts, and the folder stays. Then the removal.
 
@@ -489,14 +491,14 @@ PR 11 goes up right after PR 1a, long before the rest of stage 1.
 
 - **Today:** without `.git` every Bot works in your own checkout, and nobody is told. A small fix tells the Bot, so that it doesn't commit there. With `.git`, a jj command of yours can move the ground under a running Bot.
 - **After:** one jj workspace per Bot, and a bookmark only when it publishes. Kiro Crew hands it that name in the form that jj reads as one name. When no copy can be made, you're told why. The Bot is told that a pre-push hook of yours doesn't run, because jj runs no git hooks.
-- **Size:** 450 to 1,850 lines. **Needs:** 14b.
+- **Size:** 450 to 1,850 lines. **Needs:** 4c and 14b.
 - **Risk:** Bots live long, so their folders hold more that could be lost.
 - **If it gets too large:** first make a Bot's workspace and remove nothing. Then the removal.
 
 ### PR 16. Task runs
 
 - **Today:** without `.git` nothing is saved, undone or reviewed between steps, and the run edits your own files. With it, finished steps can be lost if you rewrite a change while it runs.
-- **After 16a:** the run has its own workspace, and at least one change for each step. It says at the start that a git pre-commit hook won't run, because jj has none. The changes carry the lines that you let jj add, such as `Signed-off-by`, and they [aren't signed](technical-design.md#settings). At the end, the changes go onto your finished work first, and then the last one gets the branch name.
+- **After 16a:** the run has its own workspace, and at least one change for each step. It says at the start that a git pre-commit hook won't run, because jj has none. The changes carry the lines that you let jj add, such as `Signed-off-by`, and they [aren't signed](technical-design.md#settings). At the end, the changes go onto your finished work first. Then comes the same check as in 14a, and then the last change gets the branch name.
 - **After 16b:** a step that failed is taken back with `jj abandon`, with all its changes, and a stopped run goes on where it was.
 - **Size:** 16a: 400 to 1,600 and 16b: 300 to 1,150 lines. **Needs:** 14b for 16a, and 16a for 16b.
 - **Risk:** the most code and the most states. A team that relies on a pre-commit hook loses that check on each step.
@@ -507,13 +509,13 @@ PR 11 goes up right after PR 1a, long before the rest of stage 1.
 - **Today:** without `.git` every channel shares your checkout. With it, helpers that use jj are missing from the Code tab.
 - **After 17a:** one jj workspace per channel. When it publishes, Kiro Crew hands it the bookmark's name in the form that jj reads as one name, and it says that a pre-push hook of yours doesn't run, because jj runs no git hooks.
 - **After 17b:** the Code tab shows one diff for each helper, and the notices name the bookmark or the change.
-- **Size:** 17a: 350 to 1,400 and 17b: 300 to 1,150 lines. **Needs:** 14b for 17a, and 17a for 17b.
+- **Size:** 17a: 350 to 1,400 and 17b: 300 to 1,150 lines. **Needs:** 4c and 14b for 17a, and 17a for 17b.
 - **Risk:** I found nobody who uses jj with code channels. It goes upstream only if someone asks.
 - **If one gets too large:** in 17a, first make the workspace and remove nothing, then the removal. In 17b, first the Code tab, then the notices.
 
 ## Stage 4: Kiro Crew's own checkout
 
-For people who run Kiro Crew from its source in a jj repository. PR 18, 21a and 22 don't write. PR 19a, 20 and 21b wait for phase 2 of the RFC.
+For people who run Kiro Crew from its source in a jj repository. PR 18, 21a and 22 don't write. PR 19a, 19b, 20 and 21b wait for phase 2 of the RFC.
 
 ### PR 18. Pods and the build stamp
 
@@ -554,7 +556,7 @@ The app must still start on an older Kiro Crew. So it checks which calls exist w
 
 - **Today:** with `.git` it works when you have no edits. With edits, it lists them, asks before it discards them, and advises `git stash`. The check that says how far behind you are fails every time. Without `.git`, a source checkout is taken for a pip install. A small fix gives jj's commands in place of `git stash`, and says what the checkout is.
 - **After 21a, the check:** Kiro Crew knows how far a jj checkout is behind, and tells you about a new version.
-- **After 21b, the update:** git fetches as it does today. Then jj [takes over](technical-design.md#finding-and-starting-jj) exactly the commit that was fetched, and tries on the side whether your own changes fit on it. If they do, jj moves them there, and the new version runs with your changes in it. If one conflicts, the update stops, as today: "Kiro Crew wasn't updated. Your change `qpvuntsm` 'Start faster' conflicts with the new version in `loop.py`. Nothing was moved, and version 3.6.2 still runs." It also stops, and names the file, if [only git's index](technical-design.md#writing) holds a version of it. If it fails half way: "The update stopped half way. Version 3.6.2 still runs. Your edits are in this folder, in your change `qpvuntsm`." If git left a lock file behind, [the text](technical-design.md#what-can-go-wrong) names the file. The update skill says how to go back: `jj op revert` with the IDs that Kiro Crew noted, tried first. Where [jj doesn't answer](technical-design.md#writing), the update stays git's.
+- **After 21b, the update:** git fetches as it does today. Then jj [takes over](technical-design.md#finding-and-starting-jj) exactly the commit that was fetched, and tries on the side whether your own changes fit on it. If they do, jj moves them there, and the new version runs with your changes in it. If one conflicts, the update stops, as today: "Kiro Crew wasn't updated. Your change `qpvuntsm` 'Start faster' conflicts with the new version in `loop.py`. Nothing was moved, and version 3.6.2 still runs." It also stops if [only git's index](technical-design.md#writing) holds a version of a file: "Kiro Crew wasn't updated. You staged `loop.py` with `git add` and edited it after that. Only git has the staged version, and the update would drop it. To see it:" `git show :loop.py` "If you don't need it, run this, and update again:" `git restore --staged loop.py` If it fails half way: "The update stopped half way. Version 3.6.2 still runs. Your edits are in this folder, in your change `qpvuntsm`." If git left a lock file behind, [the text](technical-design.md#what-can-go-wrong) names the file. The update skill says how to go back: `jj op revert` with the IDs that Kiro Crew noted, tried first. Where [jj doesn't answer](technical-design.md#writing), the update stays git's.
 - **Size:** 21a: 200 to 750 and 21b: 400 to 1,650 lines. **Needs:** 1a for 21a. For 21b: 21a, and the RFC, because it moves your working copy.
 - **What the tests for 21b have to show:** the update puts no new file into your change, not even if your own settings say `auto-track = "all()"`. A staged version that you have edited since stops it before anything moves.
 - **Risk:** an update that fails half way must leave a running Kiro Crew.

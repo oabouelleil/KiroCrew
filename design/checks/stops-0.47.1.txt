@@ -7,10 +7,11 @@ jj 0.47.1
   jj workspace add                 before change 1 to 130      116 x right
   jj workspace add                 before change 20 to 34        8 x right: a person deletes .git/packed-refs.lock
   jj workspace add                 before change 38 to 43        6 x right: a person deletes .git/refs/jj/root.lock
-  jj workspace add, beside an edit before change 1 to 169      150 x right
+  jj workspace add, beside an edit before change 1 to 169      149 x right
   jj workspace add, beside an edit before change 59 to 73        8 x right: a person deletes .git/packed-refs.lock
   jj workspace add, beside an edit before change 77 to 82        6 x right: a person deletes .git/refs/jj/root.lock
   jj workspace add, beside an edit before change 36 to 39        4 x right: the person's own folder is out of date, and they run the commands of the texts
+  jj workspace add, beside an edit before change 15              1 x right: a second try works
   jj workspace add, beside an edit before change 22              1 x right: a person deletes .git/index.lock
   workspace added                  after it                      1 x right
   start noted                      after it                      1 x right
@@ -23,32 +24,29 @@ jj 0.47.1
   files written                    after it                      1 x right
   removal noted                    after it                      1 x right
   folder renamed                   after it                      1 x right
-  jj status                        before change 1 to 43        37 x right
+  jj status                        before change 1 to 43        38 x right
   jj status                        before change 36 to 39        4 x right: a person runs jj workspace update-stale
-  jj status                        before change 15              1 x right: a second try works
   jj status                        before change 22              1 x right: a person deletes .git/worktrees/repo-wt-task/index.lock
   jj restore, for the start        before change 1 to 56        41 x right
   jj restore, for the start        before change 35 to 49       14 x right: a person is told once more
   jj restore, for the start        before change 36              1 x right: a person deletes .git/worktrees/repo-wt-task/index.lock; a person is told once more
   checks passed                    after it                      1 x right
-  jj describe                      before change 1 to 37        36 x right
-  jj describe                      before change 11              1 x right: a second try works
+  jj describe                      before change 1 to 37        37 x right
   jj workspace forget              before change 1 to 19        19 x right
   name forgotten                   after it                      1 x right
   git worktree remove              before change 1 to 9          9 x right
   git's entry dropped              after it                      1 x right
   jj abandon                       before change 1 to 15        15 x right
   own start dropped                after it                      1 x right
-  => right: 682 of 682. Without any help: 627
+  => right: 682 of 682. Without any help: 628
 
 ## Without .git: 517 stops
   record written                   after it                      1 x right
   folder made                      after it                      1 x right
   identity written                 after it                      1 x right
   jj workspace add                 before change 1 to 78        78 x right
-  jj workspace add, beside an edit before change 1 to 115      110 x right
+  jj workspace add, beside an edit before change 1 to 115      111 x right
   jj workspace add, beside an edit before change 33 to 36        4 x right: the person's own folder is out of date, and they run the commands of the texts
-  jj workspace add, beside an edit before change 14              1 x right: a second try works
   workspace added                  after it                      1 x right
   start noted                      after it                      1 x right
   jj restore                       before change 1 to 35        35 x right
@@ -63,8 +61,7 @@ jj 0.47.1
   jj status                        before change 1 to 39        34 x right
   jj status                        before change 33 to 36        4 x right: a person runs jj workspace update-stale
   jj status                        before change 14              1 x right: a second try works
-  jj restore, for the start        before change 1 to 45        44 x right
-  jj restore, for the start        before change 21              1 x right: a second try works
+  jj restore, for the start        before change 1 to 45        45 x right
   checks passed                    after it                      1 x right
   jj describe                      before change 1 to 33        33 x right
   jj workspace forget              before change 1 to 15        15 x right
@@ -72,4 +69,4 @@ jj 0.47.1
   git's entry dropped              after it                      1 x right
   jj abandon                       before change 1 to 13        13 x right
   own start dropped                after it                      1 x right
-  => right: 517 of 517. Without any help: 506
+  => right: 517 of 517. Without any help: 508

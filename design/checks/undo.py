@@ -328,16 +328,49 @@ for how in LOOKS:
     for (_, did, when), said in zip(jobs, both_kinds(draft, jobs)):
         print(f"      {did}, {when}: {said}")
 
-print("\n## 5. The message of the undo button. It says: stop if jj says \"divergent\", \"conflict\" or \"Nothing changed\"")
-print("   1: jj --no-integrate-operation op revert <ID>. 2: jj --ignore-working-copy op show <trial ID> --summary. 3: jj op revert <ID>")
-WORDS = ("divergent", "conflict", "Nothing changed")
+print("\n## 5. The message of the undo button")
+ROW = "--config=templates.commit_summary='format_commit_summary_with_refs(self, separate(\" \", local_bookmarks, local_tags))'"
+print(f"""   1: jj --no-integrate-operation op revert <ID>
+   2: jj --ignore-working-copy op show <trial ID> --summary {ROW}
+   3: jj --ignore-working-copy diff --summary --from 'at_operation(<trial ID>-, @)' --to 'at_operation(<trial ID>, @)'
+   4: jj op revert <ID>
+   It says: stop if 1 names no trial, or if you read "New conflicts appeared", "(divergent)", ?? behind a name, or nothing below "args:".""")
 AGAIN, AGAIN_OPEN, IN_THE_TEXT, OLD_CONFLICT = "the bookmark deleted again", "the bookmark deleted again, and an edit not recorded", "jj describe -m \"Fix a conflict ...\"", "jj describe, in a change that has a conflict already"
+OWN_ROW = 'templates.commit_summary = \'commit_id.short() ++ " " ++ description.first_line()\'\n'
+
+
+def then(*steps):
+    """The first of the steps is the operation that the person wants to undo, and the others came later."""
+    def make(repo):
+        jj(repo, *steps[0])
+        op = operations(repo, 1)[0][0]
+        for step in steps[1:]:
+            jj(repo, *step)
+        return op
+    return make
+
+
+BOOKMARK, TAG = ("bookmark", "set", "topic", "--allow-backwards", "-r"), ("tag", "set", "v1", "--allow-move", "-r")
+# {the case: (what came before, the operation and what came later)}. The change below the current one is @-.
+NAMES = {"jj bookmark set, then nothing": ([(*BOOKMARK, "main@origin")], then((*BOOKMARK, "@-"))),
+         "jj bookmark set, then jj new": ([(*BOOKMARK, "main@origin")], then((*BOOKMARK, "@-"), ("new",))),
+         "jj bookmark set, then the bookmark moved again": ([(*BOOKMARK, "main@origin")], then((*BOOKMARK, "@-"), (*BOOKMARK, "@"))),
+         "jj bookmark create, then the bookmark moved": ([], then(("bookmark", "create", "topic", "-r", "@-"), (*BOOKMARK, "@"))),
+         "jj describe on a change with a bookmark, then nothing": ([(*BOOKMARK, "@")], then(("describe", "-m", "a wrong text"))),
+         "jj describe on a change with a bookmark, then the bookmark moved": ([(*BOOKMARK, "@")], then(("describe", "-m", "a wrong text"), (*BOOKMARK, "@-"))),
+         "jj abandon @- with a bookmark on it, then the bookmark moved": ([(*BOOKMARK, "@-")], then(("abandon", "@-", "--retain-bookmarks"), (*BOOKMARK, "@"))),
+         "jj describe with ?? in the text, then nothing": ([], then(("describe", "-m", "Why does it fail?? | first try"))),
+         "jj tag set, then nothing": ([(*TAG, "main@origin")], then((*TAG, "@-"))),
+         "jj tag set, then the tag moved again": ([(*TAG, "main@origin")], then((*TAG, "@-"), (*TAG, "@"))),
+         "jj edit @-, then nothing": ([], then(("edit", "@-"))),
+         "jj new main@origin, then nothing": ([], then(("new", "main@origin")))}
+OWN = {"jj describe, then edit, and the person has a row without (divergent)": ("jj describe", "edit"), "jj commit, then nothing, and the person has a row without (divergent)": ("jj commit", "nothing")}
 
 
 def view(repo, operation):
     """Every change, name and workspace at an operation."""
     at = ("--ignore-working-copy", f"--at-operation={operation}")
-    return [jj(repo, *at, *words).stdout for words in (("log", "--no-graph", "-r", "all()", "-T", 'commit_id ++ "\\n"'), ("bookmark", "list", "--all"), ("workspace", "list"))]
+    return [jj(repo, *at, *words).stdout for words in (("log", "--no-graph", "-r", "all()", "-T", 'commit_id ++ "\\n"'), ("bookmark", "list", "--all"), ("tag", "list"), ("workspace", "list"))]
 
 
 def everything(repo, colocated):
@@ -346,63 +379,70 @@ def everything(repo, colocated):
     return refs, disk(repo), operations(repo), [(repo / ".jj/working_copy" / name).read_bytes() for name in ("tree_state", "checkout")]
 
 
-def message(number, command, later, colocated):
-    name = f"m{number}-{colocated}"
-    if command in COMMANDS:
-        repo, op = scene(name, command, later if later in LATER else "nothing", colocated)
-    else:
+def message(number, case, colocated):
+    name, own = f"m{number}-{colocated}", {}
+    if case in NAMES:
+        repo, _ = scene(name, "jj commit", "nothing", colocated)
+        (repo / "open.txt").write_text("not finished\n")
+        jj(repo, "describe", "-m", "third")
+        before_it, make = NAMES[case]
+        for words in before_it:
+            jj(repo, *words)
+        op = make(repo)
+    elif case in (IN_THE_TEXT, OLD_CONFLICT):
         repo, _ = scene(name, "jj new", "nothing", colocated)
-        if command == OLD_CONFLICT:
+        if case == OLD_CONFLICT:
             for text in ("one", "two"):
                 jj(repo, "new", "main@origin", "-m", text)
                 (repo / "x.txt").write_text(f"{text}\n")
             jj(repo, "rebase", "-r", "@", "-o", 'description(exact:"one\\n")')
-        jj(repo, "describe", "-m", "a wrong text" if command == OLD_CONFLICT else "Fix a conflict in the login")
+        jj(repo, "describe", "-m", "a wrong text" if case == OLD_CONFLICT else "Fix a conflict in the login")
         op = operations(repo, 1)[0][0]
-    if later in (AGAIN, AGAIN_OPEN):
-        jj(repo, "bookmark", "delete", "topic")
-        if later == AGAIN_OPEN:
-            (repo / "c.txt").write_text("later work\n")
+    else:
+        command, later = OWN.get(case) or case.split(", then ")
+        repo, op = scene(name, command, later if later in LATER else "nothing", colocated)
+        if case in OWN:
+            settings = top / f"{name}.toml"
+            settings.write_text((top / "jj.toml").read_text() + OWN_ROW)
+            own = {"JJ_CONFIG": str(settings)}
+        if later in (AGAIN, AGAIN_OPEN):
+            jj(repo, "bookmark", "delete", "topic")
+            if later == AGAIN_OPEN:
+                (repo / "c.txt").write_text("later work\n")
     conflicts, before = len(ids(repo, "conflicts()")), everything(repo, colocated)
-    first = jj(repo, "--no-integrate-operation", "op", "revert", op, ok=False)
+    first = jj(repo, "--no-integrate-operation", "op", "revert", op, ok=False, **own)
     recorded_first = "Snapshot operation left" in first.stderr
     trial_id = kept(first)[-1] if len(kept(first)) > recorded_first else None
-    show = lambda operation: jj(repo, "--ignore-working-copy", "op", "show", operation, "--summary").stdout
-    second = show(trial_id) if trial_id else ""
+    show = lambda operation, *row: jj(repo, "--ignore-working-copy", "op", "show", operation, "--summary", *row, **own).stdout
+    second = show(trial_id, ROW.replace("'format", "format").removesuffix("'")) if trial_id else ""
+    plain = show(trial_id) if trial_id else ""
+    third = jj(repo, "--ignore-working-copy", "diff", "--from", f"at_operation({trial_id}-, @)", "--to", f"at_operation({trial_id}, @)", *BOTH_NAMES, **own).stdout.splitlines() if trial_id else []
     quiet, files, newest = everything(repo, colocated) == before, disk(repo), operations(repo, 1)[0][0]
-    third = jj(repo, "op", "revert", op, ok=False)
+    fourth = jj(repo, "op", "revert", op, ok=False, **own)
     now = operations(repo, 2)
     nothing = now[0][0] == newest or not now[0][1].startswith("revert") or view(repo, now[0][0]) == view(repo, now[1][0])
-    really = "an error" if third.returncode else "two versions" if ids(repo, "divergent()") else "a new conflict" if len(ids(repo, "conflicts()")) > conflicts else "nothing changed" if nothing else "one version, and something changed"
-    told = [{word for word in WORDS if word in text} for text in (first.stdout + first.stderr, second, third.stdout + third.stderr)]
+    twice = jj(repo, "bookmark", "list", "--conflicted").stdout + jj(repo, "tag", "list", "--conflicted").stdout
+    really = "an error" if fourth.returncode else "two versions" if ids(repo, "divergent()") else "a new conflict" if len(ids(repo, "conflicts()")) > conflicts else "a name on two changes" if twice else "nothing changed" if nothing else "one version, and something changed"
+    signs = {"no trial": not trial_id, "New conflicts appeared": "New conflicts appeared" in first.stderr, "(divergent)": "(divergent)" in second,
+             "??": any("??" in row.split(" | ")[0] for row in second.splitlines() if " | " in row), 'nothing below "args:"': bool(trial_id) and not second.split("args: ", 1)[1].partition("\n")[2].strip()}
     changed = changed_files(files, disk(repo))
-    empty = bool(trial_id) and not second.split("args: ", 1)[1].partition("\n")[2].strip()
-    return {"case": f"{command}, then {later}", "really": really, "told": told, "stop": told[0] | told[1], "quiet": quiet, "empty": empty, "better": not trial_id or empty or "(divergent)" in second or "New conflicts appeared" in first.stderr,
-            "first ID": {word for word in WORDS if word in show(kept(first)[0])} if len(kept(first)) == 2 else None, "changed": changed, "named": all(name in second for name in changed)}
+    return {"case": case, "really": really, "signs": [sign for sign, there in signs.items() if there], "plain": "(divergent)" in plain or "??" in plain, "quiet": quiet, "two IDs": len(kept(first)) == 2,
+            "changed": changed, "named": sorted(set(third)) == changed, "named by 2": all(name in second for name in changed)}
 
 
-scenes = SCENES + [("jj bookmark create", AGAIN), ("jj bookmark create", AGAIN_OPEN), (IN_THE_TEXT, "nothing"), (OLD_CONFLICT, "nothing")]
-cases = each(message, [(number, *one, colocated) for number, one in enumerate(scenes) for colocated in (True, False)])
-print(f"   {len(cases)} cases: {len(scenes)} with .git and the same without. After 1 and 2, the list of operations, the files, jj's own state, git's branches and its HEAD were as before in {sum(c['quiet'] for c in cases)}")
-for really, word in (("two versions", "divergent"), ("a new conflict", "conflict"), ("nothing changed", "Nothing changed")):
+scenes = [f"{command}, then {later}" for command, later in SCENES] + [f"jj bookmark create, then {later}" for later in (AGAIN, AGAIN_OPEN)] + [IN_THE_TEXT, OLD_CONFLICT, *NAMES, *OWN]
+cases = each(message, [(number, case, colocated) for number, case in enumerate(scenes) for colocated in (True, False)])
+print(f"   {len(cases)} cases: {len(scenes)} with .git and the same without. After 1 to 3, the list of operations, the files, jj's own state, git's branches and its HEAD were as before in {sum(c['quiet'] for c in cases)}")
+for really in dict.fromkeys(c["really"] for c in cases):
     mine = [c for c in cases if c["really"] == really]
-    print(f"   really {really}: {len(mine)} cases. \"{word}\" is in what 1 prints in {sum(word in c['told'][0] for c in mine)}, in what 2 prints in {sum(word in c['told'][1] for c in mine)}, in what 3 prints in {sum(word in c['told'][2] for c in mine)}. The message says stop in {sum(bool(c['stop']) for c in mine)}")
-    for case in dict.fromkeys(c["case"] for c in mine if not c["stop"]):
-        print(f"      it doesn't say stop: {case}")
-rest = [c for c in cases if c["really"] not in ("two versions", "a new conflict", "nothing changed")]
-print(f"   really {' or '.join(sorted({c['really'] for c in rest}))}: {len(rest)} cases. None of the words in {sum(not c['stop'] for c in rest)}")
-for case, words in dict.fromkeys((c["case"], ", ".join(sorted(c["stop"]))) for c in rest if c["stop"]):
-    print(f"      it says stop, and needn't: {case} (\"{words}\")")
-silent = [c for c in cases if c["really"] == "nothing changed" and not c["stop"]]
-print(f"   What tells the {len(silent)} silent ones: 2 prints nothing below its line \"args:\" in {sum(c['empty'] for c in silent)} of them, and in {sum(c['empty'] for c in cases if c['really'] != 'nothing changed')} of the {sum(c['really'] != 'nothing changed' for c in cases)} where something changed")
-needless = [c["case"] for c in rest if c["better"]]
-print("   A better message: stop if 1 names no trial or says \"New conflicts appeared\", or if 2 says \"(divergent)\" with the brackets or prints nothing below \"args:\". It says stop in "
-      + ", ".join(f"{sum(c['better'] for c in cases if c['really'] == really)} of {sum(c['really'] == really for c in cases)} with {really}" for really in ("two versions", "a new conflict", "nothing changed"))
-      + f", and needlessly in {len(needless)} of the other {len(rest)}{': ' + '; '.join(dict.fromkeys(needless)) if needless else ''}")
-two = [c for c in cases if c["first ID"] is not None]
-bad = [c for c in two if c["really"] in ("two versions", "a new conflict")]
-print(f"   With edits that jj hadn't recorded, 1 prints two IDs: {len(two)} cases. The last one is the trial. {len(bad)} of them end in two versions or a conflict: 2 says so for the last ID in {sum(bool(c['told'][1]) for c in bad)}, for the first ID in {sum(bool(c['first ID']) for c in bad)}")
+    print(f"   really {really}: {len(mine)}. The message says stop in {sum(bool(c['signs']) for c in mine)}")
+    for case in dict.fromkeys(f"{c['case']}: {', '.join(c['signs']) or 'no sign'}" for c in mine if bool(c["signs"]) == (really == "one version, and something changed") or c["case"] in NAMES or c["case"] in OWN):
+        print(f"      {case}")
+print(f"   With the person's own row in place of the one in 2, \"(divergent)\" and ?? are missing in {sum(not c['plain'] and bool(set(c['signs']) & {'(divergent)', '??'}) for c in cases)} of the {sum(bool(set(c['signs']) & {'(divergent)', '??'}) for c in cases)} cases where 2 has one of them")
+print(f"   With edits that jj hadn't recorded, 1 prints two IDs: {sum(c['two IDs'] for c in cases)} cases. The last one is the trial")
 moved = [c for c in cases if c["changed"]]
-print(f"   3 changed files on the disk in {len(moved)} cases. 2 had named each of them in {sum(c['named'] for c in moved)}")
-for case in dict.fromkeys(c["case"] for c in moved if not c["named"]):
-    print(f"      not named: {case}")
+print(f"   4 changed files on the disk in {len(moved)} cases. 3 named exactly these files, or none where there were none, in {sum(c['named'] for c in cases)} of {len(cases)}. 2 had named them in {sum(c['named by 2'] for c in moved)} of the {len(moved)}")
+for case in dict.fromkeys(c["case"] for c in moved if not c["named by 2"]):
+    print(f"      not named by 2: {case}")
+for case in dict.fromkeys(c["case"] for c in cases if not c["named"]):
+    print(f"      NOT RIGHT IN 3: {case}")

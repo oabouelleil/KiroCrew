@@ -1,10 +1,13 @@
-/* Runs a command and kills it, with all its children, just before its Nth change to the disk.
+/* Use this one, from version 3.2 of the design. It kills only the command that it started and that one's children.
+ * Never run the one from version 3 (commit 5b83e134fedc). It also killed by the numbers of processes that had
+ * ended already. Linux gives such a number to a new process, so it could end a program that wasn't its own.
+ *
+ * Runs a command and kills it, with all its children, just before its Nth change to the disk.
  *
  *   stop_at <N> <log> <command> [args...]
  *
  * N = 0 never kills, and only writes the log. A "change" is a system call that makes, renames, links, deletes,
  * truncates, or writes to a file. Exit code: 137 when it killed, otherwise the command's own.
- * With the variable KILL_WITH_TERM set, it sends the command SIGTERM instead, so that it can clean up.
  */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -148,9 +151,7 @@ int main(int argc, char **argv) {
                 if (what) {
                     count++;
                     if (log) { fprintf(log, "%ld %s %s\n", count, what, path); fflush(log); }
-                    if (count == target && getenv("KILL_WITH_TERM")) {
-                        kill(root, SIGTERM);
-                    } else if (count == target) {
+                    if (count == target) {
                         for (int i = 0; i < nseen; i++) kill(seen[i], SIGKILL);
                         while ((p = waitpid(-1, &st, __WALL)) > 0) if (WIFSTOPPED(st)) kill(p, SIGKILL);
                         return 137;

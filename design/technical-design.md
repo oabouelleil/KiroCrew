@@ -85,7 +85,7 @@ This is only asked where `.jj` and `.git` share a folder. Both tools can move th
 
 Only the last one starts jj, for one read. The rest read a few small files:
 
-- **Seven names in git's folder,** for question 0: `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `BISECT_LOG`, `rebase-merge`, `rebase-apply` and `sequencer`. A linked worktree and a second workspace have their own. jj [deletes them](https://github.com/jj-vcs/jj/blob/v0.48.0/lib/src/git.rs#L2181) when it moves your change, and with them an edit that `git rebase --autostash` had put aside. git's log can't answer this: a git command that stops before it moves `HEAD` writes nothing there.
+- **Six names in git's folder,** for question 0: `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `BISECT_LOG`, `rebase-merge` and `rebase-apply`. A linked worktree and a second workspace have their own. jj [deletes them](https://github.com/jj-vcs/jj/blob/v0.48.0/lib/src/git.rs#L2181) when it moves your change, and with them an edit that `git rebase --autostash` had put aside. git's log can't answer this: a git command that stops before it moves `HEAD` writes nothing there. The folder `sequencer` isn't one of the names. Where it's alone, `jj new` leaves it, and `git cherry-pick --continue` picks the rest.
 - **git's log,** `logs/HEAD`, for questions 1 to 5. **`HEAD`,** its text and its time, for 1 to 6. **The file of its branch,** for 1 and 3: `refs/heads/<name>`, or `packed-refs`, or `reftable/tables.list` in git's newer format.
 - **jj's [four files](#six-kinds-of-checkout).** "Made or copied" is the time of `op_heads/type`. "Recorded nothing since" means that the newest operation is at most a second newer than that.
 - **A `.git` can be a file,** as in a linked worktree, a submodule and a second workspace. Follow the path in it, which can be relative to that file. Do the same when `git_target` names such a file, and follow `commondir` if there is one. Compare the two folders only then, or a jj user's `git commit` in a linked worktree gets git's view.
@@ -381,6 +381,7 @@ jj finds it with one expression: `coalesce(trunk() ~ root(), bookmarks(exact:"ma
 - **What it's called:** `private: start of the separate copy "<title>"`. Those rows show up in your `jj log`, so each says what it is. "private:" is the word that jj's own help uses for changes that shouldn't be pushed: if you have set `git.private-commits` as in that example, jj refuses to push it, or anything on top of it.
 - **It stays as it was made.** Everyday commands such as `jj absorb` can put an agent's work into it. Nobody takes that change over, so Kiro Crew [puts it back](#putting-the-start-back) after each turn.
 - **Taking the work over: first the place, then a name.** `jj rebase -s <the first change of the work> -o default@-`, and then the command that gives it a branch name. The other way round, a push also publishes the "private:" change with all your unpushed work in it, unless you have set `git.private-commits`. [The card](#what-can-go-wrong) has both commands in this order.
+- **Before the name, one check: is the start still below the work?** An agent can rebuild its history. After `jj parallelize` of the start and its first change, the start is still there once the first command has run, and a push would publish it. This finds it: `(present(<the start>) | description(substring:"private: start of the separate copy ")) & (trunk()..<the last change of the work>)`. The first half finds a start that got another text, and the second one a copy of the start, as `jj duplicate` makes it. `jj abandon` of what it finds takes the start out, and every file stays. For the card, Kiro Crew asks this of a trial of the first command: `jj --no-integrate-operation rebase …`, and then `jj log` with `--at-operation=<trial ID>`. In [12 of 12 runs](checks/README.md) of six ways to rebuild it, the trial said the same as the real one, and no start was left.
 - **Publishing from inside the copy:** the agent moves its work first, with `jj rebase -s <the first change of the work> -o 'trunk()'`, and then it pushes. Wherever a copy has a start of its own, the first message for the agent says so: "Before you push, move your work: `jj rebase -s <first change> -o 'trunk()'`." On `default@-`, that push would also publish finished changes of yours that you haven't pushed.
 - **Three commands of yours still stop jj in a copy.** One is `jj abandon` of its "private:" row. The second is a rebase of everything you have after a fetch, `jj rebase -s 'roots(trunk()..mutable())' -o 'trunk()'`. `jj rebase -b @ -o 'trunk()'` doesn't do it. The third is the card's own first command, if you changed your work since the copy was made. Then the copy is out of date, and [the text](#what-can-go-wrong) has the commands. In a test they brought back every file of the agent, also one that jj hadn't recorded yet.
 
@@ -424,8 +425,8 @@ After each turn in the copy, Kiro Crew runs `jj status` there, [puts the start b
 
 1. **Is there anything to do?** `jj interdiff --from <the start as it was made> --to <the start> --summary` compares what the two change. If it prints nothing, all is well. If the start is gone, or nobody can rewrite it any more, there's nothing to do either. Comparing their files would be wrong: once an agent has moved the start onto a newer `main`, they have other files, although nobody wrote into it.
 2. **Something has to sit on it.** If the agent works in the start itself, `jj new`. If nothing sits on it, `jj new --no-edit <the start>`, with the description `wip: left in the separate copy "<title>"`.
-3. **If the start sits somewhere else now,** a trial says what it would be there: `jj --no-integrate-operation duplicate <the start as it was made> -o <where it sits>`.
-4. **`jj restore --from <that> --into <the start> --restore-descendants`.** The start is as it was made. The changes above it keep all their files, so the work is in the first of them.
+3. **If the start sits somewhere else now,** a trial says what it would be there: `jj --no-integrate-operation duplicate <the start as it was made> -o <where it sits>`. What it makes is called `at_operation(<operation of the trial>, <commit ID in it>)`. The ID alone gives an error, because the trial isn't part of the repository.
+4. **`jj restore --from <the start as it was made> --into <the start> --restore-descendants`,** or after step 3 with the one from the trial. The start is then as it was made. The changes above it keep all their files, so the work is in the first of them.
 
 - **Why not just the last command?** It's right after `jj absorb` and `jj squash -u`. But in three of nine cases it lost sight of the fix or mixed in other people's news: after `jj edit @-` and an edit, after `jj squash -u` and `jj new 'trunk()'`, and after a rebase onto a newer `main`.
 - **With all four, the takeover was right after each of [ten turns](#what-was-tried),** also when the person had changed the same file in the meantime. The copy's files on disk stayed as they were each time.
@@ -528,7 +529,7 @@ Kiro Crew can end at any moment, and so can the command that it was running. The
 | Someone deleted the folder by hand | Cleared, the work is named, and the same title works again |
 | Someone put a file, a clone or a workspace of their own where a half-made copy was, and the disk gave it the same number | Kept, and the text names what is in it |
 | The person moved the repository | Kept. Once it's back, removed |
-| The person renamed the workspace | Kept, step 1. In the text's command, the old name does nothing, and the one that jj has now works |
+| The person renamed the workspace | Kept, step 1, and the text has no command |
 
 | Around it | Result |
 |---|---|
@@ -547,7 +548,7 @@ Kiro Crew can end at any moment, and so can the command that it was running. The
 | A program writes to the old place | It gets "No such file or directory" |
 | A program makes the old folder again | That folder is left alone |
 
-**And every stop.** The script also ends Kiro Crew between all steps, and stops the running command before each single change that it makes to the disk. That's 682 stops with `.git` and 517 without, on each version of jj. **After every one, everything came right again, and no work was lost.** At the next start, Kiro Crew took back what was half done, or finished it. In at most 55 of the first and 11 of the second, that took a little help:
+**And every stop.** The script also ends Kiro Crew between all steps, and stops the running command before each single change that it makes to the disk. That's 682 stops with `.git` and 517 without, on each version of jj. **After every one, everything came right again, and no work was lost.** At the next start, Kiro Crew took back what was half done, or finished it. In at most 54 of the first and 9 of the second, that took a little help. One stop is in two of the rows:
 
 | What it took | With `.git` | Without |
 |---|---|---|
@@ -555,7 +556,7 @@ Kiro Crew can end at any moment, and so can the command that it was running. The
 | The card names the same work once more | 15 | None |
 | The person's own folder is out of date, and they run the commands of the texts | 4 | 4 |
 | The copy is out of date, and a person runs the text's `jj workspace update-stale` | 4 | 4 |
-| A second try works | 1 or 2 | 0 or 3 |
+| A second try works. How many varies from run to run | 0 or 1 | 0 or 1 |
 
 ## Push
 
@@ -569,7 +570,7 @@ Kiro Crew can end at any moment, and so can the command that it was running. The
 ## Undo
 
 - **Take back one operation:** find it by its ID, and run `jj op revert <ID>`. What others did since stays.
-- **Try it first.** `jj --no-integrate-operation op revert <ID>` does it without telling the repository, and `jj op show` on that trial says what would come out. If that is two versions of a change, a new conflict or nothing, don't. In 96 cases the trial always said what then really happened, and changed nothing.
+- **Try it first.** `jj --no-integrate-operation op revert <ID>` does it without telling the repository, and `jj op show` on that trial says what would come out. If that is two versions of a change, a name on two changes, a new conflict or nothing, don't. In 124 cases the trial always said what then really happened, and changed nothing.
 - **Never take back an operation that only recorded files.** That takes your newest edits off the disk.
 - **Never `jj op restore`.** It puts the whole repository back to one moment. In a test it also dropped work that another workspace had finished after that.
 - **Never plain `jj undo`,** because the last operation may be someone else's, and because it can take your newest edits off the disk.
@@ -590,9 +591,12 @@ That last sentence matters when the agent has moved a new file of yours: the new
 
 **One operation in the list:** open the row to see the files it changed, then "Ask the agent to undo".
 
-> Take back jj operation `fa13a6b4` from 14:02, "Finished 'Fix the login'". Try it first with `jj --no-integrate-operation op revert fa13a6b4`. The last ID that it prints is a trial. Look at that with `jj --ignore-working-copy op show <trial ID> --summary`. Stop if there is no trial ID, or if you read "New conflicts appeared", "(divergent)", or nothing below "args:". Otherwise tell me which files on disk will change, and whether I edited them since. Wait for my yes, then run `jj op revert fa13a6b4`.
+> Take back jj operation `fa13a6b4` from 14:02, "Finished 'Fix the login'". Try it first with `jj --no-integrate-operation op revert fa13a6b4`. The last ID that it prints is a trial. Look at that with `jj --ignore-working-copy op show <trial ID> --summary --config=templates.commit_summary='format_commit_summary_with_refs(self, separate(" ", local_bookmarks, local_tags))'`. Stop if there is no trial ID, or if you read "New conflicts appeared", "(divergent)", `??` behind a name, or nothing below "args:". Otherwise run `jj --ignore-working-copy diff --summary --from 'at_operation(<trial ID>-, @)' --to 'at_operation(<trial ID>, @)'`. Tell me the files that it lists, because those will change on disk, and whether I edited them since. Wait for my yes, then run `jj op revert fa13a6b4`.
 
-- Those four signs stopped all 38 cases of the 96 that would have gone wrong or done nothing, and none of the other 58.
+- Those five signs stopped all 50 cases of the 124 that would have gone wrong or done nothing. Of the other 74 they stopped two, where the description of a change had a `??` in it.
+- **`??` is a name that points to two changes.** That happens when a bookmark was moved again after the operation. jj then refuses to push it, and a `main` like that stops every new copy in a repository without a remote.
+- **Why the look brings a row of its own:** the one in your settings can leave out "(divergent)" and `??`. This one is jj's own, with the names of tags in it too, because otherwise nothing shows that a tag points to two changes. It leaves out git's copies of the names. In a trial they say `??` where nothing is wrong.
+- **Why the files have a command of their own:** `jj op show` doesn't name them when the undo takes you to another change, as after `jj edit`. The command named exactly the right ones in all 124.
 - A row says what happened, as in "Finished 'Fix the login'", and "while the agent worked" when it was in a turn.
 - There's no button on the first operation, on one that joined two, on one that only recorded files and on one that added a workspace. jj refuses the first two.
 - On a push it says: "This can't take back what's on the remote."
@@ -646,27 +650,46 @@ Every reason gets its own text, in all languages, in the pull request that first
 | A git submodule, without `.git` | 4b | "jj doesn't follow submodules, so changes in `path` aren't listed." |
 | git made a commit that jj hasn't seen | 4c | "git made a commit here. The next jj command takes it in. Until then this list is git's." |
 | A conflict in your change | 4c | "`login.py` has a conflict. Edit the file and take out the marks." |
-| A conflict in a change below it | 4c | "`login.py` still has a conflict in your change 'Fix the login'. Fix the file, then run:" `jj squash -u --into vmrrvmls login.py` |
+| One side made the file a folder or a link | 4c | "`page.txt` has a conflict without marks, because one side made it a folder. To keep the file:" `jj restore --from 8c8425e2 root:page.txt` "To keep the folder:" `jj restore --from 1f0a93bd root:page.txt` |
+| A conflict in a change below it | 4c | "`login.py` still has a conflict in your change 'Fix the login'. Your unfinished files leave this folder until the last command:" `jj new vmrrvmls` "Fix the file. Then run both:" `jj squash -u` `jj edit qpvuntsm` |
 | Two newest operations, for more than a minute | 4c | "Two jj commands ran at the same time. To join them:" `jj status` |
 | The folder is stale | 4c | "Another folder changed this work, so this one is out of date. When you update it, edits that jj hasn't recorded leave this folder. jj keeps them as a second version of your change. To update it:" `jj workspace update-stale` |
-| Two versions of your current change | 4c | "This change has two versions. Nothing is lost: jj kept both. This folder shows one, and your newest edits may be in the other. To join them:" `jj converge --no-interactive -r "change_id(qpvuntsm)"` "If that ends with an error, run this:" `jj squash -u --from "change_id(qpvuntsm) ~ ::@" --into "change_id(qpvuntsm) & ::@"` |
-| Three or more | 4c | "This change has 3 versions. Nothing is lost: jj kept all of them. …", and the same two commands |
-| Two versions of a change below it | 4c | "Your change 'Fix the login' has two versions. Nothing is lost: jj kept both. To join them:", and the same two commands with its ID. The lowest one comes first, the next one after a refresh |
+| One version of a change sits on top of another | 4c | "This change has two versions, and one sits on top of the other. Nothing is lost: jj kept both. To join them:" `jj squash -u --from "change_id(qpvuntsm) & (change_id(qpvuntsm)+)::" --into "roots(change_id(qpvuntsm) & ::(change_id(qpvuntsm)-))"` |
+| Two versions of your current change, side by side | 4c | "This change has two versions. Nothing is lost: jj kept both. This folder shows one, and your newest edits may be in the other. To join them:" `jj converge --no-interactive -r "change_id(qpvuntsm)"` "If that ends with an error, run this:" `jj squash -u --from "change_id(qpvuntsm) ~ ::@" --into "change_id(qpvuntsm) & ::@"` "Then look through the change. A line that one side had taken out can be back." |
+| The same, with two descriptions | 4c | The same, and in front of the two commands: `jj describe -r "change_id(qpvuntsm)" -m "Fix the login"` It has the description from your side |
+| Three or more | 4c | "This change has 3 versions. Nothing is lost: jj kept all of them. …", and the same commands |
+| Two versions of a change below it | 4c | "Your change 'Fix the login' has two versions. Nothing is lost: jj kept both. To join them:", and the same commands with its ID. The lowest one comes first, the next one after a refresh |
 | The other version is on `main` | 4c | "`main` has your change 'Fix the login' too, in another version. Nothing is lost. To go on with yours as a change of its own:" `jj metaedit --update-change-id -r "change_id(vmrrvmls) & mutable()"` |
+| That, and you have two versions yourself | 4c | "`main` has your change 'Fix the login' too, and you have two other versions of it. Nothing is lost. To join yours:" and the same commands, with `change_id(vmrrvmls) & mutable()` in place of `change_id(vmrrvmls)`. The row above comes after a refresh |
 | A merge whose parents conflict in a file, in its diff | 8 | "Both parents changed these lines. The left side shows both." |
 | No remote, in "since trunk" | 6 | "This repository has no remote, so there's no main branch to compare with." |
 
-**Why two commands for two versions?** Each one alone falls short. In [96 runs](checks/README.md) of eight cases, `jj converge` joined the versions in 84 with 0.48.0, but only in 36 with 0.47.1, which [can't choose between two times](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L121-L123) of the same author. Where it stops, it changes nothing. The squash joined them in all 96, but in 36 it left conflict marks in a file that only one side had edited. `jj converge`, and the squash if it stops, was right in all 96, with both versions of jj.
+**Which of these texts comes first?** Three questions, in this order: is a version on `main`? Does one version sit on top of another? If neither, they're side by side.
+
+**Where one version sits on top of another, no text names `jj converge`.** It drops what both have in common, and reports success. That state comes from everyday commands: a change was pushed, changed on two computers, and one of them then runs `jj git fetch` and `jj rebase -b @ -o topic@origin`.
+
+- **How Kiro Crew finds it:** `change_id(<ID>) & (change_id(<ID>)+)::` lists the upper ones. Where the versions are side by side, it lists nothing.
+- **What was tried:** [20 runs](checks/README.md) on each version of jj, with two or three versions, also with somebody else's change in between. After `jj converge`, the file that the change had added was gone in all 20, and no change had it any more that can still be edited. After the squash, nothing was missing in any of them.
+- **With a third version beside those two,** the text for versions side by side follows after a refresh.
+
+**Why two commands for two versions side by side?** Each one alone falls short. In [96 runs](checks/README.md) of eight cases, `jj converge` joined the versions in 84 with 0.48.0, but only in 36 with 0.47.1, which [can't choose between two times](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L121-L123) of the same author. Where it stops, it changes nothing. The squash joined them in all 96, but in 36 it left conflict marks in a file that only one side had edited. `jj converge`, and the squash if it stops, was right in all 96, with both versions of jj. Later runs found one thing that the squash gets wrong:
+
+- **A line that one side had taken out again can be back,** with no marks. It was in every such run where `jj converge` had stopped: with two descriptions, and when each side had moved to another newer `main`. `jj converge` itself never brought one back. So the text says to look.
+- **With two descriptions, `jj converge` always stops.** The `jj describe` in front gives both versions the same one. After that `jj converge` was right in all 24 runs on each version of jj, unless each side had moved to another `main`.
 
 - **No number in them,** such as `qpvuntsm/1`, because the next save changes those.
 - **`::@`, and not `@`,** also for your current change. After a `jj commit` in between, `--into @` would put the finished change into the new one. For a change below yours it did that in 16 of 16 runs.
 - **`-u` keeps the description from your side.** The help page says so. Running both commands does no harm: after `jj converge` has joined them, the second one stops with "Nothing changed".
-- **Is the other version on `main`?** `change_id(<ID>) & immutable()` finds it. Neither command can join those two, because `main` can't be rewritten. With the new ID, both stay. After a rebase onto `main`, the command has nothing left to do and says so.
+- **Is the other version on `main`?** `change_id(<ID>) & immutable()` finds it. None of the commands can join those two, because `main` can't be rewritten. With the new ID, both stay. After a rebase onto `main`, the command has nothing left to do and says so. If you have two versions yourself, joining them comes first. Otherwise the last command gives each of them an ID of its own, and they stay two changes for good. In that order, one was left and nothing was missing in all 8 runs on each version of jj.
 
 **Which change gets the repair of a conflict?** For each file the lowest one that has the conflict, because jj then takes it out of the ones above too. It's the first line that names the file in `jj log --no-graph --reversed -r 'conflicts() & (trunk()..@)' -T 'change_id.short(8) ++ " " ++ json(self.conflicted_files().map(|f| f.path())) ++ "\n"'`. `roots(conflicts() & (trunk()..@))` isn't enough: with two files from two changes it named the wrong one in 8 of 8 runs.
 
-- **If the repair was finished with `jj commit`,** it's no longer in your current change. Then the command also gets `--from <change>`, with the first change above the lowest one that has no conflict in this file. Right in 16 of 16 runs.
-- **If you're on a merge, and both its sides have the conflict,** there are two lowest ones, and the command above never ends it. The text then takes one side at a time: "`login.py` has a conflict on both sides of your merge. Start with 'Fix the login'. Your unfinished files leave this folder until the last command:" `jj new vmrrvmls` "Fix the file. Then run both:" `jj squash` `jj edit qpvuntsm` The last one goes back to your change. If your merge is empty and has no description, jj drops it when you leave it. Then the last command makes it again, from both sides: `jj new vmrrvmls pzzssuon`. The other side comes after a refresh. In a test, no conflict was left after both, and an unfinished file was still there.
+- **Why three commands, and not `jj squash -u --into vmrrvmls login.py` alone?** The change above can have a conflict in another line of the same file. The second round of that one command then puts it into the lowest change as a whole. It was gone with its description in all 12 runs on each version of jj, and both commands had said that all is well. With the three commands, both changes, both descriptions and the unfinished file were there in all 12. jj itself names the first two when it reports a conflict.
+- **One round for each change.** The next one comes after a refresh. If you had already repaired the file further up, that change can show a conflict too, because its repair now meets the new one. It's the last round.
+- **`-u` again,** because your settings can give each new change a text (`templates.new_description`). Then plain `jj squash` opens an editor.
+- **If your change is empty and has no description,** as right after `jj commit`, jj drops it when you leave it, and `jj edit` doesn't find it any more. Then the last command makes a new one where it was: `jj new pzzssuon`, with the change below it.
+- **If you're on a merge, and both its sides have the conflict,** there are two lowest ones. The text begins with "`login.py` has a conflict on both sides of your merge. Start with 'Fix the login'." The other side comes after a refresh. If your merge is empty and has no description, the last command makes it again, from both parents of your merge: `jj new vmrrvmls pzzssuon`. In a test, no conflict was left after both rounds, and an unfinished file was still there.
+- **If one side made the file a folder or a link,** jj puts no marks into it. It has a line for each side, with the side's commit ID. The two commands take one side each, and were right in all 16 runs on each version of jj. If the conflict is further down, they come after `jj new`, in place of "Fix the file".
 
 **When a separate copy is asked for or removed:**
 
@@ -686,10 +709,11 @@ Every reason gets its own text, in all languages, in the pull request that first
 | The start has a conflict | 13c | "This copy starts with a conflict in `login.py`. Fix that file first." |
 | A half-made copy with something else in it | 13b | "The folder `path` stays, because `notes.txt` in it isn't from Kiro Crew. Move what's yours somewhere else, and Kiro Crew clears the rest." |
 | Kiro Crew's list of copies can't be read | 13b | "Kiro Crew can't read its list of separate copies, so the ones from before stay. To see them:" `jj workspace list` |
-| The folder of a copy is gone | 13c | "The folder `path` is gone. What was made in it is still in your repository:" and the list of changes, as in the row below |
+| The folder of a copy is gone | 13c | "The folder `path` is gone. What was made in it is still in your repository:" and the list of changes. PR 13c brings that list, and 14a the commands of the row below |
 | What was made in it | 14a | "2 changes were made in this copy: `vmrrvmls` Fix the login, `pzzssuon` Add a test. They stay in your repository when this folder goes. To put them on top of your finished work:" `jj rebase -s vmrrvmls -o default@-` "Then, to give them a branch name:" `jj bookmark create fix-login -r pzzssuon` |
 
 - **The first command of that card** is there only if the copy has a start of its own and the work still sits on it. Work that started from `trunk()` stays there. If the command moved it, a push would also publish your own finished changes. The oldest change comes first in the list, because the command names that one. If several lines of work sit on the start, it has a `-s` for each. `default` is an example: the card has the name of your own workspace.
+- **Between the two commands** there's a third one if [the start would still be below the work](#making-a-workspace) after the first: "`wqnwkozp` is only the start of this copy. It's still below the work, and a push would publish it. To take it out:" `jj abandon wqnwkozp`
 - **After it, the work isn't in your folder yet.** The help page says how you get it: `jj new <the last change>`. Your unfinished files leave the folder then, and stay in the change that you were in. `jj edit` with the ID of that change brings them back.
 
 **When a folder stays** (PR 14b), by the step of [the removal](#removing-a-workspace):
@@ -718,7 +742,7 @@ Every reason gets its own text, in all languages, in the pull request that first
 - **The path in step 4 matters.** In your own folder, `jj workspace update-stale` says that nothing is stale.
 - **An out of date copy is normal after the card's first command,** if you changed your own work since the copy was made: jj then moves the changes in the copy too.
 
-**When an update stops,** there are two more texts: one for a change that conflicts, and one for an update that fails half way. They're [in the plan](pr-plan.md#pr-21-kirocrew-update).
+**When an update stops,** there are three more texts: one for a change that conflicts, one for a staged version of a file that only git has, and one for an update that fails half way. They're [in the plan](pr-plan.md#pr-21-kirocrew-update).
 
 **For every text:**
 
@@ -767,7 +791,7 @@ In a repository without `.git`, git can still read the store inside `.jj`, but o
 
 - **The main test repository has no `.git`.** In a colocated one, git's answer can look right even when jj never ran.
 - **Every kind of checkout** is tested: the six above, one inside another repository, and a plain git one as a control.
-- **States:** empty, conflict here and below, two versions of one change, merge, first commit, stale, git moved last, a git commit that jj hasn't seen, two newest operations, no remote, another name for `trunk()`, a file that's too large, an ignored file, one that only your global ignore file names, a limited checkout, a submodule, old settings that the person's own jj has moved, a repository copied with `cp -r`, a `.git` that jj doesn't use, a filter, git's sparse checkout, files that git was told to skip. And for the [rule](#did-git-move-last) too: a linked git worktree, a submodule, a repository where git keeps no log, one with git's newer way to store branches (reftable), and three damaged `.jj` folders.
+- **States:** empty, conflict here and below, two changes with a conflict in the same file, a file that one side made a folder or a link, two versions of one change side by side and one on top of the other, each also with one on `main`, two descriptions, merge, first commit, stale, git moved last, a git commit that jj hasn't seen, two newest operations, no remote, another name for `trunk()`, a file that's too large, an ignored file, one that only your global ignore file names, a limited checkout, a submodule, old settings that the person's own jj has moved, a repository copied with `cp -r`, a `.git` that jj doesn't use, a filter, git's sparse checkout, files that git was told to skip. And for the [rule](#did-git-move-last) too: a linked git worktree, a submodule, a repository where git keeps no log, one with git's newer way to store branches (reftable), and three damaged `.jj` folders.
 - **A read must change nothing except [its ID file](#if-a-look-fails), once for each settings folder. A look nothing but [what it leaves behind](#when-kiro-crew-reads).** Every test of one compares the list of operations, git's branches and the files before and after.
 - **Git users keep today's answers.** Four tests hold that:
   - The answers of `main` for every shape of git repository, recorded before PR 3 changes anything.
