@@ -1452,6 +1452,17 @@ rename detection reads blobs) and `git_log` (commits only) still run, with
 `GIT_ALLOW_PROTOCOL` empty, so a lazy fetch's `git fetch` is refused before any
 transport starts and a read that needs a missing object, such as a treeless
 clone's missing HEAD tree, fails as `git_failed` instead of fetching.
+While HEAD has a conflict, jj (https://jj-vcs.dev) keeps a copy of the whole
+project for each side and each base in that commit's git tree, and git lists every
+one as deleted. `git_status` leaves these names (`_JJ_CONFLICT_FILES`) out with
+exclude pathspecs, so the panel lists and the archive notice counts only the
+person's own files, when three things hold: `.jj` is beside `.git`, HEAD carries
+jj's `jj:trees` header, and none of the names is on disk or (jj's own index entry
+aside) in git's index. Otherwise, or when git fails or needs more than 2 seconds to
+tell, the read is the one every repository gets, and a repository without `.jj` runs
+no extra git process. The same read answers when no other file is left to list: jj
+doesn't push a commit with a conflict, so it is usually on that machine only, and the
+archive notice may have nothing else to go by.
 It reads only the local repository, so it needs no gateway git login and implies no
 private-remote access, which the `strict` tier withholds. A terminal opened
 from a remote chat carries `remote_slot` and opens

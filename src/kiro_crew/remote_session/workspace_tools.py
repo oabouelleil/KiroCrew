@@ -23,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 SERVER_NAME = "kirocrew-workspace"
@@ -1531,6 +1532,66 @@ def _git_bodies(
         return {**result, "binary": True}
 
 
+#: What jj (https://jj-vcs.dev) adds to git's view of a commit with a conflict: a copy of
+#: the whole project for each side and each base and a README in the commit, and an entry
+#: in the index, the last name here, when there are three sides or more. The working tree
+#: has none of them, so git lists them all as deleted files.
+_JJ_CONFLICT_FILES = (
+    ".jjconflict-base-[0-9]*",
+    ".jjconflict-side-[0-9]*",
+    "JJ-CONFLICT-README",
+    ".jj-do-not-resolve-this-conflict",
+)
+
+
+def _status_without_jj_conflict_files(
+    git: List[str], status: List[str], workdir: str, env: Dict[str, str]
+) -> Optional["subprocess.CompletedProcess[bytes]"]:
+    """``git status`` without jj's own conflict files, or ``None``: then ask as usual.
+
+    Only for a jj repository whose HEAD jj wrote with a conflict in it, which its
+    ``jj:trees`` header says: in any other commit a file with one of these names is
+    somebody's own, and so is one on disk or in git's index. Git leaves them out, not the
+    caller: in a large project the copies alone pass ``MAX_READ_BYTES``.
+    """
+    folders = (Path(workdir), *Path(workdir).parents)
+    repo = next((folder for folder in folders if os.path.exists(folder / ".git")), None)
+    if repo is None or not os.path.isdir(repo / ".jj"):
+        return None
+
+    def ask(*args: str, timeout: int) -> "subprocess.CompletedProcess[bytes]":
+        return _run_grouped(
+            # Git takes the later option, so each name below is a pattern, not a file name.
+            [*git, "--no-literal-pathspecs", *args],
+            cwd=workdir,
+            env=env,
+            timeout=timeout,
+            stderr=subprocess.PIPE,
+            stdout_limit=MAX_READ_BYTES + 1,
+        )
+
+    try:
+        # The archive check gives up after 20 seconds, so these two may not take long.
+        commit = ask("cat-file", "commit", "HEAD", timeout=2)
+        if commit.returncode or b"\njj:trees " not in commit.stdout.partition(b"\n\n")[0]:
+            return None
+        on_disk = os.listdir(repo)
+        if any(fnmatch.filter(on_disk, name) for name in _JJ_CONFLICT_FILES):
+            return None
+        # jj itself puts only the last of these names into the index.
+        names = [f":(top){name}" for name in _JJ_CONFLICT_FILES[:-1]]
+        tracked = ask("ls-files", "-z", "--", *names, timeout=2)
+        if tracked.returncode or tracked.stdout:
+            return None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    exclusions = [f":(exclude,top){name}" for name in _JJ_CONFLICT_FILES]
+    own_files = ask(*status, "--", *exclusions, timeout=30)
+    # With only the branch line left, archiving could give no notice, although a commit with
+    # a conflict is usually on this machine only.
+    return own_files if own_files.stdout.count(b"\0") > 1 else None
+
+
 def _git_read(ws: Workspace, op: str, path: str, source: Optional[str] = None) -> Dict[str, Any]:
     """Read-only git views of the root: fixed argv, no shell, no hooks.
 
@@ -1641,6 +1702,7 @@ def _git_read(ws: Workspace, op: str, path: str, source: Optional[str] = None) -
             return failure("git filter config not checked")
         off = [f"filter.{d}.{key}={value}" for d in sorted(drivers) for key, value in _FILTER_OFF]
         base = base + [arg for item in off for arg in ("-c", item)]
+        own_files = None
         if op == "git_status":
             # A submodule's own config could name filters too: never look inside one.
             argv = base + ["status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all"]
@@ -1649,6 +1711,7 @@ def _git_read(ws: Workspace, op: str, path: str, source: Optional[str] = None) -
                 # Status reads trees and the worktree; only inexact rename
                 # detection reads blobs, which a blobless clone may lack.
                 argv.append("--no-renames")
+            own_files = _status_without_jj_conflict_files(base, argv[len(base) :], ws.root, env)
         elif op == "git_log":
             # Unix seconds, not %ar: git words a relative date in English whatever
             # the reader's language, and the panel formats the date itself.
@@ -1675,7 +1738,7 @@ def _git_read(ws: Workspace, op: str, path: str, source: Optional[str] = None) -
 
             return _git_bodies(ws, path, checked, source)
         # Bounded like the blob read: one huge commit subject cannot be buffered.
-        proc = _run_grouped(
+        proc = own_files or _run_grouped(
             argv,
             cwd=ws.root,
             env=env,
