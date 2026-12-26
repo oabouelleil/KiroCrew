@@ -109,6 +109,10 @@ export function createChatSlotSettingsEndpoints({ get, post, put, j, jfetch: fet
          *  present only while the session offers it. */
         approve_for_me?: boolean
         pin_row?: { pin: string; row: string }
+        /** What this chat inherits on its harness (`''`: the harness picks); present only
+         *  while harnesses keep their own default model and effort. */
+        inherited_model?: string
+        inherited_effort?: string
       }>,
     /** The steering files this chat receives, read-only (`handlers/chat_steering.py`). */
     chatSlotSteering: (slot: string) =>

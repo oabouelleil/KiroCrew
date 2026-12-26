@@ -804,9 +804,16 @@ KIRO_CLI_PICK_STORED_ATTR = "_kiro_cli_pick_stored"
 
 def _agent_section_fields(agent_data: dict) -> AgentConfig:
     # Local: a module-level name here would join the loader's frozen mirror list.
+    from kiro_crew.config.harness_defaults import settle
     from kiro_crew.config.strands_providers import coerce_strands_providers
 
     section = _sections.SectionReader(AgentConfig, agent_data)
+    main_backend = _read_backend_choice(section, agent_data, "acp_backend")
+    if agent_data.get("harness_defaults"):
+        # The harness may have changed outside Crew since the two defaults were saved.
+        agent_data = dict(agent_data)
+        settle(agent_data, main_backend)
+        section = _sections.SectionReader(AgentConfig, agent_data)
     return AgentConfig(
         approval_mode=section.get("approval_mode"),
         streaming=section.get("streaming"),
@@ -821,10 +828,11 @@ def _agent_section_fields(agent_data: dict) -> AgentConfig:
             section.get("refusal_fallback_model")
         ),
         reasoning_effort=section.get("reasoning_effort"),
+        harness_defaults=section.get("harness_defaults") or {},
         provider=section.get("provider"),
         mcp_registry_mode=section.read("mcp_registry_mode", _safe_bool),
         mcp_quarantine_after_failures=section.read("mcp_quarantine_after_failures", _safe_int),
-        acp_backend=(main_backend := _read_backend_choice(section, agent_data, "acp_backend")),
+        acp_backend=main_backend,
         member_acp_backend=_read_backend_choice(
             section, agent_data, "member_acp_backend", inherit=main_backend
         ),

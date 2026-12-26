@@ -29,6 +29,7 @@ from kiro_crew.cli_config_values import (
 )
 from kiro_crew.config import KiroCrewConfig, loader, loosening_provenance
 from kiro_crew.config.bot_loss import bot_loss_refusal, holdings
+from kiro_crew.config.harness_defaults import SAVED_PATHS, save_default, settle_edit
 from kiro_crew.config.loader import (
     ConfigReadError,
     ConfigWriteRefused,
@@ -745,7 +746,10 @@ def _run_config_cmd(args: argparse.Namespace) -> None:
                     # *existing* is config.json as stored, which holds no overlay
                     # values to keep out, so every other key is left as it is.
                     base_before[:] = [_dict_get(existing, key)]
-                    _dict_set_create(existing, key, parsed)
+                    if key in SAVED_PATHS and isinstance(existing.get("agent", {}), dict):
+                        save_default(existing, key, parsed)
+                    else:
+                        _dict_set_create(existing, key, parsed)
                     ack_explicit_write_tree(key, parsed)
                     return existing
 
@@ -933,6 +937,7 @@ def _edit_config_endorsed(editor: str) -> None:
                 raise ConfigWriteRefused(
                     "config.json changed while the editor was open, so this edit was not saved"
                 )
+            settle_edit(original_doc, data)
             # Under the lock and before the write, so the next load keeps the choice.
             _ack_edited_values("", original_doc, data)
             return data

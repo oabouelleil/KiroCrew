@@ -111,7 +111,7 @@ describe('ChatPanel — default model', () => {
     await openSelect('Default Model')
     fireEvent.click(screen.getByRole('option', { name: 'claude-opus-4.8' }))
     await waitFor(() =>
-      expect(patchConfigMock).toHaveBeenCalledWith('agent.model', 'claude-opus-4.8')
+      expect(patchConfigMock).toHaveBeenCalledWith('agent.model', 'claude-opus-4.8', { harness: 'kas' })
     )
   })
 
@@ -209,7 +209,7 @@ describe('ChatPanel — default reasoning effort', () => {
     await openSelect('Default Reasoning Effort')
     fireEvent.click(screen.getByRole('option', { name: 'Extra High' }))
     await waitFor(() =>
-      expect(patchConfigMock).toHaveBeenCalledWith('agent.reasoning_effort', 'xhigh')
+      expect(patchConfigMock).toHaveBeenCalledWith('agent.reasoning_effort', 'xhigh', { harness: 'kas' })
     )
   })
 
@@ -218,7 +218,7 @@ describe('ChatPanel — default reasoning effort', () => {
     wrap(<ChatPanel />)
     await openSelect('Default Reasoning Effort')
     fireEvent.click(screen.getByRole('option', { name: 'Model default' }))
-    await waitFor(() => expect(patchConfigMock).toHaveBeenCalledWith('agent.reasoning_effort', ''))
+    await waitFor(() => expect(patchConfigMock).toHaveBeenCalledWith('agent.reasoning_effort', '', { harness: 'kas' }))
   })
 
   it('is inert when the default model cannot reason', async () => {

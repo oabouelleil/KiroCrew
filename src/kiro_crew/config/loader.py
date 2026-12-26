@@ -603,8 +603,9 @@ def resolve_effective_model(
        the template's pinned ``model`` (skipped for the built-in ``kirocrew``
        agent, which tracks the global by design)
     3. for a session an app owns (*app_name*), the user's ``apps.<name>.model``
-    4. the global ``agent.model`` default
-    5. the installed ``kirocrew.json`` / bundled ``defaults.json`` model
+    4. the default model of *backend* (``KiroCrewConfig.default_model_for``)
+    5. the installed ``kirocrew.json`` / bundled ``defaults.json`` model, unless that
+       is a copy of a harness's own pick
 
     A per-session pick outranks all of these and is NOT considered here — the
     caller holds it. Returns ``""`` when every tier defers, meaning the backend
@@ -638,12 +639,13 @@ def resolve_effective_model(
     if app_pin:
         return app_pin
 
-    configured = normalize_agent_model(config.agent.model)
-    if _in_scope(configured):
-        return configured
-    # agent.model is "auto"/unset: fall through to the installed agent file the
-    # factory would read, so the chip shows what will actually be used.
-    return _in_scope(normalize_agent_model(config._resolve_agent_model()))
+    default = _in_scope(normalize_agent_model(config.default_model_for(backend)))
+    if default:
+        return default
+    # The default is unset or another harness's: fall through to the installed agent
+    # file, so the chip shows what will actually be used.
+    installed = normalize_agent_model(config._resolve_agent_model())
+    return "" if config.agent.is_harness_pick(installed) else _in_scope(installed)
 
 
 def validate_kiro_agent_references(

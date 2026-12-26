@@ -134,8 +134,8 @@ def _effort_unapplied_fields(unapplied: object, inherited: bool = False) -> dict
     return fields
 
 
-def _inherited_effort(config: KiroCrewConfig, slot: _ChatSlot) -> str:
-    """The level a session on *slot* inherits, or ``""`` when its selection does not resolve.
+def _inherited_effort(config: KiroCrewConfig, slot: _ChatSlot, backend: str) -> str:
+    """The level a session on *slot* inherits on *backend*, ``""`` when it does not resolve.
 
     The selection resolves as turn admission resolves it, and the level as
     the provider factory then resolves it: a template selection runs under
@@ -153,7 +153,9 @@ def _inherited_effort(config: KiroCrewConfig, slot: _ChatSlot) -> str:
             agent_kind=slot.agent_kind,
         )
         crew = "" if bindings.selection_kind == "template" else bindings.resolved_alias
-        return config.resolve_session_effort(bindings.kiro_agent or slot.agent or None, crew)
+        return config.resolve_session_effort(
+            bindings.kiro_agent or slot.agent or None, crew, backend
+        )
     except Exception:
         logger.debug(
             "selection capabilities: could not resolve slot %s's inherited effort",
@@ -161,6 +163,30 @@ def _inherited_effort(config: KiroCrewConfig, slot: _ChatSlot) -> str:
             exc_info=True,
         )
         return ""
+
+
+def _own_default_fields(config: KiroCrewConfig, slot: _ChatSlot, backend: str) -> dict[str, str]:
+    """``inherited_model`` / ``inherited_effort``: the defaults a chat on *backend* starts with.
+
+    Present only while harnesses keep their own defaults. The page otherwise names the
+    default harness's two, or, for a Bot with a harness of its own, that harness's, which
+    a normal chat with the Bot does not run on. Reads files, so callers run it off the
+    event loop.
+    """
+    if not config.agent.harness_defaults:
+        return {}
+    # An app-owned slot starts on that app's own model setting, as its session does.
+    app_kw = {"app_name": slot._app} if slot._app else {}
+    return {
+        "inherited_model": resolve_effective_model(
+            config,
+            slot.agent or None,
+            selection_kind=slot.agent_kind,
+            backend=backend,
+            **app_kw,
+        ),
+        "inherited_effort": _inherited_effort(config, slot, backend),
+    }
 
 
 def _pin_row_field(slot: _ChatSlot, backend: str, provider: Any = None) -> dict[str, Any]:
@@ -249,6 +275,7 @@ async def api_chat_slot_selection_capabilities(request: web.Request) -> web.Resp
                 "backend": backend,
                 "model_effort_pair_ids": backend in ACP_BACKENDS_MODEL_EFFORT_PAIR_IDS,
                 **await _own_models_field(backend, config),
+                **await asyncio.to_thread(_own_default_fields, config, slot, backend),
                 **_approve_for_me_field(state, slot, backend),
                 **_pin_row_field(slot, backend),
                 **harness_effort(
@@ -291,11 +318,10 @@ async def api_chat_slot_selection_capabilities(request: web.Request) -> web.Resp
     # names the level a session on this slot inherits, from the crew its
     # selection resolves to (none for a template), so that level is checked
     # the same way.
-    live_config: KiroCrewConfig | None = None
+    live_config = await asyncio.to_thread(KiroCrewConfig.load)
     stored_effort = slot.reasoning_effort
     if supported and not stored_effort:
-        live_config = await asyncio.to_thread(KiroCrewConfig.load)
-        stored_effort = await asyncio.to_thread(_inherited_effort, live_config, slot)
+        stored_effort = await asyncio.to_thread(_inherited_effort, live_config, slot, backend)
     unapplied = (
         provider.effort_left_unapplied(stored_effort) if supported and stored_effort else None
     )
@@ -312,6 +338,7 @@ async def api_chat_slot_selection_capabilities(request: web.Request) -> web.Resp
             "effort_levels": levels,
             "model_effort_pair_ids": backend in ACP_BACKENDS_MODEL_EFFORT_PAIR_IDS,
             **await _own_models_field(backend, live_config),
+            **await asyncio.to_thread(_own_default_fields, live_config, slot, backend),
             # Present only while the session runs another level than the slot's
             # (or the inherited one), because this model does not offer it: that
             # level and the one that runs (``""``: the model's own, no name).

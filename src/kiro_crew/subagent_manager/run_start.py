@@ -293,7 +293,7 @@ def _sharing_plan_impl(
             ).get(info.parent_session_key)
             if getattr(host, "acp_backend", None) == ACP_BACKEND_KAS:
                 template = info.agent or getattr(info.execution_context, "template_id", "")
-                shared = cfg.resolve_session_effort(template or None, "") == ""
+                shared = cfg.resolve_session_effort(template or None, "", ACP_BACKEND_KAS) == ""
                 reason = "" if shared else "a configured session effort on KAS"
         except Exception:
             shared = False
@@ -633,7 +633,6 @@ async def _create_shared_session_impl(
         # KAS's agent projection carries no model, so apply Crew's agent/global
         # pin before falling back to kiro-cli's chat.defaultModel.
         from kiro_crew.agent_sdk.backends import ACP_BACKEND_KAS
-        from kiro_crew.agent_sdk.capabilities import capabilities_for
         from kiro_crew.agent_sdk.drivers.acp import apply_configured_model
 
         start_agent = agent or getattr(shared_runtime, "_agent", "") or None
@@ -644,7 +643,7 @@ async def _create_shared_session_impl(
                     self._manager._sessions._cfg.acp_effective_model,
                     start_agent,
                     None,
-                    namespace=capabilities_for(shared_runtime.acp_backend).model_id_namespace,
+                    backend=shared_runtime.acp_backend,
                 )
                 if pin and pin != DEFAULT_MODEL:
                     await apply_configured_model(handle, pin, backend=shared_runtime.acp_backend)

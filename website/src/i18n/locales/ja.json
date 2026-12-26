@@ -16740,6 +16740,7 @@
         "selectable_models_description": "チャットのモデル選択に表示する提供モデルを選びます。Auto とアクティブなセッションのモデルは常に表示されます。",
         "default_normal_length": "標準 — 通常の長さ",
         "default_reasoning_effort": "デフォルト推論努力度",
+        "default_for_harness": "{{harness}} 用です。デフォルトモデルと推論努力度はエージェントハーネスごとに保存されます。",
         "describe_your_role": "あなたの役割を説明してください",
         "developer": "開発者",
         "disabled_by_instance_config_tips_enabled_false": "インスタンス設定により無効（tips_enabled: false）",

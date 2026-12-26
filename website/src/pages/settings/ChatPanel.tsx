@@ -324,7 +324,7 @@ export function ChatPanel({ basePath }: { basePath?: string } = {}) {
 
   const {
     availableModelsQ, availableModels, selectedModelIds, modelPickerSummary, toggleVisibleModel,
-    selectAllModels, deselectAllModels, shownDefaultModel, modelOptions, defaultModelMut, agentsQ,
+    selectAllModels, deselectAllModels, shownDefaultModel, modelOptions, harnessNote, defaultModelMut, agentsQ,
     pinAgentName, pinAgent, resolvedQ, pinReadsInFlight, pinReadsFailed, resolvedModel,
     memberPinOverrides, showPinNotice, clearAgentPinMut, clearAgentPinError, shownDefaultEffort,
     effortSupported, defaultEffortMut, shownBackgroundModel, shownSubagentModel, roleModelLabels,
@@ -543,6 +543,7 @@ export function ChatPanel({ basePath }: { basePath?: string } = {}) {
         <SettingsCard>
           <SettingsSelect
             label={i18nT('pages.settings.chatPanel.default_model')}
+            description={harnessNote}
             hint={i18nT('pages.settings.chatPanel.which_model_new_sessions_start_with_pick_a_model_tip')}
             value={shownDefaultModel}
             options={modelOptions}

@@ -17188,6 +17188,7 @@
         "selectable_models_description": "চ্যাটের মডেল নির্বাচকে কোন বিজ্ঞাপিত মডেল দেখা যাবে তা বেছে নিন। Auto এবং সক্রিয় সেশনের মডেল সবসময় দৃশ্যমান থাকবে।",
         "default_normal_length": "ডিফল্ট — স্বাভাবিক দৈর্ঘ্য",
         "default_reasoning_effort": "ডিফল্ট রিজনিং এফোর্ট",
+        "default_for_harness": "{{harness}}-এর জন্য। প্রতিটি এজেন্ট হারনেস নিজের ডিফল্ট মডেল ও রিজনিং এফোর্ট আলাদা রাখে।",
         "describe_your_role": "আপনার ভূমিকা লিখুন",
         "developer": "ডেভেলপার",
         "disabled_by_instance_config_tips_enabled_false": "ইনস্ট্যান্স কনফিগ দিয়ে নিষ্ক্রিয় করা (tips_enabled: false)",

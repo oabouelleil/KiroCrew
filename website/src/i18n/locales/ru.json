@@ -18084,6 +18084,7 @@
         "selectable_models_description": "Выберите, какие объявленные модели показывать в списках чата. Auto и активная модель сессии всегда остаются видимыми.",
         "default_normal_length": "По умолчанию — обычная длина",
         "default_reasoning_effort": "Уровень рассуждений по умолчанию",
+        "default_for_harness": "Для {{harness}}. Каждая оболочка агента хранит свою модель и свой уровень рассуждений по умолчанию.",
         "describe_your_role": "Опишите свою роль",
         "developer": "Разработчик",
         "disabled_by_instance_config_tips_enabled_false": "Отключено конфигурацией экземпляра (tips_enabled: false)",

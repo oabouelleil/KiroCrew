@@ -172,8 +172,12 @@ export default function CrewProfileSettings({ member, slotKey, waiting = false, 
   })
   const hasChannel = channelsOn && (channels?.connections.length ?? 0) > 0
   // The crewmate's own harness can be another harness's member route: its model is
-  // `harness_model`, not the configured backend's `model`.
-  const resolved = served?.harness_model === undefined ? served : { ...served, model: served.harness_model }
+  // `harness_model`, not the configured backend's `model`, and its effort goes with it.
+  const resolved = served?.harness_model === undefined ? served : {
+    ...served,
+    model: served.harness_model,
+    reasoning_effort: served.harness_reasoning_effort ?? served.reasoning_effort,
+  }
   const stored = {
     approval_mode: String(member.approval_mode || 'trust'),
     acp_backend: String(resolved?.acp_backend || INHERIT_HARNESS),

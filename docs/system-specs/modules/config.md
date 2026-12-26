@@ -4122,7 +4122,9 @@ live in `dashboard/server_runtime/config_watch.py::_register_config_watch` —
 them announces itself, and a `turn_end` refresh does not re-read the catalog; `agent.kas_bundle`
 takes a restart, and a dashboard re-reads the catalog when its socket reconnects),
 `agent.provider`,
-`agent.model`, `agent.role_models.background`, `agent.log_level`
+`agent.model`, `agent.role_models.background`, `agent.acp_backend`, `agent.model` and
+`agent.reasoning_effort` together (→ `config/harness_defaults.py::settle_outside_edit`, which
+records a hand edit of the three in `agent.harness_defaults`), `agent.log_level`
 (→ `handlers/updates_streams.py::apply_log_level_from_config`),
 `dashboard.dynamic_dashboard_cards` (→ `DashboardState.set_dynamic_cards_enabled`),
 `dashboard.command_bar_enabled`, `dashboard.channels_enabled`, `dashboard.schedule_enabled`,
@@ -4449,6 +4451,7 @@ class AgentConfig:
     approval_mode: str = "auto"    # "auto" or "interactive"; restart=True
     streaming: bool = True
     model: str = "auto"            # resolved from agent config
+    harness_defaults: dict = {}    # each harness's own default model and effort, {"in_use": "<harness id>", "<harness id>": {"model": ..., "reasoning_effort": ...}}; absent until a second harness is used (a save() never adds it); written by config/harness_defaults.py only (save_default, settle_edit, settle_outside_edit), settled on load, read through AgentConfig.default_for; not editable by itself. See model-selection.md "Each harness keeps its own default"
     spec_pins: dict[str, str] = {}  # which file an agent NAME runs when two or more specs in ~/.kiro/agents declare it, {"<agent name>": "<bare .json/.md file name>"}; coerce_spec_pins drops a path, `..`, a bad name or suffix with a warning; read at each session start (agent_spec_pins.spec_pins, load_memo); written by `kirocrew agent pin` and PUT /api/agent-spec-pins/{agent} (owner-only); both record SEL agent_spec_pin.write / .clear; see agent-host-contract.md "One name, several files"
     model_context_tokens: dict[str, int] = {}  # operator-declared served context window per EXACT agent.model id, e.g. {"server-a/org/model-7b": 32768}; value an int in [1024, 10000000], first 64 entries read, a warning per dropped entry, logged once per disk read of the config for the same text (coerce_model_context_tokens); live via model_registry.apply_operator_windows
     provider: str = "acp"          # fixed to "acp" (kiro-cli) — the only provider
@@ -6203,10 +6206,12 @@ one precedence step below the operator override.
 Default-model precedence is owned by [model-selection](../common/model-selection.md),
 and `loader.resolve_effective_model` is its single implementation: crew agent
 model, then the bound kiro agent's pin, then, for a session an app owns,
-`apps.<name>.model`, then `agent.model`, then
-`KiroCrewConfig._resolve_agent_model()` (the installed `kirocrew.json`, then the
-bundled `config/defaults.json`, then `DEFAULT_MODEL`, the `auto` sentinel that the
-ACP client leaves off the wire).
+`apps.<name>.model`, then the default of the session's harness
+(`KiroCrewConfig.default_model_for`: `agent.model`, or that harness's own entry in
+`agent.harness_defaults`), then `KiroCrewConfig._resolve_agent_model()` (the
+installed `kirocrew.json`, then the bundled `config/defaults.json`, then
+`DEFAULT_MODEL`, the `auto` sentinel that the ACP client leaves off the wire),
+unless that is the pick of some harness.
 
 ## Load-time Error Handling
 

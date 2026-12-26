@@ -377,6 +377,7 @@ from kiro_crew.dashboard.chat_api.slot_effort import (  # noqa: F401
     _configured_backend_for_slot,
     _effort_unapplied_fields,
     _inherited_effort,
+    _own_default_fields,
     _own_models_field,
     _pin_row_field,
     _push_live_effort,

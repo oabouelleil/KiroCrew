@@ -212,7 +212,7 @@ class TestSharingPlanOnKas:
             return_value=parent.runtime
         )
         assert parent.shared(parent.info()) is False
-        cfg.resolve_session_effort.assert_called_once_with("kirocrew", "")
+        cfg.resolve_session_effort.assert_called_once_with("kirocrew", "", ACP_BACKEND_KAS)
 
     def test_a_configured_effort_does_not_change_an_unpinned_kiro_child(self, tmp_path, cfg):
         cfg.resolve_session_effort.return_value = "high"

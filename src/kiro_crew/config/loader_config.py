@@ -1202,12 +1202,28 @@ class KiroCrewConfig:
                 pass
         return DEFAULT_MODEL
 
+    def default_model_for(self, backend: str | None = None) -> str:
+        """The default model of a session on *backend*, ``"auto"`` when that harness picks.
+
+        The one answer for what a picker shows (``loader.resolve_effective_model``) and
+        what a start sends (:meth:`acp_model_selection`). ``None`` is the harness in use.
+
+        An Auto reads the model of the installed Kiro agent file, unless that is a copy of
+        a harness's own pick: the gateway writes the default in use there.
+        """
+        model = self.agent.default_for(backend)[0]
+        if model != DEFAULT_MODEL:
+            return model
+        installed = self._resolve_agent_model()
+        return DEFAULT_MODEL if self.agent.is_harness_pick(installed) else installed
+
     def acp_effective_model(
         self,
         agent: str | None,
         model_override: str | None,
         global_model: str | None = None,
         namespace: str | None = None,
+        backend: str | None = None,
     ) -> str:
         """The model id the ACP factory selects — what its effort gate keys on.
 
@@ -1219,10 +1235,8 @@ class KiroCrewConfig:
         Precedence: ``model_override`` (an explicit caller model or the value
         the session layer resolved) > a named agent's own kiro ``model`` pin
         (``kirocrew`` itself and the no-agent case use the global directly) >
-        the collapsed global. ``global_model`` lets the factory pass its
-        build-time collapsed ``agent.model``; when omitted it is recomputed
-        the same way (``agent.model``, collapsed through
-        :meth:`_resolve_agent_model` when it is the ``auto`` sentinel).
+        the default of *backend*. ``global_model`` lets the factory pass the one
+        it read at build time; when omitted it is :meth:`default_model_for`.
 
         The result is translated into the namespace of the backend that will
         actually be asked to run it, and the namespace is asked for as a
@@ -1249,7 +1263,7 @@ class KiroCrewConfig:
         docstring. ``""`` means nothing is pinned anywhere: the backend resolves
         the model itself and the effort overlay cannot be keyed.
         """
-        return self.acp_model_selection(agent, model_override, global_model, namespace)[0]
+        return self.acp_model_selection(agent, model_override, global_model, namespace, backend)[0]
 
     def acp_model_selection(
         self,
@@ -1257,6 +1271,7 @@ class KiroCrewConfig:
         model_override: str | None,
         global_model: str | None = None,
         namespace: str | None = None,
+        backend: str | None = None,
     ) -> tuple[str, str]:
         """:meth:`acp_effective_model`'s answer, with the override it scoped out.
 
@@ -1266,12 +1281,12 @@ class KiroCrewConfig:
         the override can tell it was never sent.
         """
         if global_model is None:
-            global_model = self.agent.model
-            if global_model == DEFAULT_MODEL:
-                global_model = self._resolve_agent_model()
+            global_model = self.default_model_for(backend)
         # Kiro's namespace is ``acp``, so a supplied member route is unambiguous.
         if namespace is None:
-            namespace = capabilities_for(self.agent.acp_backend).model_id_namespace
+            namespace = capabilities_for(
+                self.agent.acp_backend if backend is None else backend
+            ).model_id_namespace
         candidates: list[tuple[str, str]] = []
         if model_override:
             candidates.append((model_override, "model_override"))
@@ -1338,12 +1353,15 @@ class KiroCrewConfig:
         key = resolve_crew_identity(self, agent, crew_agent)
         return self.agents.get(key) if key else None
 
-    def resolve_session_effort(self, agent: str | None, crew_agent: str | None = None) -> str:
+    def resolve_session_effort(
+        self, agent: str | None, crew_agent: str | None = None, backend: str | None = None
+    ) -> str:
         """The effort a NEW session resolves to, short of an explicit override.
 
         The crew's own pin first, then the role-aware default: a background
         worker agent (``kirocrew-lite`` / ``kirocrew-heartbeat``) takes the
-        ``background`` role effort, everything else the chat default. A pin the
+        ``background`` role effort, everything else the chat default of
+        *backend* (``None``: the harness in use). A pin the
         operator typed on the crew therefore outranks BOTH defaults, including
         the role one — the pin is a choice, the role effort is a built-in.
 
@@ -1375,7 +1393,7 @@ class KiroCrewConfig:
         template = dispatch_kiro_agent(crew.kiro_agent) if crew is not None else (agent or "")
         if template in BACKGROUND_WORKER_AGENTS:
             return self.agent.resolve_effort("background")
-        return self.agent.reasoning_effort
+        return self.agent.default_for(backend)[1]
 
     @staticmethod
     def _resolve_named_agent_model(agent: str, agents_dir: Path | None = None) -> str:
@@ -1633,9 +1651,8 @@ class KiroCrewConfig:
         from kiro_crew.mcp_gateway.session_confinement import PER_CHAT_ENV, uses_shared_backends
         from kiro_crew.session_work_dir import is_disposable_session_key
 
-        model = self.agent.model
-        if model == DEFAULT_MODEL:
-            model = self._resolve_agent_model()
+        # Read once here while every harness shares it, else per session below.
+        model = None if self.agent.harness_defaults else self.default_model_for()
 
         sandbox = self.agent.sandbox
         harness_sandbox = self.agent.harness_sandbox
@@ -1732,9 +1749,8 @@ class KiroCrewConfig:
             #      so an unset model makes kiro fall back to cli.json's
             #      chat.defaultModel. Use _resolve_named_agent_model (the kiro
             #      model slot) to match this backend.
-            #   3. ``model`` — the global agent.model default, already collapsed
-            #      through _resolve_agent_model() at factory-build time. It
-            #      applies to every agent, not just "kirocrew": an agent that
+            #   3. the default model of this session's harness (default_model_for).
+            #      It applies to every agent, not just "kirocrew": an agent that
             #      pins nothing inherits the user's configured default instead of
             #      silently falling through to the backend's own choice.
             # "" at the end means nothing is pinned anywhere; AcpClient
@@ -1792,7 +1808,7 @@ class KiroCrewConfig:
                 agent,
                 model_override,
                 global_model=model,
-                namespace=capabilities_for(_backend).model_id_namespace,
+                backend=_backend,
             )
             # Thread the slot's effort into a per-model override so the kiro
             # cli.json overlay is written from it at spawn — without this, a
@@ -1805,13 +1821,15 @@ class KiroCrewConfig:
             # crews API also serves its readout from. An explicit override (the
             # dashboard slot's effort, or a sub-agent's resolved "subagent"
             # effort) still wins over all of it.
-            _eff = reasoning_effort_override or self.resolve_session_effort(agent, crew_agent)
+            _eff = reasoning_effort_override or self.resolve_session_effort(
+                agent, crew_agent, _backend
+            )
             # What a live clear of the slot's level falls back to; read only by a
             # harness that drops a level live, which may do so only when nothing
             # is inherited: one with a clear value (``acp_model_effort._clear_effort_live``)
             # and KAS (``acp_model_effort._clear_to_engine_default``).
             _inherited_effort = (
-                self.resolve_session_effort(agent, crew_agent)
+                self.resolve_session_effort(agent, crew_agent, _backend)
                 if effort_config_option_clear_value(_backend) is not None
                 or _backend == ACP_BACKEND_KAS
                 else ""

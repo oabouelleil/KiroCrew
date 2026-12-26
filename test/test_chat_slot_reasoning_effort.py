@@ -142,7 +142,9 @@ class TestSlotSelectionCapabilities:
         def load_config():
             assert threading.get_ident() != loop_thread
             return SimpleNamespace(
-                agent=SimpleNamespace(acp_backend="codex", member_acp_backend="claude")
+                agent=SimpleNamespace(
+                    acp_backend="codex", member_acp_backend="claude", harness_defaults={}
+                )
             )
 
         monkeypatch.setattr(
@@ -171,7 +173,9 @@ class TestSlotSelectionCapabilities:
             chat_handlers.KiroCrewConfig,
             "load",
             lambda: SimpleNamespace(
-                agent=SimpleNamespace(acp_backend="claude", member_acp_backend="codex"),
+                agent=SimpleNamespace(
+                    acp_backend="claude", member_acp_backend="codex", harness_defaults={}
+                ),
                 agents={},
             ),
         )

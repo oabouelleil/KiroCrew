@@ -53,6 +53,7 @@ _CONFIG_SECTIONS: tuple[str, ...] = (
 _FACTORY_CONFIG_PATHS: tuple[str, ...] = (
     "agent.model",
     "agent.reasoning_effort",
+    "agent.harness_defaults",
     "agent.acp_backend",
     "agent.role_efforts",
     "agent.tool_search",

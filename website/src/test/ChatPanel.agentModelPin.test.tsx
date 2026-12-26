@@ -194,7 +194,7 @@ describe('ChatPanel — default agent model pin notice', () => {
     }) as never)
     fireEvent.click(await screen.findByRole('combobox', { name: 'Default Model' }))
     fireEvent.click(screen.getAllByRole('option', { name: 'claude-sonnet-5' }).filter(o => !o.closest('nav'))[0])
-    await waitFor(() => expect(patchConfigMock).toHaveBeenCalledWith('agent.model', 'claude-sonnet-5'))
+    await waitFor(() => expect(patchConfigMock).toHaveBeenCalledWith('agent.model', 'claude-sonnet-5', { harness: 'kas' }))
     // The notice still shows (the pin still beats the new pick), but the button
     // waits for the save to land.
     const pending = await screen.findByRole('button', CLEAR_BUTTON)

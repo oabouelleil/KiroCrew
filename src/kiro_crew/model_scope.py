@@ -39,10 +39,11 @@ being switched TO advertises its own list in the same breath as it refuses the
 id.
 
 Nothing is rewritten on disk. The stored pin stays as the user picked it and is
-simply not read by a harness that cannot claim it, so switching BACK restores it
-with no migration, no second field and no schema change. A pin is scoped at every
-read rather than healed once at a write, which leaves one rule and no window in
-which two stores disagree about what is pinned.
+simply not read by a harness that cannot claim it. A pin is scoped at every read
+rather than healed once at a write, which leaves one rule and no window in which
+two stores disagree about what is pinned. Scoping cannot bring back a value that
+a later pick replaced: for the default model and effort,
+:mod:`kiro_crew.config.harness_defaults` remembers each harness's own.
 
 This module imports :mod:`kiro_crew.model_registry` and the model sentinel from
 :mod:`kiro_crew.config.sections`. The sections module does not import the loader,

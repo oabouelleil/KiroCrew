@@ -222,7 +222,8 @@ def _pinned_model_shares(sessions: Any, info: "SubagentInfo", cfg: Any = None) -
             return False
         cfg = cfg if cfg is not None else KiroCrewConfig.load()
         template = info.agent or getattr(info.execution_context, "template_id", "")
-        return cfg.resolve_session_effort(template or None, "") == ""
+        backend = capabilities_of(parent).backend
+        return cfg.resolve_session_effort(template or None, "", backend) == ""
     except Exception:
         return False
 
@@ -250,14 +251,11 @@ async def _apply_shared_start_model(info: "SubagentInfo", handle: Any, runtime: 
         return
 
     def _resolve() -> tuple[str, str]:
-        from kiro_crew.agent_sdk.capabilities import capabilities_for
         from kiro_crew.config.loader import KiroCrewConfig
 
         template = info.agent or getattr(info.execution_context, "template_id", "")
         return KiroCrewConfig.load().acp_model_selection(
-            template or None,
-            pin,
-            namespace=capabilities_for(runtime.acp_backend).model_id_namespace,
+            template or None, pin, backend=runtime.acp_backend
         )
 
     from kiro_crew.agent_sdk.drivers.acp import apply_configured_model
@@ -409,12 +407,7 @@ def _spawn_effective_model(
             )
         # A per-spawn backend is translated into ITS namespace, as the factory
         # does once the override wins the selection gate.
-        namespace = None
-        if backend is not None:
-            from kiro_crew.agent_sdk.capabilities import capabilities_for
-
-            namespace = capabilities_for(backend).model_id_namespace
-        return cfg.acp_effective_model(agent or None, override, namespace=namespace) or ""
+        return cfg.acp_effective_model(agent or None, override, backend=backend) or ""
     except Exception:
         return None
 

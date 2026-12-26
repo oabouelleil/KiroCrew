@@ -25,6 +25,7 @@
         "fallback_model": "auto",
         "refusal_fallback_model": "",
         "reasoning_effort": "",
+        "harness_defaults": {},
         "provider": "acp",
         "mcp_registry_mode": false,
         "mcp_quarantine_after_failures": 3,
@@ -388,6 +389,20 @@
         "max"
       ],
       "defaultValue": ""
+    },
+    {
+      "path": "agent.harness_defaults",
+      "kind": "core",
+      "type": "object",
+      "required": false,
+      "deprecated": false,
+      "sensitive": false,
+      "tags": [],
+      "label": "Defaults per harness",
+      "help": "The default model and reasoning effort of each harness, as {\"<harness>\": {\"model\": ..., \"reasoning_effort\": ...}}. Kiro Crew writes it once a second harness is used, so that switching agent.acp_backend brings back what was picked there. agent.model and agent.reasoning_effort stay the defaults of the harness in use: change those two, not its entry here. 'in_use' names the harness they were last saved for. Absent means one harness. Another harness without an entry shares the two.",
+      "hasChildren": true,
+      "enumValues": null,
+      "defaultValue": {}
     },
     {
       "path": "agent.provider",

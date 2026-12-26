@@ -213,6 +213,28 @@ describe('the inherited model a slot shows', () => {
     await waitFor(() => expect(provider.resolveModel).toHaveBeenCalledWith('default', 'demo-app', undefined))
   })
 
+  it('names what a chat on another harness inherits there, model and effort', async () => {
+    apiMock.kirocrewConfig.mockResolvedValue({ agent: { model: 'm-1', reasoning_effort: 'medium' } })
+    const { opts, hook } = harness({
+      availableModels: [{ name: 'm-1' }, { name: 'm-3' }] as never,
+      currentSlot: { key: 'slot-h', agent: 'builder', model: '' } as ChatSlot,
+    })
+    const provider = { ...(opts.provider as object), capabilities: { reasoningEffort: true } } as never
+    hook.rerender({ ...opts, provider })
+    await waitFor(() => expect(hook.result.current.shownModel).toBe('m-1'))
+    await waitFor(() => expect(hook.result.current.defaultEffort).toBe('medium'))
+
+    const answer = (data: Opts['selectionCapabilitiesQ']['data']) => ({ ...opts, provider, selectionCapabilitiesQ: { isError: false, data } })
+    hook.rerender(answer({ inherited_model: 'm-3', inherited_effort: 'high' }))
+    expect(hook.result.current.shownModel).toBe('m-3')
+    expect(hook.result.current.defaultEffort).toBe('high')
+
+    // That harness was left on Auto: its own pick, not the other harness's default.
+    hook.rerender(answer({ inherited_model: '', inherited_effort: '' }))
+    expect(hook.result.current.shownModel).toBe('auto')
+    expect(hook.result.current.defaultEffort).toBe('')
+  })
+
   it('names the model the engine promoted, and keeps the agent\'s model for the pin row', async () => {
     const slot = { key: 'slot-d', agent: 'builder', model: '' } as ChatSlot
     const { opts, hook } = harness({

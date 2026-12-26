@@ -91,6 +91,23 @@ class TestEffectiveModelSection:
         assert "reset-model" not in out
         assert issues == []
 
+    @pytest.mark.parametrize("picked", ["claude-opus-4.8", "claude-haiku-4.5"])
+    def test_the_spec_pin_is_no_tier_while_it_copies_a_harness_s_pick(self, capsys, picked) -> None:
+        """The resolver does not read such a copy for an Auto, so the report must not name
+        it as what decides. A model set there by hand still decides."""
+        self._install_spec("claude-opus-4.8")
+        cfg = self._cfg("auto")
+        cfg.agent.harness_defaults = {"in_use": "kas", "kas": {}, "claude": {"model": picked}}
+        issues: list[str] = []
+
+        cli_doctor._doctor_effective_model(cfg, "", issues)
+
+        out = capsys.readouterr().out
+        decides = picked != "claude-opus-4.8"
+        assert ("decided by:  default spec pin" in out) is decides
+        assert ("effective:   'claude-opus-4.8'" in out) is decides
+        assert issues == []
+
     def test_report_and_resolver_agreement_is_asserted(self, capsys) -> None:
         """The self-check must stay silent while the two agree -- if this line
         ever fires it means the tier list drifted from the resolver."""

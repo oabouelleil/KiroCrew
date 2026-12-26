@@ -52,7 +52,10 @@ def _config(monkeypatch, *, member: str, resolves_to: str = "", configured: str 
         chat_handlers.KiroCrewConfig,
         "load",
         lambda: SimpleNamespace(
-            agent=SimpleNamespace(acp_backend=configured, member_acp_backend=member), agents={}
+            agent=SimpleNamespace(
+                acp_backend=configured, member_acp_backend=member, harness_defaults={}
+            ),
+            agents={},
         ),
     )
     monkeypatch.setattr(

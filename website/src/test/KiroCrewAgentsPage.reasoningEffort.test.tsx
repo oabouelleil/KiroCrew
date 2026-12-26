@@ -445,6 +445,17 @@ describe('crew editor — an Inherited model on another harness\'s member route 
     expect(within(sheet).getByTestId('next-model-uses-line')).toHaveTextContent('Uses claude-opus-5.')
   })
 
+  it('names the effort that goes with that model, not the default harness\'s', async () => {
+    mockApi.agentResolvedModel.mockResolvedValue({
+      model: 'claude-haiku-4.5', harness_model: 'claude-opus-5', harness: 'claude', acp_backend: '',
+      pinned: false, kiro_agent: 'reviewer-agent', reasoning_effort: 'low', harness_reasoning_effort: 'max', effort_pinned: false,
+    })
+    const sheet = await openModelPane({ model: '', reasoning_effort: '' })
+
+    const named = i18nT('pages.kiroCrewAgentsPage.effort_resolves_to', { effort: 'Max' })
+    expect(await within(sheet).findByText(named, { exact: false }, PIN_CHAIN)).toBeInTheDocument()
+  })
+
   it.each(['claude', 'goose', 'pi'])('hides effort when the %s route leaves the model to the harness', async (harness) => {
     mockApi.agentResolvedModel.mockResolvedValue({
       model: 'claude-opus-5', harness_model: '', harness, acp_backend: '',

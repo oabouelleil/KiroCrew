@@ -893,7 +893,6 @@ class SessionAllocationService:
         a refused pin must not end an unattended run.
         """
         from kiro_crew.agent_sdk.backends import ACP_BACKEND_CODEX
-        from kiro_crew.agent_sdk.capabilities import capabilities_for
         from kiro_crew.agent_sdk.drivers.acp import (
             apply_configured_model,
             apply_effort_config_option,
@@ -907,14 +906,9 @@ class SessionAllocationService:
         model = await asyncio.to_thread(
             self._deps.session_model, cfg, agent, member, backend_override=backend
         )
-        configured = await asyncio.to_thread(
-            cfg.acp_effective_model,
-            agent,
-            model,
-            namespace=capabilities_for(backend).model_id_namespace,
-        )
+        configured = await asyncio.to_thread(cfg.acp_effective_model, agent, model, backend=backend)
         base, embedded_effort = split_effort_suffix(configured)
-        effort = cfg.resolve_session_effort(agent, member) or embedded_effort
+        effort = cfg.resolve_session_effort(agent, member, backend) or embedded_effort
         if base:
             await apply_configured_model(handle, base, backend=backend, raise_on_error=strict)
         else:
@@ -1289,7 +1283,9 @@ class SessionAllocationService:
                     handle,
                     cwd,
                     lambda: owner._cfg.acp_effective_model(
-                        agent or getattr(runtime, "_agent", "") or None, None
+                        agent or getattr(runtime, "_agent", "") or None,
+                        None,
+                        backend=runtime.acp_backend,
                     ),
                 )
         except BaseException:

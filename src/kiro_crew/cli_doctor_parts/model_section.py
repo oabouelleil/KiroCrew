@@ -187,7 +187,9 @@ def _doctor_effective_model(cfg: KiroCrewConfig, project_dir: str, issues: list[
         )
         tiers.append((f"bound agent pin ({render._safe_display(bound)})", bound_model))
     tiers.append(("global agent.model", normalize_agent_model(cfg.agent.model)))
-    tiers.append(("default spec pin", default_model))
+    # Not read when it is a copy of a harness's own pick (``default_model_for``).
+    if not cfg.agent.is_harness_pick(default_model):
+        tiers.append(("default spec pin", default_model))
 
     # Label and value come out of the SAME tier by construction; a second lookup
     # for the value could be filtered differently and mis-attribute the decision.

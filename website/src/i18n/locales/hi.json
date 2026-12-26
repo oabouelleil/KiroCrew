@@ -17188,6 +17188,7 @@
         "selectable_models_description": "चुनें कि चैट मॉडल चयनकर्ताओं में कौन से उपलब्ध मॉडल दिखें। Auto और सक्रिय सत्र का मॉडल हमेशा दिखाई देंगे।",
         "default_normal_length": "डिफ़ॉल्ट — सामान्य लंबाई",
         "default_reasoning_effort": "डिफ़ॉल्ट रीज़निंग प्रयास",
+        "default_for_harness": "{{harness}} के लिए। हर एजेंट हार्नेस अपना डिफ़ॉल्ट मॉडल और रीज़निंग प्रयास अलग रखता है।",
         "describe_your_role": "अपनी भूमिका बताएं",
         "developer": "डेवलपर",
         "disabled_by_instance_config_tips_enabled_false": "इंस्टेंस कॉन्फ़िग से बंद (tips_enabled: false)",

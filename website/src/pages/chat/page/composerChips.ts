@@ -34,7 +34,7 @@ interface ComposerChipsOptions {
   selectionCapabilitiesQ: {
     isError: boolean
     error?: unknown
-    data?: { models_backend?: string; effort_supported?: boolean | null; effort_levels?: string[]; effort_unapplied?: string; effort_running?: string; effort_inherited?: boolean; pin_row?: { pin: string; row: string } }
+    data?: { models_backend?: string; effort_supported?: boolean | null; effort_levels?: string[]; effort_unapplied?: string; effort_running?: string; effort_inherited?: boolean; pin_row?: { pin: string; row: string }; inherited_model?: string; inherited_effort?: string }
   }
   dispatch: AppDispatch
   queryClient: QueryClient
@@ -114,7 +114,8 @@ export function useComposerChips({
   // Derived, not mirrored into state via an effect: the effect form cost an extra
   // render pass every time the query settled, for a value that is a pure function
   // of the query result.
-  const resolvedModel = _slotResolvedModel
+  // A chat on another harness than the default one inherits what that harness keeps.
+  const resolvedModel = selectionCapabilitiesQ.data?.inherited_model ?? _slotResolvedModel
   // The model to DISPLAY for this slot. A slot can stay pinned to a model the
   // account can no longer run (a plan downgrade leaves the pin behind): the
   // backend withholds it at spawn and runs the session on its own default, so
@@ -202,7 +203,8 @@ export function useComposerChips({
   // default — the backend applies `slot.reasoning_effort or agent.reasoning_effort`
   // — so the composer must show the inherited value rather than a bare
   // "Default", which read as "the model decides" and hid the real setting.
-  const defaultEffort = useDefaultEffort(provider.capabilities.reasoningEffort)
+  const settingsEffort = useDefaultEffort(provider.capabilities.reasoningEffort)
+  const defaultEffort = selectionCapabilitiesQ.data?.inherited_effort ?? settingsEffort
   // Effort actually in force for the active slot: per-slot override, else the
   // configured default, else what runs when the model does not offer that
   // level. Display only — the slot's raw value still drives the picker so "no

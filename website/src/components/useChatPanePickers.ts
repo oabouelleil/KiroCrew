@@ -179,7 +179,7 @@ export function useChatPanePickerModels({ slotKey, paneSlot, provider, dispatch,
   // composer chip does, unless an engine promotion moved its session
   // onto another model it still serves.
   const inheritedModel = useSlotInheritedModel(paneSlot, defaultAgent, provider)
-  const _modelPin = paneSlot?.model || inheritedModel
+  const _modelPin = paneSlot?.model || (selectionCapabilitiesQ.data?.inherited_model ?? inheritedModel)
   const displayPin = codexPairModels ? modelWithoutEffort(_modelPin) : _modelPin
   const servedModel = codexPairModels ? modelWithoutEffort(paneSlot?.served_model || '') : paneSlot?.served_model || ''
   const promoted = !!paneSlot?.served_model && paneSlot.served_model === paneSlot.engine_promoted_model
@@ -206,7 +206,8 @@ export function useChatPanePickerModels({ slotKey, paneSlot, provider, dispatch,
     selectionCapabilitiesFailed(selectionCapabilitiesQ),
     shownModel,
   )
-  const defaultEffort = useDefaultEffort(provider.capabilities.reasoningEffort)
+  const settingsEffort = useDefaultEffort(provider.capabilities.reasoningEffort)
+  const defaultEffort = selectionCapabilitiesQ.data?.inherited_effort ?? settingsEffort
   // What runs, when the model does not offer the slot's level (see ChatPage).
   const ownEffort = paneSlot?.reasoning_effort || legacyCodexEffort(
     paneSlot?.model || '', '', codexPairModels,

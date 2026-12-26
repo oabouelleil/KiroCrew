@@ -339,7 +339,7 @@ export function createConfigEndpoints({ post, put, j, jfetch: fetch }: ClientTra
     /** Owner-only. */
     optimizerInstructions: () => fetch('/api/optimizer/instructions').then(j) as Promise<OptimizerInstructions>,
     /** `unset` removes the stored value so the default applies (Settings -> Advanced keys only). */
-    patchConfig: (path: string, value: unknown, opts?: { ifUnset?: boolean; unset?: boolean }) => fetch('/api/config/kirocrew', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, value, ...(opts?.ifUnset ? { if_unset: true } : {}), ...(opts?.unset ? { unset: true } : {}) }) }).then(j),
+    patchConfig: (path: string, value: unknown, opts?: { ifUnset?: boolean; unset?: boolean; harness?: string }) => fetch('/api/config/kirocrew', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, value, ...(opts?.ifUnset ? { if_unset: true } : {}), ...(opts?.unset ? { unset: true } : {}), ...(opts?.harness ? { harness: opts.harness } : {}) }) }).then(j),
     // Owner-only, and absent (404) on an older gateway. Both of those reach the
     // caller as a rejection, which is the intended signal: "no probe information",
     // to be treated as fail-open rather than as a verdict.

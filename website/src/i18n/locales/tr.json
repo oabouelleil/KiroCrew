@@ -18824,6 +18824,7 @@
         "default_model": "Varsayılan model",
         "default_normal_length": "Varsayılan — normal uzunluk",
         "default_reasoning_effort": "Varsayılan akıl yürütme eforu",
+        "default_for_harness": "{{harness}} için. Her ajan altyapısı kendi varsayılan modelini ve akıl yürütme eforunu korur.",
         "default_session_folder": "Yeni sohbetler için varsayılan kenar çubuğu klasörü",
         "default_session_folder_deleted": "Silinmiş klasör",
         "default_session_folder_desc_tip": "Klasör seçmeden bir sohbet başlattığınızda yeni sohbetin yerleştirildiği kenar çubuğu klasörü. Sohbetleri kenar çubuğunda gruplar; diskteki bir klasör değildir. Sohbet, “Klasörde yeni sohbet” seçeneğinde olduğu gibi klasöre bağlı projeyi ve ajanı kullanır.",

@@ -352,6 +352,18 @@ Set a registered value with, for example,
 harness for crew-member DM sessions, reads the same values; `kiro` selects KAS
 there as everywhere.
 
+Each harness keeps its own default model and reasoning effort. `agent.model` and
+`agent.reasoning_effort` are always those of the harness in use, so change these
+two, in Settings, with `config set` or by hand. When you switch, Kiro Crew
+remembers them under the harness you leave, in `agent.harness_defaults`, and
+brings back what you had picked on the new one. A harness you never used starts
+on the current pair. With one harness nothing is added to the file. A Bot or a
+sub-agent that runs on another harness starts on that harness's remembered pair;
+an `agent.model` in `config.local.json` counts for the harness in use only.
+While Kiro Crew is stopped, use `kirocrew config set` to change a default and then
+the harness. In a plain text editor, or in an older version, the two look like one
+change: the new default then replaces that of the harness you end on.
+
 One Bot can run on its own harness: `agents.<name>.acp_backend` takes the
 same values as `agent.acp_backend` (`kiro` here reads as KAS, as it does there) and applies to
 that Bot's chat and the worker sessions it opens. Empty inherits
@@ -502,8 +514,9 @@ key-based route: see the `agent.strands_provider`, `agent.strands_model` and
 | `agent.strands_model` | The model a new Strands session runs when the chat picks none, as an id for `agent.strands_provider`: Kiro Crew launches the Strands CLI with `--model <provider>/<model>`. `auto` passes no `--model`, so the provider's CLI default runs. Other backends ignore it | `"auto"` |
 | `agent.strands_providers` | Your own model providers for the Strands harness, set up under Settings > Agent Harness > Strands > Your providers ([guide](../../../docs/guides/strands-providers.md)). A list of entries, each with `id` (a lowercase slug, not a built-in provider name), `preset`, `wire` (`openai-responses`, `openai-chat`, `anthropic`, `bedrock`, `bedrock-mantle` or `google`), `base_url` (the first three wires only; `https://`, or `http://` to this machine), `key` (a `secret://<vault name>` reference, empty only for a server on this machine; a plain-text key is refused at write time), `models`, `region` (the two Bedrock wires only) and `headers` (the first three wires only; up to 8 extra request headers, each a header name mapped to a `secret://<vault name>` reference; a plain-text value is refused at write time). A chat picks `<id>/<model>` in its model picker; that launch hands the harness only the entry's own key, base URL or region and its preset's flags, never `agent.strands_env`. A chat on a removed entry is refused at its next start, naming the entry. The dashboard writes the list one entry at a time, and no change card may carry it. Other backends ignore it | `[]` |
 | `agent.approval_mode` | `"auto"` or `"interactive"` | `"auto"` |
-| `agent.model` | Default LLM model for new sessions. `"auto"` defers to the agent config, then to Kiro's own default. Editable from Settings → Chat → Model; a per-session model picker overrides it for that session only | `"auto"` |
-| `agent.reasoning_effort` | Default reasoning effort on models that support it. One of `""`, `low`, `medium`, `high`, `xhigh`, `max`; `""` defers to the provider/model default. A per-session override wins | `""` |
+| `agent.model` | Default LLM model for new sessions, on the harness in use. `"auto"` defers to the agent config, then to Kiro's own default. Editable from Settings → Chat → Model; a per-session model picker overrides it for that session only | `"auto"` |
+| `agent.reasoning_effort` | Default reasoning effort on models that support it, on the harness in use. One of `""`, `low`, `medium`, `high`, `xhigh`, `max`; `""` defers to the provider/model default. A per-session override wins | `""` |
+| `agent.harness_defaults` | Each harness's own default model and reasoning effort, for example `{"in_use": "claude", "kas": {"model": "claude-opus-5.5", "reasoning_effort": "high"}, "claude": {"model": "opus", "reasoning_effort": "max"}}`. Kiro Crew writes it once you use a second harness; `in_use` names the harness `agent.model` and `agent.reasoning_effort` were last saved for. To change a default, change those two while that harness is in use: they win over its entry here. Not shown in Settings | `{}` |
 | `agent.role_models` | Per-role model pins, keyed `background` (background workers), `subagent` (spawned sub-agents), `subagent_light` (light spawns, while `agent.subagent_light_tier` is on) and `optimizer` (Optimize prompt, which uses the `background` model while unset). A role is independent of `agent.model`: an empty or `auto` `background` role runs on `auto` (the provider picks), and an unpinned `subagent` role leaves the model to the provider default. A `subagent` pin shares the parent chat's runtime on kiro-cli and codex when no reasoning effort applies to the start, and otherwise runs each spawned sub-agent in its own runtime | `{}` |
 | `agent.role_efforts` | Per-role reasoning effort with the same keys as `agent.role_models`. A role is independent of `agent.reasoning_effort`: empty uses the model's default effort, and an empty `optimizer` uses the `background` effort. One more key, `bot_background`, has no model row: it is the effort of the turns nobody sent in a Bot's own chat (worker reports, work-ledger wakes, heartbeats), while the messages you type keep the Bot's effort; a card you click there counts as a turn nobody sent and runs at it too. Unset, a Bot's chat runs every turn at the Bot's effort, and `background` never reaches it | `{}` |
 | `agent.optimizer_instructions` | The rewrite rules and examples Optimize prompt follows, set in Settings > Chat > Composer. Empty or blank uses the built-in instructions. The framing before them stays fixed: only the draft is rewritten, context and pasted content are data, and paste placeholders and `@` mentions are kept verbatim. At most 4,000 characters; a longer value is ignored | `""` |

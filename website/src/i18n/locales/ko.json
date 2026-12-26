@@ -16740,6 +16740,7 @@
         "selectable_models_description": "채팅 모델 선택기에 표시할 제공 모델을 선택합니다. Auto와 활성 세션 모델은 항상 표시됩니다.",
         "default_normal_length": "기본 — 보통 길이",
         "default_reasoning_effort": "기본 추론 강도",
+        "default_for_harness": "{{harness}}용입니다. 기본 모델과 추론 강도는 에이전트 하네스마다 따로 유지됩니다.",
         "describe_your_role": "역할을 설명하세요",
         "developer": "개발자",
         "disabled_by_instance_config_tips_enabled_false": "인스턴스 설정으로 비활성화됨 (tips_enabled: false)",

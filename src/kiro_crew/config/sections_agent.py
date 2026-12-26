@@ -222,6 +222,21 @@ class AgentConfig:
             enum=["", *EFFORT_LEVELS],
         ),
     )
+    # Plain JSON data, read through ``config.harness_defaults``: like ``acp_failover``
+    # below, a dataclass here would not survive ``to_dict()`` and ``save()``.
+    harness_defaults: dict = field(
+        default_factory=dict,
+        metadata=_meta(
+            "Defaults per harness",
+            "The default model and reasoning effort of each harness, as "
+            '{"<harness>": {"model": ..., "reasoning_effort": ...}}. Kiro Crew writes it '
+            "once a second harness is used, so that switching agent.acp_backend brings "
+            "back what was picked there. agent.model and agent.reasoning_effort stay the "
+            "defaults of the harness in use: change those two, not its entry here. "
+            "'in_use' names the harness they were last saved for. Absent means one "
+            "harness. Another harness without an entry shares the two.",
+        ),
+    )
     provider: str = field(
         default="acp",
         metadata=_meta(
@@ -1550,6 +1565,31 @@ class AgentConfig:
         effect on reasoning-capable models; on others it is ignored downstream.
         """
         return self.role_efforts.get(role, "")
+
+    def default_for(self, backend: str | None) -> tuple[str, str]:
+        """The default ``(model, reasoning_effort)`` of a session on *backend*.
+
+        ``None`` is the default harness. :attr:`model` and :attr:`reasoning_effort` are the
+        pair of the harness :attr:`harness_defaults` has in use. Another harness has its own
+        pair there, or shares those two while it has none.
+        """
+        # Imported here: it reads the config documents, whose module imports this one.
+        from kiro_crew.config.harness_defaults import IN_USE, entry_for
+
+        backend = self.acp_backend if backend is None else backend
+        own = None
+        if backend != self.harness_defaults.get(IN_USE):
+            own = entry_for(self.harness_defaults, backend)
+        if own is None:
+            return self.model, self.reasoning_effort
+        return own["model"], own["reasoning_effort"]
+
+    def is_harness_pick(self, model: str) -> bool:
+        """Whether *model* is a default some harness keeps in :attr:`harness_defaults`."""
+        from kiro_crew.config.harness_defaults import entry_for
+
+        kept = (entry_for(self.harness_defaults, harness) for harness in self.harness_defaults)
+        return any(entry["model"] == normalize_agent_model(model) for entry in kept if entry)
 
 
 # The field's default label, read once for ``yolo_duration_to_secs``'s unknown label.

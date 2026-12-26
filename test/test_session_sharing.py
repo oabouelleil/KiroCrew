@@ -1752,7 +1752,7 @@ class TestSharedSessionCliDefaultModel:
         assert handle.set_model.await_args_list == [((("cli-default-model",)), {"inherit": True})]
         assert read_dirs == ["/work/child"]
         sessions._cfg.acp_effective_model.assert_called_once_with(
-            "kc", None, namespace=capabilities_for(ACP_BACKEND_KAS).model_id_namespace
+            "kc", None, backend=ACP_BACKEND_KAS
         )
         assert info._shared_provider is provider
         await provider.shutdown()
@@ -1816,7 +1816,7 @@ class TestSharedSessionCliDefaultModel:
             runtime.create_session.return_value, "spec-model", backend=ACP_BACKEND_KAS
         )
         sessions._cfg.acp_effective_model.assert_called_once_with(
-            "kc", None, namespace=capabilities_for(ACP_BACKEND_KAS).model_id_namespace
+            "kc", None, backend=ACP_BACKEND_KAS
         )
         assert read_dirs == []
         await provider.shutdown()

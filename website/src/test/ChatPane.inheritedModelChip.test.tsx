@@ -92,6 +92,13 @@ describe('ChatPane model chip — a chat with no model of its own', () => {
     expect(await screen.findByTitle(/^Model: claude-opus-5-5(?: ·|$)/, {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
+  it('names the default of its own harness when that is not the default harness', async () => {
+    vi.mocked(api.chatSlotSelectionCapabilities).mockResolvedValue({ known: false, inherited_model: 'claude-opus-5-5', inherited_effort: 'high' })
+    renderPane({})
+    expect(await screen.findByTitle(/^Model: claude-opus-5-5(?: ·|$)/, {}, { timeout: 5000 })).toBeInTheDocument()
+    vi.mocked(api.chatSlotSelectionCapabilities).mockResolvedValue({ known: false })
+  })
+
   it('asks nothing for a chat that holds its own model', async () => {
     renderPane({ model: 'claude-opus-5-5' })
     expect(await screen.findByTitle(/^Model: claude-opus-5-5(?: ·|$)/, {}, { timeout: 5000 })).toBeInTheDocument()

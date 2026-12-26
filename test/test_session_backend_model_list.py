@@ -142,7 +142,10 @@ def _config(monkeypatch, *, default: str, member: str) -> None:
         chat_handlers.KiroCrewConfig,
         "load",
         lambda: SimpleNamespace(
-            agent=SimpleNamespace(acp_backend=default, member_acp_backend=member), agents={}
+            agent=SimpleNamespace(
+                acp_backend=default, member_acp_backend=member, harness_defaults={}
+            ),
+            agents={},
         ),
     )
     monkeypatch.setattr(chat_handlers, "resolve_effective_model", lambda _cfg, _agent, **_k: "")

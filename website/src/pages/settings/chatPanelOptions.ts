@@ -242,6 +242,7 @@ export type KirocrewConfigShape = {
     role_efforts?: { background?: string; subagent?: string; optimizer?: string }
     optimizer_instructions?: string
     reasoning_effort?: string
+    harness_defaults?: Record<string, unknown>
     soft_stop_budget_secs?: number
     chat_turn_timeout_secs?: number
     completion_keep?: CompletionKeepMode

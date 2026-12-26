@@ -17188,6 +17188,7 @@
         "selectable_models_description": "Wähle, welche angebotenen Modelle in der Chat-Modellauswahl erscheinen. Auto und das aktive Sitzungsmodell bleiben immer sichtbar.",
         "default_normal_length": "Standard – normale Länge",
         "default_reasoning_effort": "Standard-Denkaufwand",
+        "default_for_harness": "Für {{harness}}. Jedes Agent-Harness behält sein eigenes Standardmodell und seinen eigenen Standard-Denkaufwand.",
         "describe_your_role": "Beschreibe deine Rolle",
         "developer": "Entwickler",
         "disabled_by_instance_config_tips_enabled_false": "Durch Instanzkonfiguration deaktiviert (tips_enabled: false)",

@@ -17636,6 +17636,7 @@
         "selectable_models_description": "Choisissez les modèles annoncés qui apparaissent dans les sélecteurs du chat. Auto et le modèle de la session active restent toujours visibles.",
         "default_normal_length": "Par défaut — longueur normale",
         "default_reasoning_effort": "Effort de raisonnement par défaut",
+        "default_for_harness": "Pour {{harness}}. Chaque harness d’agent garde son propre modèle et son propre effort de raisonnement par défaut.",
         "describe_your_role": "Décrivez votre rôle",
         "developer": "Développeur",
         "disabled_by_instance_config_tips_enabled_false": "Désactivé par la configuration de l’instance (tips_enabled: false)",

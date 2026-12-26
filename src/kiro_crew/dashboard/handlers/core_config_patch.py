@@ -21,6 +21,8 @@ from typing import Any
 from aiohttp import web
 
 from kiro_crew import beacon
+from kiro_crew.agent_sdk.backends import backend_from_stored
+from kiro_crew.config import harness_defaults
 from kiro_crew.config import session_environments as _session_environments
 from kiro_crew.config.loader import KiroCrewConfig
 from kiro_crew.config.sections import DASHBOARD_KEYED_ENV_MAPS, merge_env_patch
@@ -30,6 +32,7 @@ from kiro_crew.config.strands_providers import (
     merge_strands_providers_patch,
 )
 from kiro_crew.config.superseded_defaults import ack_explicit_write_tree
+from kiro_crew.crewmate_harness import harness_label
 from kiro_crew.dashboard.body_numbers import body_int
 from kiro_crew.dashboard.handlers._shared import require_owner_dashboard_request
 from kiro_crew.dashboard.handlers.config_all_settings import generic_value_error
@@ -87,7 +90,6 @@ def _acp_backend_sandbox_refusal(stored: str) -> str:
     at, the predicate a session start runs. Runs in a worker thread: it can probe for
     a sandbox backend.
     """
-    from kiro_crew.agent_sdk.backends import backend_from_stored
     from kiro_crew.agent_sdk.tool_gate import (
         configured_harness_sandbox_mode,
         sandbox_floor_refusal,
@@ -782,6 +784,19 @@ async def api_kirocrew_config_patch(request: web.Request) -> web.Response:
             status=409,
         )
 
+    # A default model or effort names the harness its page showed. Another window may have
+    # switched since, and the pick must not become the default of the new one.
+    harness: str | None = None
+    if body.get("harness"):
+        harness = (await asyncio.to_thread(KiroCrewConfig.load)).agent.acp_backend
+        if backend_from_stored(body["harness"]) != harness:
+            return _deny(
+                f"The default agent harness is now {harness_label(harness)}.",
+                f"{path_key}={value}",
+                409,
+                code="harness_changed",
+            )
+
     # Read, update, write — serialized across processes via update_config_locked.
     cfg_path = config_path()
     from kiro_crew.dashboard.handlers.agents import _get_config_lock  # noqa: F811
@@ -864,7 +879,10 @@ async def api_kirocrew_config_patch(request: web.Request) -> web.Response:
                 # The submitted default must name a profile of the merged
                 # section, which includes a provider list the save omitted.
                 _check_default_profile_is_saved(stored, value.get("default_profile"))
-            section[parts[-1]] = stored
+            if path_key in harness_defaults.SAVED_PATHS:
+                harness_defaults.save_default(data, path_key, stored, harness=harness)
+            else:
+                section[parts[-1]] = stored
             if parts[0] == "session_environments":
                 # On the merged section, under the lock: a leaf write of one
                 # provider's list, or a whole-section save that preserved one,

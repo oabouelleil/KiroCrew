@@ -300,6 +300,8 @@ export interface AgentResolvedModel {
   harness?: string
   /** The model a crew with a `member_id` starts its DM on (`''` when the harness picks); absent otherwise. */
   harness_model?: string
+  /** The effort beside `harness_model`; absent with it. */
+  harness_reasoning_effort?: string
   /** Why the pinned harness cannot start, when it cannot. */
   harness_error?: string
   /** The harnesses a crewmate may be pinned to here: selectable on this gateway

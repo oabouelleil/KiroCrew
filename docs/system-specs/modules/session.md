@@ -3765,7 +3765,7 @@ document validates. Otherwise it does three things, in order:
 - **Route a factory-bound default through `refresh_defaults(cfg=change.new)`.**
   `_FACTORY_CONFIG_PATHS` lists the paths a rebuilt provider factory or a
   re-derived warm pool is the only way to honour: `agent.model`,
-  `agent.reasoning_effort`, `agent.acp_backend`, `agent.role_efforts`,
+  `agent.reasoning_effort`, `agent.harness_defaults`, `agent.acp_backend`, `agent.role_efforts`,
   `agent.tool_search{,_min_pct,_min_tokens}`, `agent.sandbox`,
   `agent.harness_sandbox`, `agent.sandbox_allow_no_isolation`,
   `agent.sandbox_allow_unsandboxed_exec`,

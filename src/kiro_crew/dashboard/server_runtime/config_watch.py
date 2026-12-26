@@ -37,7 +37,7 @@ def _register_config_watch(
     that must rebuild agent artifacts, live here.
     """
     from kiro_crew import model_registry
-    from kiro_crew.config import live
+    from kiro_crew.config import harness_defaults, live
     from kiro_crew.config.live import ConfigChange
     from kiro_crew.dashboard.handlers.terminal import apply_terminal_enabled
     from kiro_crew.dashboard.handlers.updates import apply_log_level_from_config
@@ -528,6 +528,12 @@ def _register_config_watch(
 
         await crewmate_harness_notice.deliver(state, change.new)
 
+    async def _settle_harness_defaults(change: ConfigChange) -> None:
+        # A hand edit of the default harness, model or effort leaves the per-harness map
+        # behind. A synthesized change has no pair from before to remember.
+        if change.old is not None:
+            await asyncio.to_thread(harness_defaults.settle_outside_edit, change.old, change.new)
+
     def _apply_bot_chat_follow(change: ConfigChange) -> None:
         from kiro_crew.dashboard.bot_chat_follow import follow_config_change
 
@@ -572,6 +578,11 @@ def _register_config_watch(
             name="agent.role_models.background",
         ),
         live.subscribe("agent.model", callback=_apply_default_model, name="agent.model"),
+        live.subscribe(
+            *harness_defaults.SAVED_PATHS,
+            callback=_settle_harness_defaults,
+            name="agent.harness_defaults",
+        ),
         live.subscribe(
             "agent.log_level", callback=apply_log_level_from_config, name="agent.log_level"
         ),

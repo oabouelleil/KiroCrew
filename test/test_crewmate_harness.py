@@ -1291,6 +1291,21 @@ class TestReadPath:
         assert body.get("harness_model") == ""
 
     @pytest.mark.asyncio
+    async def test_a_crew_on_another_harness_names_that_harness_s_own_default(
+        self, seeded, _floor_monkeypatch
+    ):
+        cfg = self._member_route_cfg("goose", _floor_monkeypatch)
+        cfg.agents[seeded].member_id = MEMBER_ID
+        cfg.agent.harness_defaults = {
+            "in_use": "kas",
+            "goose": {"model": "anthropic/claude-haiku-4-5", "reasoning_effort": "low"},
+        }
+        body = await self._readout(seeded)
+        assert body["model"] == "claude-opus-5.5"
+        assert body["harness_model"] == "anthropic/claude-haiku-4-5"
+        assert (body["reasoning_effort"], body["harness_reasoning_effort"]) == ("", "low")
+
+    @pytest.mark.asyncio
     async def test_the_bots_list_judges_an_unpinned_crews_model_on_its_member_route(
         self, seeded, _floor_monkeypatch
     ):

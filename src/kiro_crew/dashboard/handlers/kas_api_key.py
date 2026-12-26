@@ -178,7 +178,7 @@ def host_unsupported() -> bool:
 
 
 def _write_agent_settings(values: dict[str, bool | str]) -> dict[str, Any]:
-    """Set *values* in the ``agent`` section; return what each key held before.
+    """Set *values* in the ``agent`` section; return what each changed key held before.
 
     A key the file did not hold maps to ``_ABSENT``, so the rollback takes it
     out again rather than saving a default. The ``false`` that "Stop using key"
@@ -188,6 +188,7 @@ def _write_agent_settings(values: dict[str, bool | str]) -> dict[str, Any]:
     and :func:`ack_explicit_write` runs first, under the lock, for a build it
     would. Blocking.
     """
+    from kiro_crew.config.harness_defaults import KEY, save_default
     from kiro_crew.config.loader import update_config_locked
     from kiro_crew.config.superseded_defaults import ack_explicit_write
 
@@ -201,7 +202,14 @@ def _write_agent_settings(values: dict[str, bool | str]) -> dict[str, Any]:
             ack_explicit_write(f"agent.{name}", value)
         for name, value in values.items():
             before[name] = agent.get(name, _ABSENT)
-            agent[name] = value
+            if name == _BACKEND:
+                # Moves these three too: the harness brings its own defaults along.
+                before.update(
+                    (key, agent.get(key, _ABSENT)) for key in ("model", "reasoning_effort", KEY)
+                )
+                save_default(doc, f"agent.{name}", value)
+            else:
+                agent[name] = value
         return doc
 
     update_config_locked(mutate=_mutate)

@@ -72,7 +72,10 @@ async def test_pin_row_exists_only_for_a_listed_pick(
         chat_handlers.KiroCrewConfig,
         "load",
         lambda: SimpleNamespace(
-            agent=SimpleNamespace(acp_backend=backend, member_acp_backend=backend), agents={}
+            agent=SimpleNamespace(
+                acp_backend=backend, member_acp_backend=backend, harness_defaults={}
+            ),
+            agents={},
         ),
     )
     monkeypatch.setattr(chat_handlers, "resolve_effective_model", lambda *_a, **_k: "")

@@ -145,7 +145,7 @@ describe('ChatPanel — optimistic default model', () => {
     // is still open, and the config has NOT been refetched — the only way to
     // display it this early is the optimistic pending value.
     await waitFor(() => expect(trigger).toHaveTextContent('claude-opus-4.8'))
-    expect(patchConfigMock).toHaveBeenCalledWith('agent.model', 'claude-opus-4.8')
+    expect(patchConfigMock).toHaveBeenCalledWith('agent.model', 'claude-opus-4.8', { harness: 'kas' })
     expect(kirocrewConfigMock).toHaveBeenCalledTimes(1)
 
     // Settle: the refetch reports the same value; the display keeps it.

@@ -275,6 +275,11 @@ export async function rereadModelsAfterSwitch(qc: QueryClient): Promise<void> {
   } catch {
     /* config unread: the next load waits for its own config read */
   }
+  // Each harness keeps its own default model and effort, so what a chat or a Bot
+  // inherits moved with the switch. Reset, not invalidated: beside the new config the
+  // old answer reads as an agent that overrides it.
+  void qc.resetQueries({ queryKey: ['resolved-model'] })
+  void qc.invalidateQueries({ queryKey: ['slot-selection-capabilities'] })
   await qc.resetQueries({ queryKey: ['available-models'] })
 }
 

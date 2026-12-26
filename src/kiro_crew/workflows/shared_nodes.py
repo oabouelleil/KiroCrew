@@ -165,6 +165,7 @@ def shared_host(
         # A step that resolves to a crew carries that crew's own identity (model,
         # effort, watchdog caps, member documents), which only its dedicated
         # start applies in full; it keeps that start.
+        from kiro_crew.acp_backends import ACP_BACKEND_KAS
         from kiro_crew.config.loader import resolve_crew_identity
 
         # Both the step's own agent and the default the shared opener names for an
@@ -174,7 +175,7 @@ def shared_host(
         ):
             return None
         # Resolved on the agent the dedicated start would resolve it on.
-        if cfg.resolve_session_effort(agent or None) != "":
+        if cfg.resolve_session_effort(agent or None, backend=ACP_BACKEND_KAS) != "":
             return None
         if cwd:
             work_dir = getattr(runtime, "_work_dir", None)
@@ -254,7 +255,6 @@ async def _apply_model(
     ``acp_effective_model``. An unpinned result keeps what ``open_task_session``
     gave the session (kiro-cli's ``chat.defaultModel``).
     """
-    from kiro_crew.agent_sdk.capabilities import capabilities_for
     from kiro_crew.agent_sdk.drivers.acp import apply_configured_model
     from kiro_crew.config.loader import KiroCrewConfig
     from kiro_crew.session import _session_model
@@ -266,9 +266,7 @@ async def _apply_model(
         chosen = model or _session_model(cfg, agent, session_key=key) or None
         if not chosen or chosen == _AUTO_MODEL:
             return ""
-        return cfg.acp_effective_model(
-            agent or None, chosen, namespace=capabilities_for(backend).model_id_namespace
-        )
+        return cfg.acp_effective_model(agent or None, chosen, backend=backend)
 
     pin = ""
     try:

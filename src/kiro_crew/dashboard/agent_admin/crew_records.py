@@ -223,7 +223,8 @@ async def api_kirocrew_agent_resolved_model(request: web.Request) -> web.Respons
         crewmate on a member route of another harness is judged by the model its
         own sessions start with. It is absent for every other crew, whose readers
         fall back to ``model``. An enrolled crew that is also the default agent is
-        judged by its DM, the member route.
+        judged by its DM, the member route. ``reasoning_effort`` and
+        ``harness_reasoning_effort`` are the efforts beside those two models.
         """
         from kiro_crew import members as members_mod
         from kiro_crew.acp_backends import backend_to_stored, resolve_selected_backend
@@ -291,10 +292,14 @@ async def api_kirocrew_agent_resolved_model(request: web.Request) -> web.Respons
         out["harness"] = backend_to_stored(runtime)
         if pin is not None:
             out["model"] = resolve_effective_model(cfg, crew, backend=runtime, **app_kw)
+            out["reasoning_effort"] = cfg.resolve_session_effort(kiro_agent, crew, runtime)
             out["agent_model"] = bool(resolve_agent_tier_model(cfg, crew, backend=runtime))
         if session_backend is not None:
             out["harness_model"] = resolve_effective_model(
                 cfg, crew, backend=session_backend, **app_kw
+            )
+            out["harness_reasoning_effort"] = cfg.resolve_session_effort(
+                kiro_agent, crew, session_backend
             )
         return out
 

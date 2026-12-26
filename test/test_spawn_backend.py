@@ -1032,18 +1032,17 @@ class TestEffortVerdict:
 
         seen: dict = {}
 
-        def _effective(self, agent, override, global_model=None, namespace=None):
-            seen["namespace"] = namespace
+        def _effective(self, agent, override, backend=None):
+            seen["backend"] = backend
             return "m"
 
         monkeypatch.setattr(KiroCrewConfig, "acp_effective_model", _effective)
         monkeypatch.setattr(KiroCrewConfig, "load", classmethod(lambda c: KiroCrewConfig()))
-        from kiro_crew.agent_sdk.capabilities import capabilities_for
 
         assert _spawn_effective_model("m", "", crew_agent="", backend="claude") == "m"
-        assert seen["namespace"] == capabilities_for("claude").model_id_namespace
+        assert seen["backend"] == "claude"
         _spawn_effective_model("m", "", crew_agent="")
-        assert seen["namespace"] is None
+        assert seen["backend"] is None
 
     @pytest.mark.asyncio
     async def test_the_endpoint_hands_the_backend_to_the_verdict(self, selectable, monkeypatch):

@@ -288,7 +288,32 @@ async def test_an_invalid_key_changes_nothing(home):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("harness", [{}, {"acp_backend": "kiro"}])
+async def test_signing_in_keeps_the_default_model_of_the_harness_it_leaves(home):
+    """The sign-in makes Kiro Agent the default harness, so its next pick is not Claude's."""
+    from kiro_crew.config.harness_defaults import save_default
+
+    picked = {"model": "claude-opus-5-6", "reasoning_effort": "max"}
+    doc = {"agent": {"acp_backend": "claude", **picked}}
+    (home / "config.json").write_text(json.dumps(doc), encoding="utf-8")
+
+    resp = await kas_api_key.api_kas_api_key_save(_Request({"key": _KEY}))
+
+    assert resp.status == 200, resp.text
+    doc = {"agent": _agent(home)}
+    save_default(doc, "agent.model", "claude-sonnet-5.6")
+    save_default(doc, "agent.acp_backend", "claude")
+    assert {field: doc["agent"][field] for field in picked} == picked
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "harness",
+    [
+        {},
+        {"acp_backend": "kiro"},
+        {"acp_backend": "claude", "model": "claude-opus-5-6", "reasoning_effort": "max"},
+    ],
+)
 async def test_a_failed_env_write_puts_the_settings_back(home, monkeypatch, harness):
     initial = {"kas_bundle": False, **harness}
     (home / "config.json").write_text(json.dumps({"agent": initial}), encoding="utf-8")

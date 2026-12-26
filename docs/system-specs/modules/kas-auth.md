@@ -131,7 +131,9 @@
 > absent; with no sign-in stored the key signs in regardless (`bridge.api_key_sign_in_applies`).
 > The same write sets
 > `agent.acp_backend` to `kas`, so a remapped Kiro CLI
-> pick stays on Kiro Agent. A failed `.env` write restores all those fields; a refusal from that writer (a
+> pick stays on Kiro Agent, and files the default model and effort of the harness it leaves
+> ([model-selection](../common/model-selection.md), "Each harness keeps its own default").
+> A failed `.env` write restores all those fields; a refusal from that writer (a
 > wide-encoded `.env`, an unusable staging directory) is answered as its own 409 with the fix.
 > With no key, only the settings change, which needs a key already set.
 > `POST /api/kas-login/api-key/remove` turns both key settings off. For an `.env` key it

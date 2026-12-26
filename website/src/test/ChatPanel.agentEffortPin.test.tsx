@@ -231,7 +231,7 @@ describe('ChatPanel — default agent reasoning-effort pin notice', () => {
     }) as never)
     fireEvent.click(screen.getByRole('combobox', { name: 'Default Reasoning Effort' }))
     fireEvent.click(screen.getAllByRole('option', { name: 'High' }).filter(o => !o.closest('nav'))[0])
-    await waitFor(() => expect(patchConfigMock).toHaveBeenCalledWith('agent.reasoning_effort', 'high'), CHAIN)
+    await waitFor(() => expect(patchConfigMock).toHaveBeenCalledWith('agent.reasoning_effort', 'high', { harness: 'kas' }), CHAIN)
     await waitFor(() => expect(screen.getByRole('button', CLEAR_BUTTON)).toBeDisabled(), CHAIN)
     expect(updateKirocrewAgentMock).not.toHaveBeenCalled()
     release()

@@ -5,15 +5,17 @@
  * rows. `ChatPanel` calls `useChatPanelFallbackModels` and `useChatPanelModelDefaults`
  * once per render, on either side of `useChatPanelTypedFields`.
  */
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useQuery, useMutation, type QueryClient } from '@tanstack/react-query'
 import type { DashboardConfig } from '../chat/ChatSettings'
 import { api } from '../../api/client'
+import { acpBackendName, configuredAcpBackend } from '../../api/acpBackend'
 import type { AgentResolvedModel } from '../../api/client/agents'
 import { apiErrorCode, saveFailureText } from '../../api/apiError'
 import { setConfigPathValue, type useOptimisticConfigPaths } from './useOptimisticConfigPaths'
 import { sameAsBackgroundEffortLabels, sameAsBackgroundModelLabels } from './backgroundFollowerLabels'
 import { useAvailableModelsQuery } from '../../hooks/useAvailableModels'
+import { rereadModelsAfterSwitch } from '../../providers/adapters/acp'
 import { EFFORT_LEVELS, effortLabel, modelSupportsEffort } from '../../lib/effort'
 import { normalizeModelKey } from '../../lib/model'
 import { fmtNumber } from '../../i18n/format'
@@ -45,10 +47,14 @@ export function chatPanelConfigOpts(
   setPathSaveError: (path: string, msg: string) => void,
   clearOwnPathError: (path: string) => void,
 ) {
-  return (path: string, errMsg: (err: unknown) => string) =>
+  // `harness`: the one a default is shown and picked for. The server refuses the save
+  // once another harness is the default, so a pick never lands on the wrong one.
+  return (path: string, errMsg: (err: unknown) => string, harness?: string) =>
     overlay.mutationOpts<string>({
       queryKey: ['kirocrewConfig'],
-      mutationFn: (v: string) => api.patchConfig(path, v),
+      mutationFn: (v: string) => harness === undefined
+        ? api.patchConfig(path, v)
+        : api.patchConfig(path, v, { harness }),
       path: () => path,
       displayValue: v => v,
       applyToCache: (cached, v) => setConfigPathValue(cached as KirocrewConfigShape, path, v),
@@ -60,11 +66,12 @@ export function chatPanelConfigOpts(
 /**
  * A save refused because `config.local.json` sets the key (`config_overlay_owned`)
  * names that file, so the row does not read as a bare "failed to save": the fix is
- * in the overlay, not a retry. Rows whose message already carries the server's
- * reason keep it once.
+ * in the overlay, not a retry. One refused because another harness is the default now
+ * (`harness_changed`) names that harness. Rows whose message already carries the
+ * server's reason keep it once.
  */
 export function withOverlayReason(message: string, err: unknown): string {
-  if (apiErrorCode(err) !== 'config_overlay_owned') return message
+  if (!['config_overlay_owned', 'harness_changed'].includes(apiErrorCode(err) ?? '')) return message
   const reason = err instanceof Error ? err.message : ''
   return reason && !message.includes(reason) ? `${message}: ${reason}` : message
 }
@@ -259,7 +266,21 @@ export function useChatPanelModelDefaults({
     if (!modelOptions.includes(kept)) modelOptions.unshift(kept)
   }
 
-  const defaultModelOpts = optimisticConfigOpts('agent.model', () => i18nT('pages.settings.chatPanel.failed_to_save_default_model'))
+  // Only once a second harness was used: with one there is nothing to tell apart.
+  const harness = configuredAcpBackend(mcCfg ?? {})
+  const harnessNote = Object.keys(mcCfg?.agent?.harness_defaults ?? {}).length > 0
+    ? i18nT('pages.settings.chatPanel.default_for_harness', { harness: acpBackendName({ id: harness }) })
+    : undefined
+  // The harness can be switched elsewhere while this page is open: another window, the
+  // command line, a hand edit. The model list on screen is then the old one's.
+  const listedFor = useRef('')
+  useEffect(() => {
+    if (!mcCfg) return
+    if (listedFor.current && listedFor.current !== harness) void rereadModelsAfterSwitch(qc)
+    listedFor.current = harness
+  }, [qc, mcCfg, harness])
+
+  const defaultModelOpts = optimisticConfigOpts('agent.model', () => i18nT('pages.settings.chatPanel.failed_to_save_default_model'), harness)
   const defaultModelMut = useMutation({
     ...defaultModelOpts,
     // The default agent's resolved model falls back to `agent.model`, so the
@@ -363,7 +384,8 @@ export function useChatPanelModelDefaults({
   // refetch has yet to replace.
   const effortSupported = modelSupportsEffort(shownDefaultModel)
   const defaultEffortOpts = optimisticConfigOpts('agent.reasoning_effort', () =>
-    i18nT('pages.settings.chatPanel.failed_to_save_default_reasoning_effort')
+    i18nT('pages.settings.chatPanel.failed_to_save_default_reasoning_effort'),
+    harness,
   )
   const defaultEffortMut = useMutation({
     ...defaultEffortOpts,
@@ -535,7 +557,7 @@ export function useChatPanelModelDefaults({
   )
   return {
     availableModelsQ, availableModels, selectedModelIds, modelPickerSummary, toggleVisibleModel,
-    selectAllModels, deselectAllModels, shownDefaultModel, modelOptions, defaultModelMut, agentsQ,
+    selectAllModels, deselectAllModels, shownDefaultModel, modelOptions, harnessNote, defaultModelMut, agentsQ,
     pinAgentName, pinAgent, resolvedQ, pinReadsInFlight, pinReadsFailed, resolvedModel,
     memberPinOverrides, showPinNotice, clearAgentPinMut, clearAgentPinError, shownDefaultEffort,
     effortSupported, defaultEffortMut, shownBackgroundModel, shownSubagentModel, roleModelLabels,

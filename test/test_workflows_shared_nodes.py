@@ -166,7 +166,7 @@ class TestSharedHost:
     def test_the_effort_check_lets_a_crew_pin_be_found(self, cfg):
         seen = []
 
-        def _resolve(agent, crew_agent=None):
+        def _resolve(agent, crew_agent=None, backend=None):
             seen.append((agent, crew_agent))
             return "high" if agent == "reviewer" else ""
 

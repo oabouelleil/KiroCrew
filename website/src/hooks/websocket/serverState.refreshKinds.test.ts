@@ -14,7 +14,7 @@ const KEYS = [
   ['cron-jobs'], ['crons', 'crew-wake', 'ada'], ['cron-history-all'],
   ['agents-installed'], ['kirocrew-agents'], ['kirocrew-agents', 'members-roster'],
   ['default-agent'], ['agent-templates'], ['workspaces'], ['kirocrewConfig'], ['desktop-agent-state'], ['desktop-agent-config'], ['cloud', 'provisioners'],
-  ['resolved-model'], ['agent-resolved-model'], ['artifacts', 'all-tags'], ['artifact-folders'],
+  ['resolved-model'], ['agent-resolved-model'], ['slot-selection-capabilities', 'chat-1'], ['artifacts', 'all-tags'], ['artifact-folders'],
 ]
 
 let qc: QueryClient

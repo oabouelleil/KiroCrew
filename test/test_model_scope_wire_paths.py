@@ -66,8 +66,8 @@ class TestTheFactorySelection:
     def test_the_same_stored_pin_still_applies_on_its_own_harness(self, both_warm: None) -> None:
         """Nothing is healed on disk, so switching BACK restores the pin.
 
-        This is the property that makes the read-time rule a per-harness memory
-        without a second field: one stored value, scoped per read.
+        One stored value, scoped per read, for as long as nobody picks again.
+        ``test_harness_defaults.py`` covers a pick made on each harness.
         """
         assert _cfg(ACP_BACKEND_CLAUDE, CLAUDE_PIN).acp_effective_model(None, None) != ""
 

@@ -156,13 +156,15 @@ def acp_backend_stored_runs_kas() -> bool:
 #: The ``agent`` keys ``save()`` must leave off disk while the operator has not
 #: declared them (see :func:`strip_undeclared_resolved_defaults`):
 #: ``sandbox_allow_unsandboxed_exec`` resolves from the host, the ignored
-#: ``agent.kas_bundle`` is never written by Kiro Crew, and an unset
+#: ``agent.kas_bundle`` is never written by Kiro Crew, an unset
 #: ``kas_api_key_sign_in`` is on by default (``auth.bridge.api_key_sign_in_setting``),
-#: which a written ``false`` would end.
+#: which a written ``false`` would end, and ``harness_defaults`` starts with a second
+#: harness (:mod:`kiro_crew.config.harness_defaults`), never with a ``save()``.
 _RESOLVED_DEFAULT_AGENT_KEYS = (
     "sandbox_allow_unsandboxed_exec",
     "kas_bundle",
     "kas_api_key_sign_in",
+    "harness_defaults",
 )
 
 

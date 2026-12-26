@@ -16740,6 +16740,7 @@
         "selectable_models_description": "选择哪些已提供的模型显示在聊天模型选择器中。Auto 和当前会话正在使用的模型始终保留显示。",
         "default_normal_length": "默认 — 正常长度",
         "default_reasoning_effort": "默认推理强度",
+        "default_for_harness": "适用于 {{harness}}。每个代理运行框架各自保留自己的默认模型和推理强度。",
         "describe_your_role": "描述你的角色",
         "developer": "开发者",
         "disabled_by_instance_config_tips_enabled_false": "已由实例配置禁用（tips_enabled: false）",

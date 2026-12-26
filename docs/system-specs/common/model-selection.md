@@ -590,9 +590,12 @@ routed tiers resolve identically on both.
 
 ### Scoping is a read, and every tier takes it
 
-Nothing on disk is rewritten. The stored pin stays as the user picked it and is
-simply not read by a harness that cannot claim it, so switching back restores it
-with no migration and no second field.
+Scoping rewrites nothing on disk. The stored pin stays as the user picked it and is
+simply not read by a harness that cannot claim it. That alone brings a pin back only
+while nobody picks again: `agent.model` is one value, so a pick made on the second
+harness replaces the first one's. The two chat defaults therefore have a second
+field ([Each harness keeps its own default](#each-harness-keeps-its-own-default)).
+Every other pin has one value for all harnesses and is only scoped.
 
 Both resolvers scope EVERY tier and let an out-of-scope tier defer to the next, so
 an out-of-scope pin reads exactly like an unset one:
@@ -814,6 +817,50 @@ scope call receives a translated value, whether that value reaches the call thro
 local name or through an attribute such as `self._model`. The property holds for a
 future site without registering its name, whereas an inventory only observes names that
 already exist.
+
+### Each harness keeps its own default
+
+`agent.model` and `agent.reasoning_effort` are the defaults of the harness in use
+(`agent.acp_backend`), for every reader and for a version that knows nothing else.
+`agent.harness_defaults` (`config/harness_defaults.py`) remembers the pair of every
+harness, keyed by harness id, so switching back brings back what was picked there.
+Its `in_use` names the harness the two defaults were last saved for. The key is absent
+until a second harness is used: it was the default one, or it has sent its model list on
+this machine. While the key is absent nothing in this section applies: no other value is
+stored and no other model runs.
+
+An entry is the harness's whole answer. A field missing from it is Auto, or the
+model's own level. Unknown harness ids and unknown fields are kept, and `kiro` reads
+as `kas`.
+
+- **One chooser.** `KiroCrewConfig.default_model_for(backend)` over
+  `AgentConfig.default_for(backend)` is the last tier of both resolvers above, and
+  `resolve_session_effort` takes its effort from the same pair. A session on another
+  harness than the default one (a Bot's pin, a sub-agent, a failover) takes that
+  harness's entry, not `agent.model`. Without an entry it shares `agent.model`, scoped as
+  above. An Auto reads the model of the installed Kiro agent file, with a map as without
+  one, unless that is the pick of some harness (`AgentConfig.is_harness_pick`): the
+  gateway writes the default in use there.
+- **Saving.** The Settings route, `kirocrew config set` and the Kiro API key sign-in save
+  the three keys through `save_default`. A switch of `agent.acp_backend` files the pair
+  under the harness it was used on and brings back the new one's; a harness that has none
+  starts on the current pair. A pick is written to `agent.model` and to the entry. When
+  the first pick would replace a model the harness in use cannot run, left there by a
+  switch before this key existed, that model is first filed under each harness that lists
+  it, of those that have sent their list on this machine.
+- **Changes made elsewhere,** by hand, with `config set --file` or `--local`, or by a
+  version without the key, are settled on load and, by the running gateway, in the file
+  (`settle_outside_edit`). `kirocrew config edit` settles its own edit before it saves
+  (`settle_edit`). A default that still equals `in_use`'s entry belongs to that harness,
+  and a changed one is a pick for the harness in use. A changed model that harness cannot
+  run was picked for another one and replaces nothing. One case cannot be told apart: a
+  pick and then a switch, both made while no Kiro Crew with the key runs, look like one
+  change. The pick then replaces that of the harness in use at the end, and the harness it
+  was made on keeps its earlier one.
+- **A save names its harness.** The two rows in Settings send `harness`, the one they
+  were shown for, and `PATCH /api/config/kirocrew` answers 409 `harness_changed` once
+  another harness is the default. A page left open during a switch in another window can
+  therefore not file a pick under the wrong harness.
 
 ## An explicit user pick is the opposite
 
@@ -1415,7 +1462,7 @@ caller's pick and still outranks the kind.
 | `agent.role_models.subagent_light` (a light spawn) | `agent.role_efforts.subagent_light` |
 | `agent.role_models.subagent` | `agent.role_efforts.subagent` |
 | the crew's own `model`, the template's `model` (spec pin), an app's `model` | the crew's own `reasoning_effort` |
-| `agent.model` | role default (background workers), else `agent.reasoning_effort` |
+| the harness's default model (`agent.model`, or its own entry) | role default (background workers), else the harness's default effort |
 | installed agent file / backend default | provider default |
 
 One reader applies the kind tier, `model_choice._kind_role_pins`, and every place

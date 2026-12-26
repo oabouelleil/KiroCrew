@@ -411,7 +411,11 @@ export function useCrewEditor(args: UseCrewEditorArgs): CrewEditorController {
   // `model` is resolved on the configured backend; this crew's own sessions run the
   // harness `harness_model` was resolved on, which can be another harness's member
   // route. Every reader below names and judges that one.
-  const resolved = served?.harness_model === undefined ? served : { ...served, model: served.harness_model }
+  const resolved = served?.harness_model === undefined ? served : {
+    ...served,
+    model: served.harness_model,
+    reasoning_effort: served.harness_reasoning_effort ?? served.reasoning_effort,
+  }
 
   // The model list surfaces a transport failure as `isDegraded` (the adapter
   // resolves with an auto-only/cached list rather than rejecting). A genuine
