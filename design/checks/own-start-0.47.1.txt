@@ -1,0 +1,69 @@
+jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
+
+## with .git, start: shared
+   jj commit                        jj works, files as before
+   jj git fetch                     jj works, files as before
+   jj describe -r @-                jj works, files as before
+   jj squash                        Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj squash --into @--             Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj absorb                        Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj rebase -b @ -o main@origin    Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj edit @--, then an edit        Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj abandon @-                    Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt', 'two.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+
+## with .git, start: own
+   jj commit                        jj works, files as before
+   jj git fetch                     jj works, files as before
+   jj describe -r @-                jj works, files as before
+   jj squash                        jj works, files as before
+   jj squash --into @--             jj works, files as before
+   jj absorb                        jj works, files as before
+   jj rebase -b @ -o main@origin    jj works, files as before
+   jj edit @--, then an edit        jj works, files as before
+   jj abandon @-                    jj works, files as before
+
+## without .git, start: shared
+   jj commit                        jj works, files as before
+   jj git fetch                     jj works, files as before
+   jj describe -r @-                jj works, files as before
+   jj squash                        Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj squash --into @--             Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj absorb                        Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj rebase -b @ -o main@origin    Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj edit @--, then an edit        Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+   jj abandon @-                    Error: The working copy is stale (not update; after update-stale gone from disk: ['late.txt', 'two.txt']; 1 second version, after joining it all three files are back: True, conflict: False
+
+## without .git, start: own
+   jj commit                        jj works, files as before
+   jj git fetch                     jj works, files as before
+   jj describe -r @-                jj works, files as before
+   jj squash                        jj works, files as before
+   jj squash --into @--             jj works, files as before
+   jj absorb                        jj works, files as before
+   jj rebase -b @ -o main@origin    jj works, files as before
+   jj edit @--, then an edit        jj works, files as before
+   jj abandon @-                    jj works, files as before
+
+## The start of its own, one step further
+
+with .git: files as in @-: True, its parent is main@origin: True, more changes in the repository: 2
+   jj git push of the finished change: Creating bookmark push-mynxkqwkqktv for revision mynxkqwkqktv Error: Won't push commit a0d4ec2c213e since it has no description Hint: Rejected commit:
+   after the person's jj squash, jj rebase -s <the finished change> -o <the person's change>: no conflict, its files: ['a.txt', 'done.txt', 'one.txt', 'two.txt'] two.txt: two, in progress
+   the copy after that: Error: The working copy is stale (not updated since operation f0e71c42ff9e).
+   the start is alone then: True and jj abandon removes it: True
+   nothing was made in it, removed, and the start abandoned: 0 more changes than before, folder there: False
+   without a remote: files as in @-: ['a.txt', 'one.txt', 'two.txt'], the start's parent is the empty first commit: True
+   and after jj squash in the main folder: The working copy has no changes.
+   when @- is pushed to main already, a start of its own is made: False
+   a conflict below @-: the start has it too: True and @- has it: True
+
+without .git: files as in @-: True, its parent is main@origin: True, more changes in the repository: 2
+   jj git push of the finished change: Creating bookmark push-svrrnlyumrwo for revision svrrnlyumrwo Error: Won't push commit a2b19cbc4eaf since it has no description Hint: Rejected commit:
+   after the person's jj squash, jj rebase -s <the finished change> -o <the person's change>: no conflict, its files: ['a.txt', 'done.txt', 'one.txt', 'two.txt'] two.txt: two, in progress
+   the copy after that: Error: The working copy is stale (not updated since operation b0fbf3288b6a).
+   the start is alone then: True and jj abandon removes it: True
+   nothing was made in it, removed, and the start abandoned: 0 more changes than before, folder there: False
+   without a remote: files as in @-: ['a.txt', 'one.txt', 'two.txt'], the start's parent is the empty first commit: True
+   and after jj squash in the main folder: The working copy has no changes.
+   when @- is pushed to main already, a start of its own is made: False
+   a conflict below @-: the start has it too: True and @- has it: True

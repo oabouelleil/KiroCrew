@@ -1,0 +1,12 @@
+jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
+
+## The git tree ID of the files on disk, after an edit and a new file that jj hasn't recorded
+   with .git      a read has it: False | a look has it: True
+   without .git   a read has it: False | a look has it: True
+
+## A merge: the left side of a file's diff, from a read of jj diff with all lines
+   nothing is edited yet          both parents, merged: True (jj diff prints nothing, so it is the recorded file)
+   one edit recorded, one not     both parents, merged: True (from jj diff)
+   jj file show -r @-             Error: Revset `@-` resolved to more than one revision
+   the parents conflict in it     has conflict markers: True (jj diff prints nothing, so it is the recorded file)
+   that conflict is solved        has conflict markers: True (from jj diff)

@@ -1,0 +1,43 @@
+jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
+
+## 1. Who moved last, git or jj?
+   jj was just added to a git clone                           git: on a branch, at 'base' | jj: uutn on base | HEAD is the parent of @: True
+   then a git user makes two commits, and never runs jj       git: on a branch, at 'git-two' | jj: uutn on base | HEAD is the parent of @: False
+   a jj user, after jj commit                                 git: detached, at 'jj-one' | jj: nktm on jj-one | HEAD is the parent of @: True
+   the same person runs: git switch main                      git: on a branch, at 'base' | jj: nktm on jj-one | HEAD is the parent of @: False
+   then any jj command                                        git: on a branch, at 'base' | jj: kppv on base | HEAD is the parent of @: True
+   the same person runs: git commit                           git: on a branch, at 'typed-git-commit' | jj: kppv on base | HEAD is the parent of @: False
+   a second workspace, just made                              git: detached, at 'shared parent' | jj: pzxr on shared parent | HEAD is the parent of @: True
+   its parent is reworded from the first workspace            git: detached, at 'shared parent' | jj: pzxr on shared parent, reworded | HEAD is the parent of @: False
+   then a jj command there                                    git: detached, at 'shared parent, reworded' | jj: pzxr on shared parent, reworded | HEAD is the parent of @: True
+
+## 2. The operation's file name, watched instead of running jj
+   a read with --ignore-working-copy                          same
+   a file is edited, no jj command                            same
+   git commit in the second workspace, no jj command          same
+   jj describe                                                changed
+   jj new in the second workspace                             changed
+   jj log, which records the working copy                     changed
+
+## 3. The bookmark on the label, before and after a fetch
+   before         nearest bookmark: main   | trunk() is main@git main@origin | trunk()..@ = 3 | @..trunk() = 0
+   after a fetch  nearest bookmark: none   | trunk() is main@git main@origin | trunk()..@ = 3 | @..trunk() = 3
+
+## 4. Where a separate copy should start
+   -r @   has the person's current work: True  | after the person's next edit, jj status in the copy: exit 1 Error: The working copy is stale (not updated since operation 91f0d149
+   -r @-  has the person's current work: False | after the person's next edit, jj status in the copy: exit 0 
+
+## 5. jj workspace remove
+   clean    jj status names the file: -     | exit 0 | folder gone: True | the file is in a change: no | Removed workspace directory "<lab>/rm-clean".
+   edited   jj status names the file: True  | exit 0 | folder gone: True | the file is in a change: ltlv | Removed workspace directory "<lab>/rm-edited".
+   ignored  jj status names the file: False | exit 0 | folder gone: True | the file is in a change: no | Removed workspace directory "<lab>/rm-ignored".
+   large    jj status names the file: True  | exit 1 | folder gone: False | the file is in a change: no | Error: Cannot remove workspace 'large' with unsnapshotted changes
+
+## 6. HEAD is not the parent of @: did git move, or did jj, from another workspace?
+   a git clone with a forgotten .jj, after two git commits        differ, HEAD is unknown to jj
+   a jj user, after jj commit                                     same
+   after git switch main                                          differ, HEAD is a commit jj shows
+   a second workspace, just made                                  same
+   the first workspace, after its parent was rewritten elsewhere  differ, HEAD is a version jj has replaced
+   then jj status in the first workspace: exit 0 
+   the first workspace, after that jj status                      same

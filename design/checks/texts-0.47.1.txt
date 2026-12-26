@@ -1,0 +1,115 @@
+jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
+
+## 1. One version of a change sits on top of another
+   Is there one? This finds it: "change_id(<ID>) & (change_id(<ID>)+)::"
+   jj converge --no-interactive -r "change_id(<ID>)"
+      the current change                       4 of 4: one is on top; exit 0 (Successfully converged change: created commit <ID>); versions left: 1; fix.txt is GONE, and no change has it; a push (dry run): goes (move sideways)
+      below the current one                    4 of 4: one is on top; exit 0 (Successfully converged change: created commit <ID>); versions left: 1; fix.txt is GONE, and no change has it; a push (dry run): goes (move sideways)
+      somebody's change is in between          4 of 4: one is on top; exit 0 (Successfully converged change: created commit <ID>); versions left: 1; fix.txt is GONE, and no change has it; theirs.txt is GONE; a push (dry run): exit 1 (Bookmark topic is conflicted)
+      side by side                             4 of 4: none is on top; exit 0 (Successfully converged change: created commit <ID>); versions left: 1; nothing is missing; a push (dry run): goes (move sideways)
+      three in a row                           4 of 4: exit 0 (Successfully converged change: created commit <ID>); versions left: 1; fix.txt is GONE, and no change has it
+      two in a row, and one beside them        4 of 4: exit 0 (Successfully converged change: created commit <ID>); versions left: 1; fix.txt is GONE, and no change has it
+   jj squash -u --from "change_id(<ID>) ~ ::@" --into "change_id(<ID>) & ::@"
+      the current change                       4 of 4: one is on top; exit 1 (Revset `change_id(<ID>) & ::@` resolved to more than one revision), and changed nothing; versions left: 2
+      below the current one                    4 of 4: one is on top; exit 1 (Revset `change_id(<ID>) & ::@` resolved to more than one revision), and changed nothing; versions left: 2
+      somebody's change is in between          4 of 4: one is on top; exit 1 (Revset `change_id(<ID>) & ::@` resolved to more than one revision), and changed nothing; versions left: 2
+      side by side                             4 of 4: none is on top; exit 0; versions left: 1; nothing is missing; a push (dry run): exit 1 (Bookmark topic is conflicted)
+   jj squash -u --from "change_id(<ID>) & (change_id(<ID>)+)::" --into "roots(change_id(<ID>) & ::(change_id(<ID>)-))"
+      the current change                       4 of 4: one is on top; exit 0; versions left: 1; nothing is missing; a push (dry run): goes (move sideways)
+      below the current one                    4 of 4: one is on top; exit 0; versions left: 1; nothing is missing; a push (dry run): goes (move sideways)
+      somebody's change is in between          4 of 4: one is on top; exit 0; versions left: 1; nothing is missing; a push (dry run): goes (move sideways)
+      side by side                             4 of 4: none is on top; exit 1 (Revset `roots(change_id(<ID>) & ::(change_id(<ID>)-))` didn't resolve to any revisions), and changed nothing; versions left: 2
+      three in a row                           4 of 4: exit 0; versions left: 1; nothing is missing
+      two in a row, and one beside them        4 of 4: exit 0, then exit 0 (Successfully converged change: created commit <ID>); versions left: 1; nothing is missing
+   With one beside them, the usual two commands follow after the last one: converge, and the squash if it stops
+
+## 2. main changed line 2 and line 15 of a file. "Fix the login" has a conflict in line 2, and "Add a button" above it in line 15
+   In brackets is what each of the two adds afterwards. It should be "repaired", once in each. On the left is what the current change is like
+   Before version 3.2: repair the file, then jj squash -u --into <the lowest one> login.txt. After a refresh the same, with --from <the first change above it that has no conflict>
+      a text, and a file that isn't finished   2 of 2: exit 0, exit 0; still in conflict: 0; Fix the login (repaired/repaired), Add a button IS GONE
+      no text, and a file that isn't finished  2 of 2: exit 0, exit 0; still in conflict: 0; Fix the login (repaired/repaired), Add a button IS GONE
+      nothing in it, as after jj commit        2 of 2: exit 0, exit 0; still in conflict: 0; Fix the login (repaired/repaired), Add a button IS GONE
+      a merge with nothing in it               2 of 2: exit 0, exit 0; still in conflict: 0; Fix the login (repaired/repaired), Add a button IS GONE
+      both places are repaired in it already   2 of 2: exit 0, exit 0; still in conflict: 0; Fix the login (repaired/repaired), Add a button IS GONE
+      that repair was finished with jj commit  2 of 2: exit 0 (Nothing changed), exit 0, exit 0; still in conflict: 0; Fix the login (repaired/repaired), Add a button IS GONE
+   Now: jj new <the lowest one>, repair what is in conflict there, jj squash -u, jj edit <your change>. Then the same for the next one
+      a text, and a file that isn't finished   2 of 2: repaired: Fix the login, Add a button; jj edit; still in conflict: 0; Fix the login (repaired), Add a button (repaired); the file on the disk: right; the file that isn't finished left the folder and is there; parents of the current change: 1
+      no text, and a file that isn't finished  2 of 2: repaired: Fix the login, Add a button; jj edit; still in conflict: 0; Fix the login (repaired), Add a button (repaired); the file on the disk: right; the file that isn't finished left the folder and is there; parents of the current change: 1
+      nothing in it, as after jj commit        2 of 2: repaired: Fix the login, Add a button; jj edit doesn't find it, jj new <its parents> does; still in conflict: 0; Fix the login (repaired), Add a button (repaired); the file on the disk: right; parents of the current change: 1
+      a merge with nothing in it               2 of 2: repaired: Fix the login, Add a button; jj edit doesn't find it, jj new <its parents> does; still in conflict: 0; Fix the login (repaired), Add a button (repaired); the file on the disk: right; parents of the current change: 2
+      both places are repaired in it already   2 of 2: repaired: Fix the login, Add a button, In progress; jj edit; still in conflict: 0; Fix the login (repaired), Add a button (repaired); the file on the disk: right; the file that isn't finished left the folder and is there; parents of the current change: 1
+      that repair was finished with jj commit  2 of 2: repaired: Fix the login, Add a button, Take out the marks; jj edit; still in conflict: 0; Fix the login (repaired), Add a button (repaired); the file on the disk: right; the file that isn't finished left the folder and is there; parents of the current change: 1
+   With templates.new_description in your own settings, so that jj new gives the new change a text:
+      jj squash                                2 of 2: exit 1, and it wanted to open an editor; the repair is in the change below: no
+      jj squash -u                             2 of 2: exit 0; the repair is in the change below: yes
+
+## 3. Two versions side by side. The current change sits on one of them
+   two texts: jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      the same, and you're on the other side         4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      each side added a line                         4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: right
+   two texts: jj describe -r "change_id(<ID>)" -m "Fix the login", then jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 0, then exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+      the same, and you're on the other side         4 of 4: exit 0, then exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+      each side added a line                         4 of 4: exit 0, then exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+   two texts, and both had moved to a newer main: jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      the same, and you're on the other side         4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      each side added a line                         4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: right
+   two texts, and both had moved to a newer main: jj describe -r "change_id(<ID>)" -m "Fix the login", then jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 0, then exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+      the same, and you're on the other side         4 of 4: exit 0, then exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+      each side added a line                         4 of 4: exit 0, then exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+   two texts, and each had moved to another newer main: jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      the same, and you're on the other side         4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      each side added a line                         4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: right
+   two texts, and each had moved to another newer main: jj describe -r "change_id(<ID>)" -m "Fix the login", then jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 0, then exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      the same, and you're on the other side         4 of 4: exit 0, then exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      each side added a line                         4 of 4: exit 0, then exit 1 (Could not converge change), then exit 0; versions left: 1; the file: right
+   one text: jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+      the same, and you're on the other side         4 of 4: exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+      each side added a line                         4 of 4: exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+   one text, and both had moved to a newer main: jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+      the same, and you're on the other side         4 of 4: exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+      each side added a line                         4 of 4: exit 0 (Successfully converged change: created commit <ID>); versions left: 1; the file: right
+   one text, and each had moved to another newer main: jj converge --no-interactive -r "change_id(<ID>)", and the squash if that stops
+      one side took out a line, the other added one  4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      the same, and you're on the other side         4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: the line that was taken out IS BACK
+      each side added a line                         4 of 4: exit 1 (Could not converge change), then exit 0; versions left: 1; the file: right
+
+## 4. One side edited page.txt, the other made it a folder or a link. The file has no marks then, only a line with an ID for each side
+   jj converge --no-interactive -r "change_id(<ID>)", then jj restore --from <the ID in the file> root:page.txt, for the side you want
+      a folder                                 2 of 2: exit 0 (Successfully converged change: created commit <ID>); page.txt names one commit each for: file, tree; exit 0; now it's the edit; still in conflict: 0
+      a folder                                 2 of 2: exit 0 (Successfully converged change: created commit <ID>); page.txt names one commit each for: file, tree; exit 0; now it's the folder; still in conflict: 0
+      a link                                   2 of 2: exit 0 (Successfully converged change: created commit <ID>); page.txt names one commit each for: file, symlink; exit 0; now it's the edit; still in conflict: 0
+      a link                                   2 of 2: exit 0 (Successfully converged change: created commit <ID>); page.txt names one commit each for: file, symlink; exit 0; now it's the link; still in conflict: 0
+   jj squash -u --from "change_id(<ID>) ~ ::@" --into "change_id(<ID>) & ::@", then jj restore --from <the ID in the file> root:page.txt, for the side you want
+      a folder                                 2 of 2: exit 0; page.txt names one commit each for: file, tree; exit 0; now it's the edit; still in conflict: 0
+      a folder                                 2 of 2: exit 0; page.txt names one commit each for: file, tree; exit 0; now it's the folder; still in conflict: 0
+      a link                                   2 of 2: exit 0; page.txt names one commit each for: file, symlink; exit 0; now it's the edit; still in conflict: 0
+      a link                                   2 of 2: exit 0; page.txt names one commit each for: file, symlink; exit 0; now it's the link; still in conflict: 0
+
+## 5. A change has two versions of yours, and a third one is on main
+   jj metaedit --update-change-id -r "change_id(<ID>) & mutable()"
+      one text                                 4 of 4: exit 0; changes of yours: 2, in one line below the current one: 1, still divergent: 0; login.txt is without its line 'here'
+      two texts                                4 of 4: exit 0; changes of yours: 2, in one line below the current one: 1, still divergent: 0; login.txt is without its line 'here'
+   jj converge --no-interactive -r "change_id(<ID>) & mutable()", then jj squash -u --from "change_id(<ID>) & mutable() ~ ::@" --into "change_id(<ID>) & mutable() & ::@", then jj metaedit --update-change-id -r "change_id(<ID>) & mutable()"
+      one text                                 4 of 4: exit 0 (Successfully converged change: created commit <ID>), then exit 0; changes of yours: 1, in one line below the current one: 1, still divergent: 0; nothing is missing
+      two texts                                4 of 4: exit 1 (Could not converge change), then exit 0, then exit 0; changes of yours: 1, in one line below the current one: 1, still divergent: 0; nothing is missing
+
+## 6. The agent rebuilt its history. Is the start of its copy still below the work, after the card's first command: jj rebase -s <the first change> -o default@-?
+   The check: (present(<the start>) | description(substring:"private: start of the separate copy ")) & (trunk()..<the work>)
+      nothing special                                2 of 2: a trial of the first command says the same: yes; after it a push would publish: Mine, Fix the login, Add a test; every file is there; conflicts: 0
+      jj parallelize <the start> <the first change>  2 of 2: a trial of the first command says the same: yes; after it a push would publish: Mine, THE START, Fix the login, Add a test; the check finds the start; after jj abandon <the start>: Mine, Fix the login, Add a test; every file is there; conflicts: 0
+      that, and the start got another text           2 of 2: a trial of the first command says the same: yes; after it a push would publish: Mine, THE START, Fix the login, Add a test; the check finds the start; after jj abandon <the start>: Mine, Fix the login, Add a test; every file is there; conflicts: 0
+      jj parallelize, all of them                    2 of 2: a trial of the first command says the same: yes; after it a push would publish: Mine, Add a test, Fix the login; every file is there; conflicts: 0
+      jj duplicate, all of them                      2 of 2: a trial of the first command says the same: yes; after it a push would publish: Mine, Fix the login, Add a test; every file is there; conflicts: 0
+      jj squash of the start into the first change   2 of 2: a trial of the first command says the same: yes; after it a push would publish: Mine, Fix the login, Add a test; every file is there; conflicts: 0
+
+## 7. Only git's index holds a version of a file, so an update stops. Do the commands of its text show that version, and take it out of the way?
+      login.txt                                1 of 1: git status says 'MM'; git show :login.txt is the staged version: yes; after git restore --staged login.txt it says ' M'; the file on the disk: as it was
+      new.txt                                  1 of 1: git status says 'AM'; git show :new.txt is the staged version: yes; after git restore --staged new.txt it says '??'; the file on the disk: as it was

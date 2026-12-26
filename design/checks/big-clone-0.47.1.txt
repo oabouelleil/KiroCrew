@@ -1,0 +1,37 @@
+jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0 - 34522 files, 29931 commits, load 46.19
+
+## A look
+  nothing changed                              with new files stored  first 0.14 s, then 0.12 to 0.17 s; it lists 0 files
+  nothing changed                              without                first 0.11 s, then 0.09 to 0.13 s; it lists 0 files
+  one file edited                              with new files stored  first 0.30 s, then 0.21 to 0.24 s; it lists 1 files
+  one file edited                              without                first 0.19 s, then 0.16 to 0.27 s; it lists 1 files
+  and one new file                             with new files stored  first 0.21 s, then 0.20 to 0.24 s; it lists 2 files
+  and one new file                             without                first 0.18 s, then 0.14 to 0.16 s; it lists 1 files
+  and 10,000 new files in one folder           without                first 0.21 s, then 0.19 to 0.21 s; it lists 1 files
+  and 10,000 new files in one folder           with new files stored  first 7.98 s, then 1.35 to 1.43 s; it lists 10002 files
+  jj status without: 0.24 s, ['M README.md', '? many/', '? new.txt']
+  every file has a new time                    with new files stored  first 1.92 s, then 1.29 to 1.55 s; it lists 2 files
+  every file has a new time                    without                first 1.41 s, then 0.80 to 1.11 s; it lists 1 files
+
+## Does git hide something here?
+  git status, which the page runs anyway:            3.26 to 3.79 s
+  the two flags, git ls-files -v:                    0.02 to 0.03 s
+  which attributes files does git track:             0.01 to 0.02 s, 2 files
+  the same, new ones included:                       0.09 to 0.13 s, 2 files
+  git check-attr filter, for every tracked file:     0.18 to 0.20 s
+
+## Making a copy, with looks beside it
+  from main: 22.6 s in all; jj workspace add 0.56, jj new <start> 0.26, jj sparse reset 16.85
+     94 looks beside it: 0.09 to 0.39 s, 0 of them over 1.5 s, 0 failed
+  removed in 5.5 s; jj status 0.45, jj workspace forget 0.55, git worktree remove 0.07
+     17 looks beside it: 0.15 to 0.40 s, 0 of them over 1.5 s, 0 failed
+  from default@-: 16.1 s in all; jj workspace add 0.49, jj restore 0.21, jj new 0.24, jj sparse reset 10.77
+     59 looks beside it: 0.09 to 0.46 s, 0 of them over 1.5 s, 0 failed
+  removed in 5.4 s; jj status 0.21, jj workspace forget 0.30, git worktree remove 0.14, jj abandon 0.14
+     25 looks beside it: 0.09 to 0.38 s, 0 of them over 1.5 s, 0 failed
+  deleting the two folders a day later: 16.4 s []
+
+## The same in one command
+  17.6 s
+     4 looks beside it: 0.08 to 17.12 s, 1 of them over 1.5 s, 0 failed
+load 42.43

@@ -1,0 +1,176 @@
+jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
+
+## 1. Going back by the mark, when the person had an edit that jj hadn't recorded
+   with .git, a separate copy: [('snapshot working copy', 'mark', 'snapshot'), ("add workspace 'agent'", '-', '-'), ('create initial working-copy commit in workspace agent', 'mark', '-')]
+      reverted every marked one: newest.txt on disk: False, on disk: ['a.txt', 'mine.txt'], workspaces: ['agent', 'default (current)']
+      reverted every marked one, but not snapshots: newest.txt on disk: True, on disk: ['a.txt', 'mine.txt', 'newest.txt'], workspaces: ['agent', 'default (current)']
+   with .git, an update: [('snapshot working copy', 'mark', 'snapshot'), ('new empty commit', 'mark', '-')]
+      reverted every marked one: newest.txt on disk: False, on disk: ['a.txt', 'mine.txt'], workspaces: ['default (current)']
+      reverted every marked one, but not snapshots: newest.txt on disk: True, on disk: ['a.txt', 'mine.txt', 'newest.txt'], workspaces: ['default (current)']
+   without .git, a separate copy: [('snapshot working copy', 'mark', 'snapshot'), ("add workspace 'agent'", '-', '-'), ('create initial working-copy commit in workspace agent', 'mark', '-')]
+      reverted every marked one: newest.txt on disk: False, on disk: ['a.txt', 'mine.txt'], workspaces: ['agent', 'default (current)']
+      reverted every marked one, but not snapshots: newest.txt on disk: True, on disk: ['a.txt', 'mine.txt', 'newest.txt'], workspaces: ['agent', 'default (current)']
+   without .git, an update: [('snapshot working copy', 'mark', 'snapshot'), ('new empty commit', 'mark', '-')]
+      reverted every marked one: newest.txt on disk: False, on disk: ['a.txt', 'mine.txt'], workspaces: ['default (current)']
+      reverted every marked one, but not snapshots: newest.txt on disk: True, on disk: ['a.txt', 'mine.txt', 'newest.txt'], workspaces: ['default (current)']
+
+## 2. A trial before the undo. It says no for: two versions, a conflict, nothing to change, or an error
+   jj describe                     then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj describe                     then not recorded  the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj describe                     then edit          the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj describe                     then same file     the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj describe                     then squash        the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then edit          the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then same file     the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then squash        the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj new                          then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj new                          then not recorded  the trial: no: nothing would change                                       for real: one version, files that changed on disk: none
+   jj new                          then edit          the trial: no: nothing would change                                       for real: one version, files that changed on disk: none
+   jj new                          then same file     the trial: no: nothing would change                                       for real: one version, files that changed on disk: none
+   jj new                          then squash        the trial: no: nothing would change                                       for real: one version, files that changed on disk: none
+   jj squash                       then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj squash                       then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: ['b.txt']
+   jj squash                       then edit          the trial: yes                                                            for real: one version, files that changed on disk: ['b.txt']
+   jj squash                       then same file     the trial: no: conflict                                                   for real: conflict, files that changed on disk: ['b.txt']
+   jj squash                       then squash        the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj abandon @-                   then nothing       the trial: yes                                                            for real: one version, files that changed on disk: ['a.txt']
+   jj abandon @-                   then not recorded  the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj abandon @-                   then edit          the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj abandon @-                   then same file     the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj bookmark create              then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj bookmark create              then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj bookmark create              then edit          the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj bookmark create              then same file     the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj bookmark create              then squash        the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then edit          the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then same file     the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then squash        the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then edit          the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then same file     the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then squash        the trial: yes                                                            for real: one version, files that changed on disk: none
+   the agent's edits (a snapshot)  then nothing       the trial: yes                                                            for real: one version, files that changed on disk: ['b.txt']
+   the agent's edits (a snapshot)  then not recorded  the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   the agent's edits (a snapshot)  then edit          the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   the agent's edits (a snapshot)  then same file     the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   the agent's edits (a snapshot)  then squash        the trial: no: conflict                                                   for real: conflict, files that changed on disk: none
+
+## 3. Rows that jj refuses to undo
+   reconcile divergent operations: exit 1: Error: Cannot revert a merge operation
+   (the first one): exit 1: Error: Cannot revert root operation
+
+## 4. Taking back what one turn did to files, with a look at its start and one at its end
+   A look: jj --no-integrate-operation status --config=snapshot.auto-track='none()'. Its lines with ? are new files that jj doesn't track yet.
+   The turn's list: jj diff --from 'at_operation(<start>, @)' --to @ -T 'source.path() ++ "\n" ++ target.path() ++ "\n"', read at the operation of the look at the end, and the new files that this look names.
+   The rule: what the look at the start calls new was there before the turn, and isn't in the list. A name that ends with / stands for everything in that folder.
+   Two looks without none() copy the new files into jj's store, and need no rule.
+   Then jj restore --from 'at_operation(<start>, @)' --into @, with every file in the list as root-file:"<file>" and every folder as root:"<folder>/", but not mine.txt, which the person edited meanwhile.
+   with .git, the agent only edited. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/, mine.txt, notes/, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   with .git, the agent ran jj status in the middle. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt, notes/open.txt, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   with .git, the agent ran jj commit in the middle. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt, notes/open.txt, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   without .git, the agent only edited. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/, mine.txt, notes/, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   without .git, the agent ran jj status in the middle. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt, notes/open.txt, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   without .git, the agent ran jj commit in the middle. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt, notes/open.txt, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+
+   The agent renamed a file that jj knows, a.txt, to z.txt. Is it back under its old name?
+      the list above, the agent only edited: the list: a.txt, z.txt; after jj restore, on the disk: a.txt
+      the list above, the agent ran jj status in the middle: the list: a.txt, z.txt; after jj restore, on the disk: a.txt
+      the list above, the agent ran jj commit in the middle: the list: a.txt, z.txt; after jj restore, on the disk: a.txt
+      jj diff --name-only, the agent only edited: the list: a.txt, z.txt; after jj restore, on the disk: a.txt
+      jj diff --name-only, the agent ran jj status in the middle: the list: z.txt; after jj restore, on the disk: NOTHING, it is gone under both names
+      jj diff --name-only, the agent ran jj commit in the middle: the list: z.txt; after jj restore, on the disk: NOTHING, it is gone under both names
+
+   The agent made a new folder. How must jj restore name it?
+      root-file:"made/": the list: made/; exit 0; made/new.txt STAYS on the disk
+      root:"made/": the list: made/; exit 0; made/new.txt leaves the disk
+
+   jj restore with no file name, as when the list is empty: what the person edited meanwhile is GONE from the disk
+
+   A new file of the person, draft.txt, was there before the turn. Then the agent changed it. Can the list tell, and does the old text come back?
+   with the two looks above
+      left alone, no jj command in the turn: draft.txt has the size and time of before; the list: empty, there before the turn: draft.txt
+      left alone, jj status after that: draft.txt has the size and time of before; the list: empty, there before the turn: draft.txt
+      left alone, jj status before that: draft.txt has the size and time of before; the list: empty, there before the turn: draft.txt
+      edited, no jj command in the turn: draft.txt has another size or time; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, no operation has it
+      edited, jj status after that: draft.txt has another size or time; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, no operation has it
+      edited, jj status before that: draft.txt has another size or time; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, jj restore brings it back from the list of operations
+      deleted, no jj command in the turn: draft.txt isn't on the disk; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, no operation has it
+      deleted, jj status after that: draft.txt isn't on the disk; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, no operation has it
+      deleted, jj status before that: draft.txt isn't on the disk; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, jj restore brings it back from the list of operations
+      moved, no jj command in the turn: draft.txt isn't on the disk; the list: moved.txt, there before the turn: draft.txt; after taking the list back, its text is nowhere on the disk; the old text: not copied by the look, jj restore brings it back from the list of operations, as moved.txt
+      moved, jj status after that: draft.txt isn't on the disk; the list: moved.txt, there before the turn: draft.txt; after taking the list back, its text is nowhere on the disk; the old text: not copied by the look, jj restore brings it back from the list of operations, as moved.txt
+      moved, jj status before that: draft.txt isn't on the disk; the list: moved.txt, there before the turn: draft.txt; after taking the list back, its text is nowhere on the disk; the old text: not copied by the look, jj restore brings it back from the list of operations, as moved.txt
+   with two looks that copy new files too, so without none()
+      left alone, no jj command in the turn: draft.txt has the size and time of before; the list: empty
+      left alone, jj status after that: draft.txt has the size and time of before; the list: empty
+      left alone, jj status before that: draft.txt has the size and time of before; the list: empty
+      edited, no jj command in the turn: draft.txt has another size or time; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      edited, jj status after that: draft.txt has another size or time; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      edited, jj status before that: draft.txt has another size or time; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      deleted, no jj command in the turn: draft.txt isn't on the disk; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      deleted, jj status after that: draft.txt isn't on the disk; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      deleted, jj status before that: draft.txt isn't on the disk; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      moved, no jj command in the turn: draft.txt isn't on the disk; the list: draft.txt, moved.txt; after taking the list back, its text is on the disk; the old text: copied by the look, jj restore brings it back from the look at the start
+      moved, jj status after that: draft.txt isn't on the disk; the list: draft.txt, moved.txt; after taking the list back, its text is on the disk; the old text: copied by the look, jj restore brings it back from the look at the start
+      moved, jj status before that: draft.txt isn't on the disk; the list: draft.txt, moved.txt; after taking the list back, its text is on the disk; the old text: copied by the look, jj restore brings it back from the look at the start
+
+## 5. The message of the undo button
+   1: jj --no-integrate-operation op revert <ID>
+   2: jj --ignore-working-copy op show <trial ID> --summary --config=templates.commit_summary='format_commit_summary_with_refs(self, separate(" ", local_bookmarks, local_tags))'
+   3: jj --ignore-working-copy diff --summary --from 'at_operation(<trial ID>-, @)' --to 'at_operation(<trial ID>, @)'
+   4: jj op revert <ID>
+   It says: stop if 1 names no trial, or if you read "New conflicts appeared", "(divergent)", ?? behind a name, or nothing below "args:".
+   124 cases: 62 with .git and the same without. After 1 to 3, the list of operations, the files, jj's own state, git's branches and its HEAD were as before in 124
+   really one version, and something changed: 74. The message says stop in 2
+      jj bookmark set, then nothing: no sign
+      jj bookmark set, then jj new: no sign
+      jj describe on a change with a bookmark, then nothing: no sign
+      jj abandon @- with a bookmark on it, then the bookmark moved: no sign
+      jj describe with ?? in the text, then nothing: ??
+      jj tag set, then nothing: no sign
+      jj edit @-, then nothing: no sign
+      jj new main@origin, then nothing: no sign
+      jj commit, then nothing, and the person has a row without (divergent): no sign
+   really two versions: 24. The message says stop in 24
+      jj describe, then edit, and the person has a row without (divergent): (divergent)
+   really nothing changed: 12. The message says stop in 12
+   really a new conflict: 4. The message says stop in 4
+   really a name on two changes: 10. The message says stop in 10
+      jj bookmark set, then the bookmark moved again: ??
+      jj bookmark create, then the bookmark moved: ??
+      jj describe on a change with a bookmark, then the bookmark moved: ??
+      jj tag set, then the tag moved again: ??
+   With the person's own row in place of the one in 2, "(divergent)" and ?? are missing in 2 of the 36 cases where 2 has one of them
+   With edits that jj hadn't recorded, 1 prints two IDs: 20 cases. The last one is the trial
+   4 changed files on the disk in 16 cases. 3 named exactly these files, or none where there were none, in 124 of 124. 2 had named them in 12 of the 16
+      not named by 2: jj edit @-, then nothing
+      not named by 2: jj new main@origin, then nothing

@@ -1,0 +1,103 @@
+jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
+
+## with .git, shared: the agent works in the copy
+   jj squash -u                 exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: changed or gone
+   jj absorb                    exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: changed or gone
+   jj describe @- -m            exit 0                                                       the person's changes: CHANGED, their folder: files as before; the start: as before
+   jj abandon @-                exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: changed or gone
+   jj edit @-, an edit          exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: changed or gone
+   jj rebase -b @ -d trunk()    exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: as before
+   jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+
+## with .git, shared, lock: the agent works in the copy
+   jj squash -u                 exit 1: Error: Commit 751de6231628 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+   jj describe @- -m            exit 1: Error: Commit 5605b22aa786 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 1: Error: Commit b27f49c41808 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj edit @-, an edit          exit 1: Error: Commit 79b2a1da19b5 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj rebase -b @ -d trunk()    exit 1: Error: Commit 680af636d1f2 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+
+## with .git, own: the agent works in the copy
+   jj squash -u                 exit 0                                                       the person's changes: as before, their folder: files as before; the start: changed or gone
+   jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: changed or gone
+   jj describe @- -m            exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 0                                                       the person's changes: as before, their folder: files as before; the start: changed or gone
+   jj edit @-, an edit          exit 0                                                       the person's changes: as before, their folder: files as before; the start: changed or gone
+   jj rebase -b @ -d trunk()    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+   jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+
+## with .git, own, lock: the agent works in the copy
+   jj squash -u                 exit 1: Error: Commit 4f50f9de3232 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+   jj describe @- -m            exit 1: Error: Commit 143916e8c2ee is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 1: Error: Commit a5c78b649713 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj edit @-, an edit          exit 1: Error: Commit 202c0678f7e4 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj rebase -b @ -d trunk()    exit 1: Error: Commit f181e96ffccd is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+
+## without .git, shared: the agent works in the copy
+   jj squash -u                 exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: changed or gone
+   jj absorb                    exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: changed or gone
+   jj describe @- -m            exit 0                                                       the person's changes: CHANGED, their folder: files as before; the start: as before
+   jj abandon @-                exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: changed or gone
+   jj edit @-, an edit          exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: changed or gone
+   jj rebase -b @ -d trunk()    exit 0                                                       the person's changes: CHANGED, their folder: STALE; the start: as before
+   jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+
+## without .git, shared, lock: the agent works in the copy
+   jj squash -u                 exit 1: Error: Commit 13c3ece1926d is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+   jj describe @- -m            exit 1: Error: Commit c42e07b9ced5 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 1: Error: Commit db6df5ef045b is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj edit @-, an edit          exit 1: Error: Commit f8634e322ca2 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj rebase -b @ -d trunk()    exit 1: Error: Commit 2159ebba7daf is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+
+## without .git, own: the agent works in the copy
+   jj squash -u                 exit 0                                                       the person's changes: as before, their folder: files as before; the start: changed or gone
+   jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: changed or gone
+   jj describe @- -m            exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 0                                                       the person's changes: as before, their folder: files as before; the start: changed or gone
+   jj edit @-, an edit          exit 0                                                       the person's changes: as before, their folder: files as before; the start: changed or gone
+   jj rebase -b @ -d trunk()    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+   jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+
+## without .git, own, lock: the agent works in the copy
+   jj squash -u                 exit 1: Error: Commit 0bd043bf61cc is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+   jj describe @- -m            exit 1: Error: Commit ef036cb0756e is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 1: Error: Commit f8fbc6727446 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj edit @-, an edit          exit 1: Error: Commit efb3b80013e1 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj rebase -b @ -d trunk()    exit 1: Error: Commit bf39ea3d14c8 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
+
+## The person runs jj squash in the main folder. What recording the copy after each turn adds
+   with    .git, shared        between two turns, nothing recorded since the edit                       jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: agent.txt; versions of the copy's change: 2
+   with    .git, shared        between two turns, the copy was recorded after the turn                  jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: nothing; versions of the copy's change: 1
+   with    .git, shared        in the middle of the next turn, the copy was recorded after the last one jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: agent.txt, next.txt; versions of the copy's change: 2
+   with    .git, shared, lock  between two turns, nothing recorded since the edit                       jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: agent.txt; versions of the copy's change: 2
+   with    .git, shared, lock  between two turns, the copy was recorded after the turn                  jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: nothing; versions of the copy's change: 1
+   with    .git, shared, lock  in the middle of the next turn, the copy was recorded after the last one jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: agent.txt, next.txt; versions of the copy's change: 2
+   with    .git, own           between two turns, nothing recorded since the edit                       jj squash exit 0; the copy: goes on
+   with    .git, own           between two turns, the copy was recorded after the turn                  jj squash exit 0; the copy: goes on
+   with    .git, own           in the middle of the next turn, the copy was recorded after the last one jj squash exit 0; the copy: goes on
+   with    .git, own, lock     between two turns, nothing recorded since the edit                       jj squash exit 0; the copy: goes on
+   with    .git, own, lock     between two turns, the copy was recorded after the turn                  jj squash exit 0; the copy: goes on
+   with    .git, own, lock     in the middle of the next turn, the copy was recorded after the last one jj squash exit 0; the copy: goes on
+   without .git, shared        between two turns, nothing recorded since the edit                       jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: agent.txt; versions of the copy's change: 2
+   without .git, shared        between two turns, the copy was recorded after the turn                  jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: nothing; versions of the copy's change: 1
+   without .git, shared        in the middle of the next turn, the copy was recorded after the last one jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: agent.txt, next.txt; versions of the copy's change: 2
+   without .git, shared, lock  between two turns, nothing recorded since the edit                       jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: agent.txt; versions of the copy's change: 2
+   without .git, shared, lock  between two turns, the copy was recorded after the turn                  jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: nothing; versions of the copy's change: 1
+   without .git, shared, lock  in the middle of the next turn, the copy was recorded after the last one jj squash exit 0; the copy: STALE; after update-stale not on disk as they were: agent.txt, next.txt; versions of the copy's change: 2
+   without .git, own           between two turns, nothing recorded since the edit                       jj squash exit 0; the copy: goes on
+   without .git, own           between two turns, the copy was recorded after the turn                  jj squash exit 0; the copy: goes on
+   without .git, own           in the middle of the next turn, the copy was recorded after the last one jj squash exit 0; the copy: goes on
+   without .git, own, lock     between two turns, nothing recorded since the edit                       jj squash exit 0; the copy: goes on
+   without .git, own, lock     between two turns, the copy was recorded after the turn                  jj squash exit 0; the copy: goes on
+   without .git, own, lock     in the middle of the next turn, the copy was recorded after the last one jj squash exit 0; the copy: goes on
+
+## The lock, looked at closer
+   with .git: files it makes in the person's settings folder: ['jj/workspaces/<id>/config.toml', 'jj/workspaces/<id>/metadata.binpb']; still there after jj workspace remove: ['jj/workspaces/<id>/config.toml', 'jj/workspaces/<id>/metadata.binpb']
+   without .git: files it makes in the person's settings folder: ['jj/workspaces/<id>/config.toml', 'jj/workspaces/<id>/metadata.binpb']; still there after jj workspace remove: ['jj/workspaces/<id>/config.toml', 'jj/workspaces/<id>/metadata.binpb']
