@@ -176,7 +176,8 @@ _MIN_MATCH_FRAGMENT = 8
 # skew.
 _DISPATCH_START_TOLERANCE_SECS = 10.0
 # wchan values that indicate a process blocked reading interactive input.
-_STUCK_INPUT_WCHANS = frozenset({"n_tty_read", "pipe_read", "wait_woken"})
+# "0" names no wait (usual on x86 before Linux 5.16): there the blocked fd decides alone.
+_STUCK_INPUT_WCHANS = frozenset({"n_tty_read", "pipe_read", "wait_woken", "0"})
 # read(2) syscall numbers: x86_64 = 0, aarch64 = 63.
 _READ_SYSCALL_NRS = frozenset({0, 63})
 # Shell wrappers whose bare program name is too generic to count as a match.

@@ -1242,7 +1242,7 @@ never marks the child failed.
 | Evidence | Linux | macOS | Windows | Declared degradation |
 |---|---|---|---|---|
 | process tree | `/proc/<pid>/task/*/children` (`iter_descendants`) | `libproc` backend (`LibprocBackend`) | none in the oracle today | Windows: tree unknown → `UNKNOWN`, bounded by the no-progress budget; wave M documents it in `acp/liveness.py` |
-| blocked on stdin (`STUCK_INPUT`) | `wchan` in `n_tty_read` / `pipe_read` / `wait_woken` | absent by design (`liveness.py` module docstring) | absent | W4 on macOS/Windows relies on the tool-layer classifier (§14.6); a matched shell that is alive is `WORKING`, so the no-progress budget is the only bound — "alive" is never "forever" |
+| blocked on stdin (`STUCK_INPUT`) | `wchan` in `n_tty_read` / `pipe_read` / `wait_woken` / `0` | absent by design (`liveness.py` module docstring) | absent | W4 on macOS/Windows relies on the tool-layer classifier (§14.6); a matched shell that is alive is `WORKING`, so the no-progress budget is the only bound — "alive" is never "forever" |
 | CPU progress | `/proc/<pid>/stat` ticks | libproc CPU time | none | flat → `UNKNOWN`, never `DEAD` |
 | socket / LLM wait | `/proc/net` established-flat | absent | absent | a flat model wait is `UNKNOWN`, never `DEAD` |
 | business progress | stream events, `kirocrew/status` progress | same | same | platform-independent; outranks all of the above |

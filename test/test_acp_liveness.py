@@ -733,11 +733,12 @@ def test_pre_existing_lookalike_is_still_rejected_as_a_match(tmp_path):
     assert verdict == VERDICT_UNKNOWN  # matching cmdline, but it predates us
 
 
-def test_stuck_input_detected_on_flat_tty_blocked_child(tmp_path):
+@pytest.mark.parametrize("wchan", ["n_tty_read", "0"])  # "0": the kernel does not name the wait
+def test_stuck_input_detected_on_flat_tty_blocked_child(tmp_path, wchan):
     clock = _Clock()
     fake = FakeProc(tmp_path / "proc")
     fake.add_pid(100, children=[200])
-    fake.add_pid(200, cmdline="bash -c ssh remote-host uptime", wchan="n_tty_read", io_bytes=500)
+    fake.add_pid(200, cmdline="bash -c ssh remote-host uptime", wchan=wchan, io_bytes=500)
     fake.set_blocked_read(200, 3, "/dev/tty")
     oracle = _oracle(fake, clock, sample_min=1.0)
     tool = _shell_tool("ssh remote-host uptime", clock)
@@ -749,6 +750,25 @@ def test_stuck_input_detected_on_flat_tty_blocked_child(tmp_path):
     verdict, evidence = oracle.check_tool(100, tool)
     assert verdict == VERDICT_STUCK_INPUT
     assert "stuck_input" in evidence and "/dev/tty" in evidence
+
+
+@pytest.mark.parametrize("state", ["T", "t"])
+def test_a_process_stopped_in_its_read_is_not_waiting_for_input(tmp_path, state):
+    """``set -m; cat & sleep 70``: the terminal stops ``cat``, and ``sleep`` goes on."""
+    clock = _Clock()
+    fake = FakeProc(tmp_path / "proc")
+    fake.add_pid(100, children=[200])
+    fake.add_pid(200, cmdline="bash -c set -m; cat & sleep 70", children=[300, 301], io_bytes=500)
+    fake.add_pid(300, state=state, cmdline="cat", wchan="0", io_bytes=0)
+    fake.set_blocked_read(300, 0, "/dev/tty")
+    fake.add_pid(301, cmdline="sleep 70", wchan="0", io_bytes=0)
+    oracle = _oracle(fake, clock, sample_min=1.0)
+    tool = _shell_tool("set -m; cat & sleep 70", clock)
+
+    assert oracle.check_tool(100, tool)[0] == VERDICT_WORKING
+    clock.advance(2.0)
+    verdict, evidence = oracle.check_tool(100, tool)
+    assert verdict == VERDICT_WORKING, evidence
 
 
 def _pipeline(

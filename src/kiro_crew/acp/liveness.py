@@ -1218,6 +1218,9 @@ class LivenessOracle(_ShellCleanupMixin):
             wchan = read_wchan(self._proc, p)
             if wchan not in _STUCK_INPUT_WCHANS:
                 continue
+            stat = read_pid_stat(self._proc, p)
+            if stat is not None and stat[0] in ("T", "t"):  # stopped in its read, not waiting
+                continue
             fd = blocked_read_fd(self._proc, p)
             if fd is None:
                 continue
