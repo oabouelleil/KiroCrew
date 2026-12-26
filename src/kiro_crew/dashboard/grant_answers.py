@@ -53,7 +53,10 @@ from kiro_crew.aws_vend import hold as aws_hold
 from kiro_crew.dashboard import answering_mode, session_approvals
 from kiro_crew.dashboard.deny_override import (
     call_is_agents_own,
+    others_may_steer,
+    request_is_agents_own,
     slot_is_apps,
+    slot_is_owners,
     slot_takes_chat_mode,
     turn_follows_chat_mode,
     turn_is_owners,
@@ -123,6 +126,27 @@ def takes_answers(slot: Any, turn: Any) -> bool:
         # Channel content reached this turn through the end of a workflow run it reads.
         or getattr(slot, "_turn_run_from_channel", False) is True
         or not turn_follows_chat_mode(slot)
+    )
+
+
+def reads_own_past(slot: Any, turn: Any, event: Any) -> bool:
+    """Whether *event*, on *slot*'s running *turn*, may read that chat's own record unasked.
+
+    For the gate's ``own-past`` row, which judges the tool, its arguments and the policy.
+    Here: the agent's own call, with the arguments its harness stated, on a turn a mode may
+    answer (:func:`takes_answers`), in a chat its owner alone drives. Not a private one, a
+    Bot's, or one a teammate may have written in, whose messages read back with no name.
+    """
+    from kiro_crew.dashboard import background_tasks
+
+    return (
+        slot_is_owners(slot)
+        and takes_answers(slot, turn)
+        and getattr(slot, "memory_mode", "") == "persistent"
+        and not background_tasks.is_bot_slot(slot)
+        and not others_may_steer(slot)
+        and request_is_agents_own(event)
+        and getattr(event, "raw_params_trusted", False) is True
     )
 
 

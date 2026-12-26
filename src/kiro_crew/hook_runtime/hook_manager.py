@@ -311,6 +311,7 @@ class HookManager:
         trust_reads: bool = False,
         deny_waivers: frozenset[str] = frozenset(),
         pre_tool_hooks_fire: bool = False,
+        own_past: bool = False,
     ) -> ToolHookResult:
         """Whether *call* is auto-approved, denied, or handled normally.
 
@@ -377,6 +378,10 @@ class HookManager:
         request whatever the gate answers (the chat, subagent and task-runner turn
         loops). Only the ``batch-guard-grant`` row reads it, to answer
         ``ToolCall.spec_hook_held``; ``False`` keeps those calls asking.
+
+        ``own_past`` says the surface vouches for the chat and the turn this call comes
+        from (the dashboard's ``grant_answers.reads_own_past``). Only the ``own-past`` row
+        reads it, to let an agent read its own chat's record unasked; ``False`` asks.
         """
         if _GATE_TABLE_PROBLEMS:
             return ToolHookResult.deny(GATE_TABLE_UNSOUND_REASON)
@@ -390,6 +395,7 @@ class HookManager:
             trust_reads=trust_reads,
             deny_waivers=frozenset(deny_waivers),
             pre_tool_hooks_fire=pre_tool_hooks_fire,
+            own_past=own_past,
         )
         # One shared resolver budget for every path this call names; it binds only
         # off the event loop, where the loop's own allowance does not apply.
@@ -456,6 +462,7 @@ class HookManager:
         trust_reads: bool = False,
         deny_waivers: frozenset[str] = frozenset(),
         pre_tool_hooks_fire: bool = False,
+        own_past: bool = False,
     ) -> ToolHookResult:
         """:meth:`judge`, for a caller that holds the call as keywords.
 
@@ -523,6 +530,7 @@ class HookManager:
             trust_reads=trust_reads,
             deny_waivers=deny_waivers,
             pre_tool_hooks_fire=pre_tool_hooks_fire,
+            own_past=own_past,
         )
 
     def _effective_denied(self, ctx: object) -> list[str]:

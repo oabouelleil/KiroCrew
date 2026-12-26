@@ -11730,6 +11730,8 @@ What stays in `hooks.py`, and why, because a guard or a contract reads it there:
   classifies by this file's name (`run_script_hook`, the other one, has the
   `hook_runtime/script_hooks.py` row);
 - `_screen_windows_links`, which `test/link_screen_sites.py` keys by this path;
+- the `own-past` gate row (`_tier_own_past`): `gate_tiers` is at its line cap, and a new
+  owner module would add one to every MCP listing's import count;
 - the two UNC root memos and their import-time priming: this module's body runs before
   `compose`, so priming an owner function would write its memo into the owner's
   namespace instead.
@@ -11764,6 +11766,7 @@ deny blocked:
 | `operator-grants` | grant | the operator's `auto_approve_tools` patterns (for a shell call, against the command's segments, never the title), then the `auto_approve_tool_identities` grants against a verified identity only, unless a `confirm_tools` pattern names the call or the list is unknown |
 | `spec-builtin-grant` | grant | a built-in the KAS session's agent spec grants in `allowedTools` (or an unscoped `permissions` allow covers), which the projection kept at `ask` so it reaches this gate ([security](security.md)) |
 | `batch-guard-grant` | grant | an MCP tool the KAS agent spec auto-approves that KAS keeps at `ask` (a write the batch write guard holds, or a tool a PreToolUse hook holds) |
+| `own-past` | grant | an agent reading its own chat's record: `@kirocrew-core/get_chat_session` by verified identity with the word `this` (`OWN_CHAT_KEY` in the tool's catalog module) as `session_key`, which the tool resolves to the key the gateway gave the caller, so the call can name no other chat. Only where the surface vouches for the chat and the turn (`own_past`, which the dashboard's `grant_answers.reads_own_past` answers and no other surface passes), and only with arguments that narrow the read (`max_messages`, `query`, `tool_call_id`). A key, the chat's own one included, gets no verdict, and a ceiling, a configured profile or a `confirm_tools` pattern with a say on the tool keeps the card ([security](security.md)) |
 | `read-only` | classify | the read-only classifier, except for an MCP call `confirm_tools` names (or any MCP call while the list is unknown) and a shell command that runs `git` at any command position (`readonly_bash.command_invokes_git`), which falls through to the surface's own approval; the only auto-approve under `classifier_only` |
 
 `classifier_only` skips every grant row (each grant body steps aside, after resolving the owner app as before). `gate_tier_problems` checks the table when

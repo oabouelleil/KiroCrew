@@ -1667,6 +1667,45 @@ def _tier_app_own_tools(facts: GateFacts, tier: GateTier) -> ToolHookResult | No
     return ToolHookResult.auto_approve(identity_grant=True)
 
 
+def _tier_own_past(facts: GateFacts, tier: GateTier) -> ToolHookResult | None:
+    """An agent reading its own chat's record: ``get_chat_session`` with the word
+    ``OWN_CHAT_KEY`` (``mcp_tools/catalog/sessions.py``) as its ``session_key``.
+
+    The word is no key: the tool puts in the one the gateway gave the caller, so the call
+    can name no other chat. A call with a key, the chat's own one included, gets no
+    verdict here.
+
+    Only where the surface vouches for the chat and the turn (``own_past``), and only
+    arguments that narrow the read. A policy, a profile or a ``confirm_tools`` pattern
+    with a say on the tool keeps the card.
+    """
+    call = facts.call
+    if not facts.own_past or facts.classifier_only or facts.config.defer_reads_to_approver:
+        return None
+    if facts.app or not call.identity_trusted:
+        return None
+    if (call.mcp_server, call.mcp_tool) != (CORE_MCP_SERVER, "get_chat_session"):
+        return None
+    from kiro_crew.agent_sdk.agent_specs import deferred_call_arguments
+    from kiro_crew.mcp_tools.catalog.sessions import OWN_CHAT_KEY
+    from kiro_crew.platform.governance import may_skip_gate
+    from kiro_crew.platform.governance_profiles import any_configured_profile_governs
+
+    args, readable = deferred_call_arguments(call.raw_params, call.mcp_server, call.mcp_tool)
+    if not (readable and isinstance(args, dict) and args.get("session_key") == OWN_CHAT_KEY):
+        return None
+    # A name that starts with an underscore is the harness's note, never the tool's argument.
+    given = {name for name, value in args.items() if value and not name.startswith("_")}
+    if not given <= {"session_key", "max_messages", "query", "tool_call_id"}:
+        return None
+    ref = mcp_identity_ref(call.mcp_server, call.mcp_tool)
+    if not may_skip_gate(ref, getattr(facts.ctx, "governance", None)):
+        return None
+    if any_configured_profile_governs(ref) or _operator_confirms(facts, (ref,)):
+        return None
+    return ToolHookResult.auto_approve()
+
+
 def _tier_spec_parent_limits(facts: GateFacts, tier: GateTier) -> ToolHookResult | None:
     """A KAS sub-agent run's call that an agent above it is refused: refuse it too.
 
@@ -1726,6 +1765,7 @@ GATE_TIERS: tuple[GateTier, ...] = (
     GateTier("operator-grants", "grant", _tier_operator_grants),
     GateTier("spec-builtin-grant", "grant", _tier_spec_builtin_grant),
     GateTier("batch-guard-grant", "grant", _tier_batch_guard_grant),
+    GateTier("own-past", "grant", _tier_own_past),
     GateTier("read-only", "classify", _tier_read_only),
 )
 

@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import re
+import stat
 import time
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
@@ -35,6 +37,7 @@ from kiro_crew.history_archive_tail import (
     forget_parsed_rows,
     has_archive,
 )
+from kiro_crew.history_archive_text import rotated_segment_paths
 from kiro_crew.history_files import _sessions_dir
 from kiro_crew.history_search import (
     _searchable,
@@ -48,6 +51,7 @@ from kiro_crew.mcp_page_fit import fit_page_reply
 from kiro_crew.mcp_session_read_fit import MAX_READ_REPLY_CHARS
 from kiro_crew.mcp_shared import DeferredTool
 from kiro_crew.mcp_tools.catalog.sessions import (  # noqa: F401
+    OWN_CHAT_KEY,
     TOOL_CALL_OUTPUT_MAX_CHARS,
     schemas,
 )
@@ -553,6 +557,22 @@ def search_chat_history(name: str, args: dict[str, Any]) -> str:
     return output
 
 
+class _OwnLog(ConversationLog):
+    """One chat's file and its archive, never the other transcripts of its tab."""
+
+    def chained_keys(self, key: str) -> list[str]:
+        return [key]
+
+
+def _has_linked_file(cl: ConversationLog, key: str) -> bool:
+    """Whether a file of *key*'s record is, or may be, a link to another chat's rows."""
+    try:
+        files = [os.lstat(p) for p in (cl._path(key), *rotated_segment_paths(cl._dir, key))]
+    except OSError:
+        return True
+    return any(not stat.S_ISREG(file.st_mode) or file.st_nlink != 1 for file in files)
+
+
 def get_chat_session(name: str, args: dict[str, Any]) -> "str | DeferredTool":
     args = validate_tool_args(args, GET_CHAT_SESSION_SCHEMA)
     session_key, refusal = mcp_core.require_strict_session_key(
@@ -563,7 +583,11 @@ def get_chat_session(name: str, args: dict[str, Any]) -> "str | DeferredTool":
     refusal, budget = _owner_history_refusal(session_key)
     if refusal:
         return refusal
-    key = args["session_key"]
+    asked = args["session_key"]
+    own = asked == OWN_CHAT_KEY
+    # The one place that says whose record the word stands for: the asking chat's, by the
+    # key the gateway gave this caller.
+    key = session_key if own else asked
     max_messages = args.get("max_messages", 50)
     all_workspaces = args.get("all_workspaces", False)
     # Defense-in-depth on a path-bearing identifier: ConversationLog._safe_key
@@ -583,8 +607,8 @@ def get_chat_session(name: str, args: dict[str, Any]) -> "str | DeferredTool":
     crew = args.get("crew")
     tool_call_id = args.get("tool_call_id")
     query = args.get("query")
-    if crew and (tool_call_id or query):
-        given = "tool_call_id" if tool_call_id else "query"
+    if crew and (own or tool_call_id or query):
+        given = f'session_key "{asked}"' if own else "tool_call_id" if tool_call_id else "query"
         return f"{given} reads this gateway's transcripts only; call it without crew."
     if crew:
         # Remote crew scope: read the transcript from that crew over the tunnel.
@@ -595,7 +619,7 @@ def get_chat_session(name: str, args: dict[str, Any]) -> "str | DeferredTool":
             return refusal
         return _crew_get_session(crew, key, max_messages, session_key, budget)
 
-    cl = ConversationLog()
+    cl = _OwnLog() if own else ConversationLog()
     if not cl.has_log(key):
         mcp_core.sel().log_tool_invocation(
             session_key=session_key,
@@ -611,6 +635,18 @@ def get_chat_session(name: str, args: dict[str, Any]) -> "str | DeferredTool":
         # sha256 anyway so no weak-hash scanner flags this egress path.)
         fp = hashlib.sha256(key.encode("utf-8", "replace")).hexdigest()[:12]
         return f"No conversation found for that session_key (fp:{fp})."
+
+    if own and _has_linked_file(cl, key):
+        mcp_core.sel().log_tool_invocation(
+            session_key=session_key,
+            source="mcp",
+            tool_name="get_chat_session",
+            outcome="refused_linked_file",
+        )
+        return (
+            f'session_key "{asked}" does not read this chat: a file of its record is a link '
+            "or cannot be checked. Call it with this chat's own key instead."
+        )
 
     meta = cl.get_metadata(key)
     if mcp_core._history_is_incognito(meta):
@@ -638,11 +674,12 @@ def get_chat_session(name: str, args: dict[str, Any]) -> "str | DeferredTool":
             )
             return "Access denied: that conversation belongs to a different workspace."
 
+    # What a reply calls the chat. An own read keeps the word, so the next call repeats it.
+    heading = f"**{meta.get('title') or asked}**  ·  `{asked}`"
     if tool_call_id:
-        return _get_tool_call_output(_chain_log(), key, tool_call_id, session_key)
+        return _get_tool_call_output(cl if own else _chain_log(), key, tool_call_id, session_key)
     if query:
-        title = meta.get("title") or key
-        return _ToolCallSearch(_chain_log(), key, query, title, session_key)
+        return _ToolCallSearch(cl if own else _chain_log(), key, query, heading, session_key)
 
     # REPLAY_ROLES rather than a literal, because this is the one surface whose
     # whole purpose is reading a past session: a breadcrumb appended with
@@ -691,10 +728,9 @@ def get_chat_session(name: str, args: dict[str, Any]) -> "str | DeferredTool":
             tool_name="get_chat_session",
             outcome="empty",
         )
-        return mcp_core._redact_history_output(f"Conversation `{key}` has no readable messages.")
+        return mcp_core._redact_history_output(f"Conversation `{asked}` has no readable messages.")
 
-    title = meta.get("title") or key
-    header = f"\U0001f4dc Conversation: **{title}**  ·  `{key}`"
+    header = f"\U0001f4dc Conversation: {heading}"
     if not whole:
         header += "\n(Older messages of this conversation could not be read, so some are missing.)"
     output = _transcript_reply(header, messages, budget)
@@ -964,11 +1000,11 @@ class _ToolCallSearch(DeferredTool):
     """
 
     def __init__(
-        self, cl: ConversationLog, key: str, query: str, title: str, session_key: str
+        self, cl: ConversationLog, key: str, query: str, heading: str, session_key: str
     ) -> None:
         self.cl = cl
         self.key = key
-        self.title = title
+        self.heading = heading
         self.session_key = session_key
         self.words = _query_words(query)
         self.held_by_call: dict[str, list[float]] = {}
@@ -1008,7 +1044,7 @@ class _ToolCallSearch(DeferredTool):
                 f"read without query.{missing}"
             )
         header = (
-            f"\U0001f50e Matching tool calls in **{self.title}**  ·  `{self.key}` (best first, "
+            f"\U0001f50e Matching tool calls in {self.heading} (best first, "
             "excerpts only; call get_chat_session with a tool_call_id for that call's stored "
             f"output).{missing}"
         )

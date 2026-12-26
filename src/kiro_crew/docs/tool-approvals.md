@@ -1,7 +1,8 @@
 # Tool approvals: auto-approve one MCP tool so it stops asking
 
 In Normal mode Kiro Crew asks you to authorize each MCP tool call the agent does
-not already pre-approve ([Security model](security-model.md#interactive-approval)). To stop one
+not already pre-approve, except a look at its own chat's past
+([Security model](security-model.md#interactive-approval)). To stop one
 tool asking without Trust mode, for example a Slack server's search, turn on
 **Always allow** for that tool in the dashboard. Every other tool keeps asking, and Kiro Crew still
 checks each call of that tool against its safety rules. This page also covers

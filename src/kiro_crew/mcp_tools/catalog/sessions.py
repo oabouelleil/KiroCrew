@@ -12,6 +12,10 @@ from kiro_crew.config.sections_limits import SEARCH_WINDOW_INDEX_MAX
 
 #: The most of one stored tool output ``get_chat_session(tool_call_id=...)`` returns.
 TOOL_CALL_OUTPUT_MAX_CHARS = 8_000
+#: What ``get_chat_session`` takes as ``session_key`` for the record of the chat that asks.
+#: It is no key: the handler puts in the one the gateway gave the caller, so it can name no
+#: other chat, and the tool gate's ``own-past`` row can let that read through unasked.
+OWN_CHAT_KEY = "this"
 
 
 def schemas() -> list[dict[str, Any]]:
@@ -83,7 +87,8 @@ def schemas() -> list[dict[str, Any]]:
             "name": "get_chat_session",
             "description": (
                 "Read the full message transcript of one past conversation, "
-                "identified by a session_key returned from search_chat_history. "
+                "identified by a session_key returned from search_chat_history, or of "
+                'the one you are in, with session_key "this". '
                 "Returns the messages as role/content pairs, tail-capped at "
                 "max_messages. Use after search_chat_history when a snippet hit "
                 "looks like the thread you need. With query, searches what the tools "
@@ -97,7 +102,10 @@ def schemas() -> list[dict[str, Any]]:
                 "properties": {
                     "session_key": {
                         "type": "string",
-                        "description": "The session_key from a search_chat_history result.",
+                        "description": (
+                            'The session_key from a search_chat_history result, or "this" '
+                            "for the conversation you are in."
+                        ),
                     },
                     "max_messages": {
                         "type": "integer",

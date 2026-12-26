@@ -22,6 +22,7 @@ from kiro_crew.dashboard.grant_answers import (
     note_grant_approved_call,
     on_trust,
     override_answered_by,
+    reads_own_past,
     takes_answers,
     turn_grant,
 )
@@ -841,6 +842,8 @@ async def _decide_permission_request(turn: _ChatTurn, event) -> Literal[_Flow.CO
                 # The hook branch below fires the PreToolUse hooks on an
                 # auto-approve too, so the gate may answer a grant a hook held.
                 pre_tool_hooks_fire=True,
+                # Whether the agent may read this chat's own record unasked.
+                own_past=reads_own_past(slot, turn, event),
                 # The rules a person overrode for this session on the deny card,
                 # passed only when there are any (``deny_override``).
                 **_deny_waiver_kwargs(turn),

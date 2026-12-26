@@ -684,6 +684,13 @@ the trusted `(server, tool)` identity the transport stamped, never on the title;
 other MCP call still prompts), and `trust` (all tools for the slot). `yolo` is the
 global escalation.
 
+One read needs no decision in any mode: an agent reading its own chat's record, with
+`@kirocrew-core/get_chat_session` and the word `this` in place of a key. The tool
+resolves the word to the key the gateway gave the caller, so it can name no other chat.
+The dashboard vouches for the chat and the turn: a private, app, Bot or channel chat, a
+sub-agent's call and every call on a backend that does not mark a sub-agent's (Codex)
+still prompt.
+
 `trust_command` and `trust_base` can also be timed. The chat approval prompt
 offers each one for an hour or for the rest of the user's day, beside the grant
 that lasts for the chat. The request carries `ttl_seconds`, a whole number from 1

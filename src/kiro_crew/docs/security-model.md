@@ -93,6 +93,14 @@ restart every agent Kiro Crew builds, a Bot's own chat included, loses the whole
 any other. That covers `@kirocrew-core` only: the schedule, guide and Bot tools
 need a pattern of their own.
 
+An agent whose tools are not pre-approved can still look up its own chat's past
+without asking, such as what a tool printed before a restart. It reads that one chat
+only: any other chat's past asks first. So does its own past in a private chat, in one
+an app, a Bot, a schedule or a chat app holds, and when a sub-agent wants it. A Codex
+chat asks for its own past too, because Kiro Crew cannot tell a Codex sub-agent's call
+from the agent's own. To be asked every time, name `@kirocrew-core/get_chat_session` in
+`hooks.confirm_tools`.
+
 `workflow_run`, the tool the agent starts a dynamic workflow with, is one of
 those `@kirocrew-core` tools. Once one runs, its agent steps run with automatic
 approval whatever the chat's mode ([Dynamic workflows](workflows.md#starting-one)).

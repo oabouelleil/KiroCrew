@@ -69,8 +69,9 @@ CONTEXT_CAP_TRIM_NOTE = (
     "keep its context small. Its newest messages follow as text. Tool calls, their "
     "output and older messages are not in this context. To use an old tool result, "
     "re-read a file you need (it may have changed since), and for any other output "
-    "call get_chat_session with this chat's session_key and that call's tool_call_id "
-    "from the list below. Older messages: search_chat_history and get_chat_session.]"
+    'call get_chat_session with session_key "this" and that call\'s tool_call_id from '
+    'the list below. Older messages: get_chat_session with session_key "this", then '
+    "search_chat_history.]"
 )
 
 

@@ -63,6 +63,14 @@ _BROWSER_SITES = ("https://www.example.com/watch",)
 #: The app whose own agent calls the tool its manifest declares, on its own cron run.
 _TOOLS_APP = "clock"
 _TOOLS_AGENT = "clock-keeper"
+#: An agent reading its own chat's record, by the word that stands for that chat.
+_OWN_PAST = ToolCall(
+    title="Running: @kirocrew-core/get_chat_session",
+    mcp_server="kirocrew-core",
+    mcp_tool="get_chat_session",
+    identity_trusted=True,
+    raw_params={"session_key": "this"},
+)
 
 
 class Scenario(NamedTuple):
@@ -291,6 +299,7 @@ TIER_SCENARIOS: tuple[Scenario, ...] = (
             spec_granted_builtins=frozenset({"@kirocrew-dashboard/session_send"}),
         ),
     ),
+    Scenario("own-past", TOOL_AUTO_APPROVE, _OWN_PAST, surface={"own_past": True}),
     Scenario(
         "read-only",
         TOOL_AUTO_APPROVE,
@@ -471,6 +480,31 @@ BRANCH_SCENARIOS: tuple[Scenario, ...] = (
         config={"auto_approve_tools": ["make report"]},
         flags={"identity_grant": False},
     ),
+    # Each thing the own-past row wants, missing (``test_own_past.py`` has the attacks).
+    Scenario("", TOOL_ALLOW, _OWN_PAST),
+    *(
+        Scenario("", TOOL_ALLOW, dataclasses.replace(_OWN_PAST, **change), {"own_past": True})
+        for change in (
+            {"identity_trusted": False},
+            {"mcp_tool": "search_chat_history"},
+            {"raw_params": {"session_key": "dashboard_chat-other"}},
+            {"raw_params": {"session_key": "this", "crew": "desk"}},
+        )
+    ),
+    Scenario(
+        "",
+        TOOL_ALLOW,
+        _OWN_PAST,
+        {"own_past": True},
+        governance={
+            "version": 1,
+            "boot": {"fail_closed": True},
+            "mcp": {"mode": "allow", "allow": ["@kirocrew-core"]},
+        },
+    ),
+    Scenario(
+        "", TOOL_ALLOW, _OWN_PAST, {"own_past": True}, config={"confirm_tools": ["@kirocrew-core"]}
+    ),
     *_ARGUMENT_SCENARIOS,
 )
 
@@ -568,6 +602,7 @@ def test_the_table_is_the_gate_order() -> None:
         ("operator-grants", "grant"),
         ("spec-builtin-grant", "grant"),
         ("batch-guard-grant", "grant"),
+        ("own-past", "grant"),
         ("read-only", "classify"),
     ]
     targets = next(t for t in GATE_TIERS if t.name == "targets")
@@ -878,6 +913,7 @@ def test_classifier_only_drops_every_grant_tier() -> None:
         "app-own-tools",
         "spec-builtin-grant",
         "batch-guard-grant",
+        "own-past",
     )
     for tier in grant_tiers:
         verdict = judge_scenario(by_tier[tier], classifier_only=True)

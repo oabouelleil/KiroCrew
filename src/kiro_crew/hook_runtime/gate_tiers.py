@@ -113,6 +113,7 @@ class GateFacts:
         trust_reads: bool = False,
         deny_waivers: frozenset[str] = frozenset(),
         pre_tool_hooks_fire: bool = False,
+        own_past: bool = False,
     ) -> None:
         self.manager = manager
         self.call = call
@@ -133,6 +134,9 @@ class GateFacts:
         #: answers. Read by ``_tier_batch_guard_grant`` alone, to answer a grant a
         #: hook held (``ToolCall.spec_hook_held``); no deny tier consults it.
         self.pre_tool_hooks_fire = pre_tool_hooks_fire
+        #: The surface vouches for the chat and the turn this call comes from, so its agent
+        #: may read that chat's own record unasked. Read by ``_tier_own_past`` alone.
+        self.own_past = own_past
         #: Why this call will ask when no row decides it, for the person who
         #: answers the prompt. Set by :func:`grant_spec_builtin` and the parent-limits
         #: row; the fall-through ``allow`` carries it as its reason. Never read to decide.

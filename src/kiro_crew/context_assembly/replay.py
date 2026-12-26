@@ -795,7 +795,8 @@ def tool_pointer_text(rows: list[dict], session_key: str) -> str:
         return ""
     dropped = len(lines) - TOOL_POINTER_MAX_ROWS
     header = (
-        f"[Tool results not in context, newest last; session_key: {session_key}. "
+        '[Tool results not in context, newest last. Read one with session_key "this" or, '
+        f"if it is not found, with session_key: {session_key}. "
         "Format: tool_call_id | tool | args | output size.]"
     )
     if dropped > 0:

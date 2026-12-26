@@ -615,7 +615,8 @@ class TestHookGateKwargs:
     # other keyword parameter is derived from the event, and the completeness
     # test below demands the helper emit exactly those.
     # ``deny_waivers`` is the surface's too: the deny-rule keys a person overrode on
-    # the dashboard card for this call or session, never read off the event.
+    # the dashboard card for this call or session, never read off the event. So is
+    # ``own_past``: whether the chat and the turn may read the chat's own record unasked.
     SURFACE_KWARGS = frozenset(
         {
             "session_key",
@@ -628,6 +629,7 @@ class TestHookGateKwargs:
             "trust_reads",
             "deny_waivers",
             "pre_tool_hooks_fire",
+            "own_past",
         }
     )
 
@@ -1020,6 +1022,7 @@ class TestHookGateKwargs:
             "trust_reads": True,
             "deny_waivers": frozenset({"<key>"}),
             "pre_tool_hooks_fire": True,
+            "own_past": True,
         }
         manager_with_builtins_on().on_tool_call(
             probe.title,

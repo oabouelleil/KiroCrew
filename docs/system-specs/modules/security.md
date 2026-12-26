@@ -7448,7 +7448,8 @@ trust_reads=)` / `on_tool_call(..., trust_reads=)`, a surface fact beside
 `classifier_only`, never a `ToolCall` field an event could carry -- and the
 dashboard runner passes `slot._trust_reads`; no other surface passes it, so the
 side chat's `READ_ONLY` classifier, cron, subagent and messaging surfaces judge an
-MCP call exactly as before, and a Normal slot still sees the card. Because the
+MCP call exactly as before, and a Normal slot still sees the card, but for the one
+read below. Because the
 proof lives in the `read-only` row it inherits the row's position: every deny
 row, the MCP auto-deny globs and governance run first (a deny on
 `@kirocrew-core/memory_recall` still wins), and an operator `hooks.confirm_tools`
@@ -7460,6 +7461,42 @@ the confirm list and a deny outranking it) and the Reads-mode cases in
 `test_chat_runner_coverage_approval.py` (a Reads slot approves the core read with
 no card; a Normal slot, the same name on another server, a core write tool and an
 untrusted identity all prompt).
+
+**An agent reading its own chat's record.** A chat whose context was trimmed or lost
+finds the rest in its own record, and with nobody there a card stops it. The
+`own-past` grant row therefore approves one call:
+`@kirocrew-core/get_chat_session` with the word `this` (`OWN_CHAT_KEY` in the tool's
+catalog module) as its `session_key`. The word is no key: the handler puts in the strict
+session key the gateway gave the caller, so the call can name no other chat. A key asks
+as before, the chat's own one included. The row wants the trusted `(server, tool)` pair,
+no app, no approver of the session's own (`defer_reads_to_approver`), and no argument
+with a value beside `max_messages`, `query` and `tool_call_id`, so `crew`,
+`all_workspaces` and an argument the tool gets later all ask; a name with a leading
+underscore is the harness's own note, and a Tool Search envelope is read through
+`agent_specs.deferred_call_arguments`. Every deny row and governance run first, and a
+ceiling, a configured profile or a `hooks.confirm_tools` pattern with a say on the tool
+keeps the card.
+
+The chat and the turn are the dashboard's to vouch for: the surface fact `own_past`
+(`grant_answers.reads_own_past`), which no other surface passes. It holds for the
+agent's own call, with the arguments its harness stated, on a turn a mode may answer
+(`grant_answers.takes_answers`), in a chat its owner alone drives from the dashboard.
+The card stays for:
+
+- an Incognito or Temporary chat (read off the live slot, not the file), an app's, a
+  Bot's, a cron, system or channel session's and one mirrored to Slack; under the
+  Shared Crew preview also a chat a teammate may have written in, whose messages read
+  back with no name (`others_may_steer`; a fork keeps the mark, and a restored chat
+  starts with it);
+- a turn that a page's words, an app, a channel or another person opened or steered;
+- a sub-agent's call, and any call of a harness whose transport does not mark a
+  sub-agent's (`child_calls_marked`). Codex is one, so a Codex chat still asks before
+  it reads its own past.
+
+What the read opens is in [history](history.md#mcp-chat-history-tools-mcp_toolssessionspy).
+Text copied or moved into a chat's file is part of its record, a fork's copy of its parent
+included, and so are the rows before a `/clear`. Pinned by `test_own_past.py`, one test per
+way to make more of the word, and by the row's scenarios in `test_gate_tiers.py`.
 
 **kiro-cli's file searches.** kiro-cli asks for a `grep`, `glob` or `code` call
 only when it reaches outside the session's folder, and its permission request

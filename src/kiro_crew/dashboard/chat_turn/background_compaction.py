@@ -62,9 +62,9 @@ BG_COMPACT_NOTE = (
     "a point, then the messages since that point as text. Tool calls, their output "
     "and the older messages themselves are not in this context. To use an old tool "
     "result, re-read a file you need (it may have changed since), and for any other "
-    "output call get_chat_session with this chat's session_key and that call's "
-    "tool_call_id from the list below. Older messages: search_chat_history and "
-    "get_chat_session.]"
+    'output call get_chat_session with session_key "this" and that call\'s '
+    "tool_call_id from the list below. Older messages: get_chat_session with "
+    'session_key "this", then search_chat_history.]'
 )
 BG_COMPACT_SUMMARY_OPEN = "[Summary of the earlier conversation, written by Kiro Crew]"
 BG_COMPACT_SUMMARY_CLOSE = "[End of summary]"
