@@ -13,7 +13,7 @@ import json
 import re
 from collections.abc import Mapping
 
-from kiro_crew.agent_sdk.tool_input import shell_text
+from kiro_crew.agent_sdk.tool_input import jj_wait_hint, shell_text
 from kiro_crew.constants import (
     DENY_CAUSE_POLICY,
     SUBAGENT_BATCH_COMPLETION_PREFIX,
@@ -691,11 +691,12 @@ def build_tool_stall_recovery_prompt(
             "with tail (last ~50 lines); do NOT cat the whole file.",
         ]
     if stuck_input:
+        how = jj_wait_hint(command) or "with -y, --no-input, or </dev/null"
         lines += [
             "",
             "The command appeared to be waiting for interactive input it will "
-            "never receive. Re-run it non-interactively (e.g. with -y, "
-            "--no-input, or </dev/null) instead of repeating it as-is.",
+            f"never receive. Re-run it non-interactively (e.g. {how}) "
+            "instead of repeating it as-is.",
         ]
     lines += [
         "",

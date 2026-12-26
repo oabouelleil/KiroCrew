@@ -174,6 +174,11 @@ _WRAPPER_PROGRAMS = frozenset(
 # The capture group keeps each separator in the split, so a segment knows
 # whether a single ``|`` feeds its stdin.
 _SEGMENT_SPLIT_RE = re.compile(r"(\|\||&&|[|;]|\n)")
+# Comments and quoted text, which the split cuts up as if they were commands. An escaped
+# quote opens and closes none, and a quote left open runs to the end.
+_QUOTED_RE = re.compile(
+    r"(?<!\S)#[^\n]*|\\.|\$'(?:\\.|[^'\\])*'?|'[^']*'?|\"(?:\\.|[^\"\\])*\"?", re.DOTALL
+)
 
 
 @dataclass(frozen=True)
@@ -277,6 +282,35 @@ _NON_INTERACTIVE_EDITORS = frozenset({"true", ":"})
 _GIT_CONTINUE_EDITS = frozenset({"rebase", "cherry-pick", "merge", "revert"})
 # ``git revert`` flags that skip the message editor or end the revert.
 _GIT_REVERT_KEEPS_MESSAGE = ("--no-edit", "-n", "--no-commit", "--abort", "--quit", "--skip")
+# jj options that take their value as the NEXT token, so the value is not read as the
+# subcommand or a path. The global ones may also follow the subcommand.
+_JJ_VALUE_OPTIONS = frozenset(
+    {"-R", "--repository", "--at-op", "--at-operation", "--color", "--config", "--config-file"}
+    | {"-m", "--message", "-r", "--revision", "-A", "--insert-after", "--after"}
+    | {"-B", "--insert-before", "--before", "-o", "--onto", "-d", "--destination"}
+)
+# jj subcommands that can open a text editor -> what opens none.
+_JJ_EDITOR_HINTS = {
+    "describe": "jj describe -m '<message>'",
+    "commit": "jj commit -m '<message>'",
+    "split": "jj split -m '<message>'",
+    "config edit": "jj config set <name> <value>",
+    "sparse edit": "jj sparse set --add <path>",
+}
+# jj subcommands that page when stdout is a terminal.
+_JJ_PAGED_SUBCOMMANDS = frozenset(
+    {"log", "diff", "show", "status", "evolog", "interdiff", "op log", "op show", "op diff"}
+    | {"file list", "file show", "file annotate", "bookmark list", "tag list", "config list"}
+)
+# A jj command that matches no rule but can open an editor, a diff editor or a merge tool.
+_JJ_MAY_OPEN_RE = re.compile(
+    r"EDITOR=|VISUAL=| (squash|split|resolve|diffedit|arrange)\b| (-i|--interactive|--tool)"
+)
+# For a jj command that matches no rule. ``jj squash`` is one: it opens an editor only when
+# both changes have a description, which its command line does not say.
+_JJ_HINT = (
+    "with -m '<message>' instead of an editor, <paths> instead of -i, and --no-pager; jj has no -y"
+)
 
 
 def _git_editor_settings(env_prefix: list[str], args: list[str]) -> tuple[dict[str, str], int]:
@@ -315,6 +349,35 @@ def _git_editor_settings(env_prefix: list[str], args: list[str]) -> tuple[dict[s
     if sequence is not None:
         settings["sequence"] = sequence
     return settings, sub_i
+
+
+def _jj_command(args: list[str]) -> tuple[str, list[str], list[str]]:
+    """``(subcommand, paths, options)`` of one jj command line, options without values.
+
+    A short name is spelled out and ``op log`` is one subcommand. A quoted text counts as
+    one token, so a message never reads as a flag or a path.
+    """
+    words: list[str] = []
+    options: list[str] = []
+    line = re.sub(r"'[^']*'|\"[^\"]*\"", "_", " ".join(args))
+    # A quote left open ends on a later line, which may name paths.
+    line = re.sub(r"['\"].*", "_ _", line)
+    # Two short flags may share a dash: ``-im x`` is ``-i -m x``.
+    line = re.sub(r"(?<= -)([ip])(?=\w)", r"\1 -", line)
+    # Neither a redirect nor a comment names a path.
+    tokens = iter(re.sub(r"[\d&]*[<>]+&?\s*\S+|\s#.*", " ", line).split())
+    for tok in tokens:
+        if tok.startswith("-"):
+            options.append(tok)
+            if tok in _JJ_VALUE_OPTIONS:
+                next(tokens, None)
+        else:
+            words.append(tok)
+    name = words[0] if words else ""
+    name = {"ci": "commit", "desc": "describe", "st": "status"}.get(name, name)
+    if name in ("bookmark", "config", "file", "op", "sparse", "tag"):
+        return f"{name} {''.join(words[1:2])}", words[2:], options
+    return name, words[1:], options
 
 
 def _classify_segment(segment: str, *, last: bool, piped: bool) -> InteractiveClassification:
@@ -437,6 +500,35 @@ def _classify_segment(segment: str, *, last: bool, piped: bool) -> InteractiveCl
                 side_effecting=False,
             )
         return NOT_INTERACTIVE
+    if program == "jj" and not {"-h", "--help"}.intersection(args):
+        sub, paths, options = _jj_command(args)
+        # An editor that the command line names may be a script, such as ``true``.
+        names_editor = any(t.startswith(("JJ_EDITOR=", "VISUAL=", "EDITOR=")) for t in env_prefix)
+        has_message = "--editor" not in options and any(
+            o.startswith(("-m", "--message", "--stdin")) for o in options
+        )
+        # A person may be working in a diff editor or a merge tool, so these get no rule, like
+        # ``git mergetool``. One opens for ``-i``, ``--tool`` and a split that names no path.
+        picks_hunks = (sub == "split" and not paths) or any(
+            o.startswith(("-i", "--interactive", "--tool")) for o in options
+        )
+        if sub in _JJ_EDITOR_HINTS and not (names_editor or has_message or picks_hunks):
+            return InteractiveClassification(
+                INTERACTIVE_EDITOR,
+                f"jj {sub}",
+                f"jj {sub} opens an editor",
+                _JJ_EDITOR_HINTS[sub],
+                side_effecting=True,
+            )
+        if sub in _JJ_PAGED_SUBCOMMANDS and "--no-pager" not in options and not stdout_redirected:
+            return InteractiveClassification(
+                INTERACTIVE_PAGER,
+                f"jj {sub}",
+                "jj pages this subcommand on a terminal stdout",
+                f"jj --no-pager {sub} …",
+                side_effecting=False,
+            )
+        return NOT_INTERACTIVE
     if program in _CONFIRM_TABLE:
         confirm = _CONFIRM_TABLE[program]
         sub = next((a for a in args if not a.startswith("-") or program == "pacman"), "")
@@ -530,6 +622,25 @@ def _classify_segment(segment: str, *, last: bool, piped: bool) -> InteractiveCl
     return NOT_INTERACTIVE
 
 
+def _shell_line(command: str) -> str:
+    """The shell text of *command*, ready for the split into segments.
+
+    The split ignores quotes, so it would find a jj command in ``grep "a|jj commit|b"``. Each
+    one in quotes or in a comment is masked; every other program is read as it stands.
+    """
+
+    def mask_jj(quoted: re.Match[str]) -> str:
+        parts = _SEGMENT_SPLIT_RE.split(quoted[0])
+        for i in range(2, len(parts), 2):
+            if _segment_program(parts[i].split())[0] == "jj":
+                parts[i] = "_"
+        return "".join(parts)
+
+    # A backslash-newline continues one command line, so it joins before
+    # the split instead of ending a segment.
+    return _QUOTED_RE.sub(mask_jj, re.sub(r"\\\r?\n", " ", _command_text(command)))
+
+
 def classify_interactive_command(command: str) -> InteractiveClassification:
     """Classify a cached shell-tool input against the interactive table.
 
@@ -540,10 +651,7 @@ def classify_interactive_command(command: str) -> InteractiveClassification:
     parse failure is ``NOT_INTERACTIVE`` (fail toward the standard window).
     """
     try:
-        # A backslash-newline continues one command line, so it joins before
-        # the split instead of ending a segment.
-        text = re.sub(r"\\\r?\n", " ", _command_text(command))
-        parts = _SEGMENT_SPLIT_RE.split(text)
+        parts = _SEGMENT_SPLIT_RE.split(_shell_line(command))
         # Segments sit at even indexes, each one's separator just before it. A
         # newline straight after ``|`` continues the pipeline, so the pipe
         # carries across the blank segment it leaves.
@@ -573,3 +681,38 @@ def classify_interactive_command(command: str) -> InteractiveClassification:
 def non_interactive_hint(command: str) -> str:
     """The recovery nudge's suggestion for *command*, or "" when none applies."""
     return classify_interactive_command(command).hint
+
+
+def jj_wait_hint(command: str) -> str:
+    """What to do instead when *command* waits in jj, or "" when jj is not what waits.
+
+    The program the classifier matched decides. When it matched none, or only a pager, jj
+    is what waits if the line runs nothing else that could.
+    """
+    found = classify_interactive_command(command)
+    if found.program and not found.program.startswith("jj "):
+        return ""
+    line = _shell_line(command)
+    if found.narrowing_eligible:
+        for segment in _SEGMENT_SPLIT_RE.split(line)[::2]:
+            if _classify_segment(segment, last=False, piped=False) == found:
+                break
+            # This jj command has no rule but stands first, so it may be what waits.
+            if _segment_program(segment.split())[0] == "jj" and _JJ_MAY_OPEN_RE.search(
+                _QUOTED_RE.sub("_", segment)
+            ):
+                return _JJ_HINT
+        if line.split() == found.program.split():
+            return found.hint
+        # The line may name a folder, a repository, a change or files.
+        but = " but no --editor" if "--editor" in line else ""
+        return f"{found.hint}, in the same folder and with the same other arguments{but}"
+    parts = ["", *_SEGMENT_SPLIT_RE.split(line)]
+    programs = [
+        _segment_program(segment.split())[0]
+        for separator, segment in zip(parts[::2], parts[1::2])
+        if separator != "|"
+    ]
+    if set(programs) - {"", "#", "cd", "echo", "export", "ls", "pwd", "set", "true"} != {"jj"}:
+        return ""
+    return found.hint if found.hint and programs.count("jj") == 1 else _JJ_HINT
