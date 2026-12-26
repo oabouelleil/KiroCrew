@@ -1722,6 +1722,15 @@
       "guidable": true
     },
     {
+      "id": "chat.try-again-after-a-busy-service",
+      "label": "Try again after a busy service",
+      "tab": "chat",
+      "route": "/settings/chat/models?highlight=key%3Aagent.busy_retry_enabled",
+      "description": "When a chat stops because the service is busy, it tries again by itself for up to 45 minutes.",
+      "configKey": "agent.busy_retry_enabled",
+      "guidable": true
+    },
+    {
       "id": "chat.turn-time-limit-seconds",
       "label": "Turn Time Limit (seconds)",
       "tab": "chat",

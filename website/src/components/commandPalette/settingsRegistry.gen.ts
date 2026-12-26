@@ -2593,6 +2593,19 @@ export const SETTINGS_REGISTRY: SettingEntry[] =
     "configKey": "dashboard.topic_tags_enabled"
   },
   {
+    "id": "chat.try-again-after-a-busy-service",
+    "label": "Try again after a busy service",
+    "labelKey": "pages.settings.chatPanel.busy_retry",
+    "description": "When a chat stops because the service is busy, it tries again by itself for up to 45 minutes.",
+    "tab": "chat",
+    "type": "toggle",
+    "occurrence": 1,
+    "params": {
+      "sub": "models"
+    },
+    "configKey": "agent.busy_retry_enabled"
+  },
+  {
     "id": "chat.turn-time-limit-seconds",
     "label": "Turn Time Limit (seconds)",
     "labelKey": "pages.settings.chatPanel.turn_time_limit",

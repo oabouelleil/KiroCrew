@@ -673,6 +673,69 @@ describe('a run of identical failures draws as one card (#38910)', () => {
     expect(out.every(o => o !== null)).toBe(true)
     expect((out[1] as ReactElement).props.attempts).toBeUndefined()
   })
+
+  describe('and so do the automatic tries after a busy service, without a count', () => {
+    const busy = (content: string, meta: Record<string, unknown> = {}) => msg('error', { content, meta })
+    // What a try leaves by itself: its recovery text, and a row for each quick retry.
+    const recovery = () => msg('inject', { content: '[Interrupted turn — automatic recovery]\nGo on.', meta: { injectKind: 'recovery' } })
+    const quickRetry = () => msg('error', { content: 'Retrying.', meta: { kind: 'transient_retry' } })
+    const props = (out: unknown) => (out as ReactElement).props
+
+    it('keeps the first card where it is and shows the newest try on it', () => {
+      const rows = [
+        msg('user', { content: 'hi' }), busy('Busy.'),
+        recovery(), quickRetry(), busy('Busy, try 1.', { busy_try: 1 }),
+        recovery(), quickRetry(), quickRetry(), busy('Busy, try 2.', { busy_try: 2 }),
+        recovery(), busy('Busy, try 3.', { busy_try: 3, busy_retry_ended: true }),
+      ]
+      const out = drawn(rows)
+      expect((out[1] as ReactElement).type).toBe(ErrorCard)
+      expect(props(out[1])).toMatchObject({ content: 'Busy, try 3.', meta: rows[10].meta, busyRetrySlot: 's1', onContinue: recoverable.onContinue })
+      expect(props(out[1]).attempts).toBeUndefined()
+      expect(out.slice(2).every(o => o === null)).toBe(true)
+    })
+
+    it('moves the card below what a try left to read', () => {
+      const rows = [
+        msg('user', { content: 'hi' }), busy('Busy.'),
+        recovery(), msg('assistant', { content: 'Half of the answer.' }), busy('Busy, try 1.', { busy_try: 1 }),
+        recovery(), busy('Busy, try 2.', { busy_try: 2 }),
+      ]
+      const out = drawn(rows)
+      expect(out.map(o => o !== null)).toEqual([true, false, true, true, true, false, false])
+      expect(props(out[4])).toMatchObject({ content: 'Busy, try 2.', busyRetrySlot: 's1' })
+    })
+
+    it('leaves the card to its history once a person pressed Resume, and the new failure to its own', () => {
+      const rows = [busy('Busy.'), recovery(), busy('Busy, try 1.', { busy_try: 1 }), resumed(), busy('Busy again.')]
+      const out = drawn(rows)
+      expect(out.map(o => o !== null)).toEqual([true, false, false, true, true])
+      expect(props(out[0]).content).toBe('Busy, try 1.')
+      expect(props(out[0]).busyRetrySlot).toBeUndefined()
+      expect(props(out[0]).onContinue).toBeUndefined()
+      expect(props(out[4])).toMatchObject({ content: 'Busy again.', busyRetrySlot: 's1' })
+    })
+
+    it('gives up the count of a run that a try continues', () => {
+      const rows = [notReady('2026-11-18T20:50:00Z'), resumed(), notReady('2026-11-18T20:51:00Z'), recovery(), busy('Busy, try 1.', { busy_try: 1 })]
+      const out = drawn(rows)
+      expect(out.slice(1).every(o => o === null)).toBe(true)
+      expect(props(out[0]).content).toBe('Busy, try 1.')
+      expect(props(out[0]).attempts).toBeUndefined()
+    })
+
+    it('names no chat on a card with a kind of its own, which holds no try', () => {
+      const rows = [busy('You have hit your limit.', { kind: 'usage_limit' })]
+      expect(props(drawn(rows)[0]).busyRetrySlot).toBeUndefined()
+    })
+
+    it('stands on the oldest try it has when the first failure is not loaded', () => {
+      const rows = [busy('Busy, try 2.', { busy_try: 2 }), recovery(), busy('Busy, try 3.', { busy_try: 3 })]
+      const out = drawn(rows)
+      expect(out.slice(1).every(o => o === null)).toBe(true)
+      expect(props(out[0]).content).toBe('Busy, try 3.')
+    })
+  })
 })
 
 describe('a context overflow swaps Resume for a fresh session', () => {

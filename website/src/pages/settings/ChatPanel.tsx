@@ -327,6 +327,13 @@ export function ChatPanel({ basePath }: { basePath?: string } = {}) {
     shownRefusalFallbackModel, refusalFallbackMut, refusalFallbackModelLabels,
   } = useChatPanelFallbackModels({ overlay, mcCfg, optimisticConfigOpts })
 
+  // ── Try again after a busy service (server-side) ──
+  const busyRetryMut = useMutation({
+    mutationFn: (enabled: boolean) => api.patchConfig('agent.busy_retry_enabled', enabled),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['kirocrewConfig'] }),
+    onError: (error: unknown) => setSaveError(saveFailureText(error, i18nT('pages.settings.chatPanel.failed_to_save_dashboard_config'))),
+  })
+
   const {
     localKeepChars, setLocalKeepChars, keepCharsMut, localTurnLimit, setLocalTurnLimit,
     turnLimitEditedRef, turnLimitMut, localFolderRoot, setLocalFolderRoot, folderRootError,
@@ -788,6 +795,14 @@ export function ChatPanel({ basePath }: { basePath?: string } = {}) {
             onChange={v => fallbackMut.mutate(v)}
             disabled={!mcQ.isSuccess}
             configKey="agent.fallback_model"
+          />
+          <SettingsToggle
+            label={i18nT('pages.settings.chatPanel.busy_retry')}
+            description={i18nT('pages.settings.chatPanel.busy_retry_desc')}
+            checked={mcCfg?.agent?.busy_retry_enabled ?? false}
+            onChange={enabled => busyRetryMut.mutate(enabled)}
+            disabled={!mcQ.isSuccess || busyRetryMut.isPending}
+            configKey="agent.busy_retry_enabled"
           />
         </SettingsCard>
         </div>

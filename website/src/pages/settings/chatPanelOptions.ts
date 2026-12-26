@@ -249,6 +249,7 @@ export type KirocrewConfigShape = {
     completion_keep?: CompletionKeepMode
     completion_keep_chars?: number
     fallback_model?: string
+    busy_retry_enabled?: boolean
     refusal_fallback_model?: string
   }
   dashboard?: { user_role?: string; user_role_other?: string; user_technical_level?: string; prevent_sleep?: boolean; warm_task_brief?: boolean; title_refresh_enabled?: boolean; title_refresh_every_turns?: number; title_instructions?: string }

@@ -16,18 +16,28 @@
  * other row ends the run, a different failure included. A Resume press after
  * the run's newest row stays drawn, since its attempt has not failed yet.
  *
+ * The automatic tries after a busy service draw one card too, and no count: a
+ * failed try's row (`meta.busy_try`) continues the failure before it, whatever
+ * either says. While a try left nothing but its recovery text and its quick
+ * retries, the first card keeps its place and shows the newest try's row. Once
+ * one left more, the card moves down below that.
+ *
  * Pure over `messages`, keyed by row REFERENCE and built once per array
  * identity (weakMapMemoize), like editRuns.
  */
 import { createSelector } from '@reduxjs/toolkit'
+import { isRetryNotice } from '../../lib/retryNotice'
 import type { ChatMessage } from '../../types'
 import { errorNoticeRunKey } from './gatewayNotice'
+import { isRecoveryInjection } from './groupDisplayItems'
 import { resolveInjectCard } from './RecoveryCard'
 
 export interface ErrorRunIndex {
   /** A run's first row → every row of the run, oldest first. Runs of two or more only. */
   attemptsByLead: Map<ChatMessage, readonly ChatMessage[]>
-  /** The later rows of every run, and the Resume presses between its rows: they draw nothing. */
+  /** A card that stands for automatic tries → the newest one's row, which it shows. */
+  newestTryByLead: Map<ChatMessage, ChatMessage>
+  /** The rows another row's card stands for, and the presses and quiet rows between: they draw nothing. */
   folded: Set<ChatMessage>
 }
 
@@ -35,7 +45,7 @@ export interface ErrorRunIndex {
 const isResumePress = (m: ChatMessage): boolean => m.role === 'inject' && resolveInjectCard(m)?.kind === 'manual'
 
 function buildErrorRuns(messages: readonly ChatMessage[]): ErrorRunIndex {
-  const index: ErrorRunIndex = { attemptsByLead: new Map(), folded: new Set() }
+  const index: ErrorRunIndex = { attemptsByLead: new Map(), newestTryByLead: new Map(), folded: new Set() }
   let run: { key: string; attempts: ChatMessage[]; presses: ChatMessage[] } | null = null
   for (const m of messages) {
     if (run && isResumePress(m)) { run.presses.push(m); continue }
@@ -50,7 +60,26 @@ function buildErrorRuns(messages: readonly ChatMessage[]): ErrorRunIndex {
     }
     run = key !== null ? { key, attempts: [m], presses: [] } : null
   }
+  foldTries(messages, index)
   return index
+}
+
+function foldTries(messages: readonly ChatMessage[], index: ErrorRunIndex): void {
+  let card: ChatMessage | null = null
+  let between: ChatMessage[] = []
+  for (const m of messages) {
+    if (m.role !== 'error' || isRetryNotice(m)) { between.push(m); continue }
+    if (card && m.meta?.busy_try) {
+      if (between.every(row => isRetryNotice(row) || isRecoveryInjection(row))) {
+        for (const row of [...between, m]) index.folded.add(row)
+        index.newestTryByLead.set(card, m)
+      } else {
+        index.folded.add(card)
+        card = m
+      }
+    } else if (!index.folded.has(m)) card = m
+    between = []
+  }
 }
 
 export const selectErrorRuns = createSelector([(messages: readonly ChatMessage[]) => messages], buildErrorRuns)

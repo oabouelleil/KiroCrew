@@ -907,12 +907,15 @@ export function createTranscriptRenderers(
       // affordance on the LAST error when a turn was interrupted.
       id: 'error',
       roles: ['error'],
-      render: (m, ctx) => {
+      render: (row, ctx) => {
         // A run of identical failures draws one card, on its first row
-        // (`errorRuns.ts`): the later rows draw nothing.
+        // (`errorRuns.ts`): the later rows draw nothing. A card that stands for
+        // automatic tries shows the newest one's row, and no count of them.
         const runs = selectErrorRuns(ctx.messages)
-        if (runs.folded.has(m)) return null
-        const attempts = runs.attemptsByLead.get(m)
+        if (runs.folded.has(row)) return null
+        const newestTry = runs.newestTryByLead.get(row)
+        const m = newestTry ?? row
+        const attempts = newestTry ? undefined : runs.attemptsByLead.get(row)
         // A tool-limits row from before `meta.member` names no bot. In a bot's
         // own chat it is that bot's row, so its copy and button follow that
         // bot's settings, as a row that names the bot does.
@@ -982,7 +985,8 @@ export function createTranscriptRenderers(
           offersFeatureRequestForm(m) && isFeatureRequestRefusal(ctx.messages, ctx.index) ? feedbackTracker().formUrl : undefined
         // A run's card stands for its newest row, the one Resume would rerun.
         const lastError = lastErrorIndex(ctx.messages)
-        const newest = attempts ? ctx.messages[lastError] === attempts[attempts.length - 1] : ctx.index === lastError
+        const standsFor = newestTry ?? attempts?.[attempts.length - 1]
+        const newest = standsFor ? ctx.messages[lastError] === standsFor : ctx.index === lastError
         // The same session start failed twice in a row (Resume between them
         // re-issued it): a third press would fail the same way, and the server
         // refuses it (`session_start_repeat`). Only the NEWEST row decides --
@@ -1054,6 +1058,8 @@ export function createTranscriptRenderers(
             // where Resume itself could run, so never on a relay archive
             // (`continuable` is false there), and keeps Cancel while one is held.
             limitContinueSlot={isUsageLimit(m) && newest ? o.slot : undefined}
+            // A card with a kind of its own never holds an automatic try.
+            busyRetrySlot={newest && !m.meta?.kind ? o.slot : undefined}
             kiroCliMissing={featureRequestFormUrl ? isKiroCliMissing(m) : undefined}
             onOpenCapabilities={openCapabilities}
             onOpenFile={openShadowFile}

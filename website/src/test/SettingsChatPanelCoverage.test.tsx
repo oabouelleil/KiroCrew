@@ -1564,6 +1564,36 @@ describe('ChatPanel — per-role reasoning effort', () => {
   })
 })
 
+describe('ChatPanel — Try again after a busy service', () => {
+  it('is off by default, says what it does, and PATCHes its own config path', async () => {
+    wrap('models')
+    const sw = await settledSwitch('Try again after a busy service')
+    expect(sw).toHaveAttribute('aria-checked', 'false')
+    expect(sw).toHaveAccessibleDescription(
+      'When a chat stops because the service is busy, it tries again by itself for up to 45 minutes.'
+    )
+    expect(document.querySelector('[data-setting-key="agent.busy_retry_enabled"]')).toContainElement(sw)
+    fireEvent.click(sw)
+    await waitFor(() => expect(patchConfigMock).toHaveBeenCalledWith('agent.busy_retry_enabled', true))
+  })
+
+  it('reflects a stored-on flag and turns it back off', async () => {
+    seedMc({ agent: { busy_retry_enabled: true } })
+    wrap('models')
+    const sw = await settledSwitch('Try again after a busy service')
+    await waitFor(() => expect(sw).toHaveAttribute('aria-checked', 'true'))
+    fireEvent.click(sw)
+    await waitFor(() => expect(patchConfigMock).toHaveBeenCalledWith('agent.busy_retry_enabled', false))
+  })
+
+  it('surfaces a failed write', async () => {
+    rejectOnce(patchConfigMock)
+    wrap('models')
+    fireEvent.click(await settledSwitch('Try again after a busy service'))
+    expect(await screen.findByText(/Failed to save dashboard config/)).toBeInTheDocument()
+  })
+})
+
 describe('ChatPanel — Optimize prompt model and effort', () => {
   it.each([
     ['Optimize Prompt Model', 'claude-opus-4.8', 'agent.role_models.optimizer', 'claude-opus-4.8'],

@@ -1,4 +1,4 @@
-import { memo, useState, type ReactNode } from 'react'
+import { memo, useRef, useState, type ReactNode } from 'react'
 import { KiroSignInStrip, requestIdOf } from '../../components/KiroSignInDialog'
 import KiroCliSignInRow from './KiroCliSignInRow'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -20,6 +20,7 @@ import { i18nT } from '../../i18n/t'
 import { pathBasename, stripTrailingSeparators } from '../../utils/pathBasename'
 import { useLanguageGeneration } from '../../i18n/useLanguageGeneration'
 import { chatErrorDisplayText } from '../../lib/chatErrorRecovery'
+import { BusyRetryRow } from './BusyRetryRow'
 import { LimitContinueRow } from './LimitContinueRow'
 import { isStopEvent } from '../../lib/stopEvent'
 import { isSystemNoticeKind } from '../../lib/systemNotice'
@@ -425,6 +426,12 @@ export interface ErrorCardProps {
    */
   limitContinueSlot?: string
   /**
+   * The chat this card belongs to, on the chat's newest error row. A plain card then says
+   * when the chat tries again by itself after a busy service, and offers Cancel, or says
+   * that the last try failed too (see `BusyRetryRow`). Omitted anywhere else.
+   */
+  busyRetrySlot?: string
+  /**
    * Set beside `featureRequestFormUrl` when the row is a `kiro_cli_missing`
    * start failure rather than a spent allowance: the same form is offered, and
    * only the hint and the link label change, since the usage-limit copy (no
@@ -813,6 +820,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
     unentitledElsewhere,
     featureRequestFormUrl,
     limitContinueSlot,
+    busyRetrySlot,
     kiroCliMissing,
     sessionStartRepeat,
     installRemovedRestart = false,
@@ -833,6 +841,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
     disclosureKey,
   } = props
   useLanguageGeneration() // memo() bails out of the provider-level repaint; subscribe directly
+  const resumeRef = useRef<HTMLButtonElement>(null)
   if (isHostSandboxUnavailable(meta) && !hostSandboxOwnerView) {
     // The host cannot build an OS sandbox: the owner keeps this card as it is,
     // anyone else gets one line naming whom to ask.
@@ -978,6 +987,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
   }
   const resumeButton = onContinue && (
     <button
+      ref={resumeRef}
       type="button"
       onClick={onContinue}
       disabled={continuing}
@@ -1359,6 +1369,11 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
         <LimitResetLine meta={meta} />
         {attempts && <RunAttempts attempts={attempts} disclosureKey={disclosureKey} />}
         {limitHeld}
+        {busyRetrySlot && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden">
+            <BusyRetryRow slot={busyRetrySlot} meta={meta} />
+          </div>
+        )}
         {elsewhere && (
           <div className="text-[12px] leading-5 text-muted mt-1" data-testid="error-card-elsewhere-hint">
             {i18nT(elsewhereKey!)}
@@ -1399,7 +1414,7 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
   }
   return (
     <div
-      className="bg-danger-subtle ring-1 ring-inset forced-colors:border ring-danger/20 rounded-md self-center w-full max-w-full min-w-0 px-3 py-2 flex items-center gap-3 animate-scale-in"
+      className="bg-danger-subtle ring-1 ring-inset forced-colors:border ring-danger/20 rounded-md self-center w-full max-w-full min-w-0 px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-2 animate-scale-in"
       data-testid="error-card"
       data-continuable="true"
     >
@@ -1409,7 +1424,9 @@ export const ErrorCard = memo(function ErrorCard(props: ErrorCardProps) {
         {attempts && <RunAttempts attempts={attempts} disclosureKey={disclosureKey} />}
         {limitHeld}
       </div>
-      {resumeButton}
+      {busyRetrySlot
+        ? <BusyRetryRow slot={busyRetrySlot} meta={meta} resumeRef={resumeRef}>{resumeButton}</BusyRetryRow>
+        : resumeButton}
     </div>
   )
 })

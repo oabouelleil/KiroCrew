@@ -367,6 +367,9 @@ export interface ChatSlot extends TurnIdentityFields {
   queue_held_depth?: number
   /** The ISO instant this chat will resume by itself after its usage limit resets; present only while that wait is armed. */
   limit_continue_at?: string
+  /** The next automatic try after a busy service ended this chat's turn; present only while one
+   *  is ahead. `soon`: it waits for another chat or for sub-agents, so `at` is no time to show. */
+  busy_retry?: { at: string; try: number; of: number; soon: boolean }
   /** Set when this session is a Slack code channel's (see `CodeChannelInfo`). */
   code_channel?: CodeChannelInfo
   /** Code channels are on but not read yet, so this Slack-linked row may still
