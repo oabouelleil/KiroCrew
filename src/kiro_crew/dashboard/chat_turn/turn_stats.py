@@ -1377,6 +1377,9 @@ async def _turn_context_usage(turn: _ChatTurn) -> None:
         # inclusive budget block of _turn_persist_and_settle — a Stop press during the recovery
         # turn must not re-arm a second discard without that evidence.
         _escalation.record_landed_turn()
+        from kiro_crew.dashboard import busy_retry
+
+        busy_retry.forget(slot)
         slot._session_not_found_retry_used = False
         # This turn landed. _turn_settle_debts (chat_turn/prompt_assembly.py)
         # restores the one-shot flag only when its copy did not (_copy_landed).

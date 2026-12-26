@@ -239,6 +239,7 @@ async def continue_slot_turn(
     dispatch_guard: Callable[[], AbstractContextManager[Any]] | None = None,
     extra_meta: dict[str, Any] | None = None,
     replaced: Callable[[], bool] | None = None,
+    own_entry: dict[str, Any] | None = None,
 ) -> str:
     """Queue the Resume/Continue body at the head of *slot* and dispatch it.
 
@@ -277,7 +278,8 @@ async def continue_slot_turn(
     so a drain-time drop is reported back to it). ``replaced`` is checked after
     each await (the lock, the sub-agent probe) and refuses with a 404
     ``slot_not_found`` when it returns True: the Continue endpoint passes
-    ``_slot_replaced_while_queued`` for its slot name.
+    ``_slot_replaced_while_queued`` for its slot name. ``own_entry`` is a queue entry the
+    caller built, dispatched in place of the body and marks made here.
     """
     async with slot._lock:
         # Same-name registration can change while the lock or child probe waits.
@@ -515,11 +517,15 @@ async def continue_slot_turn(
                 **_card_meta,
                 OUTSIDE_TEXT_META_KEY: _outside,
             }
-            from kiro_crew.dashboard import stop_report_hold
+            from kiro_crew.dashboard import busy_retry, stop_report_hold
 
             # A Continue ends a Stop's hold: the reports it kept follow this turn.
             stop_report_hold.release(state, slot)
-            if not put_back:
+            if directive_user_origin:
+                busy_retry.forget(slot)
+            if own_entry is not None:
+                slot.queue_restore([own_entry])
+            elif not put_back:
                 _queue_id = slot.queue_insert(
                     0,
                     resume,

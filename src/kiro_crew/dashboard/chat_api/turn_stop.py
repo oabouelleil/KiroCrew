@@ -874,6 +874,11 @@ async def stop_slot_turn(
             # The turn may have ended while the press was on its way: its open cards still
             # belong to the work the person stops.
             _reject_pending_approvals(slot, open_cards_only=True)
+            # Imported here: this function runs on chat_handlers' globals.
+            from kiro_crew.dashboard import busy_retry
+
+            if busy_retry.cancel(slot):
+                state.push_slots_update()
             _info = "not running"
         else:
             _info = "stop already in progress"

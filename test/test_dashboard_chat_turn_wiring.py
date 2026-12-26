@@ -194,6 +194,7 @@ class TestRuntimeWiringTurn:
             ("manual_resume", True, True),
             ("conn_recover", True, True),
             ("busy_recover", True, True),
+            ("busy_service_recover", True, True),
             # A cold start that did NOT natively resume carries the Kiro Crew
             # replay, which already holds the interrupted turn.
             ("manual_resume", False, False),
@@ -217,6 +218,7 @@ class TestRuntimeWiringTurn:
         from kiro_crew.context import ContextBuilder
         from kiro_crew.dashboard.chat_utils import (
             _BUSY_RECOVER_MSG,
+            _BUSY_SERVICE_RECOVER_MSG,
             _CONN_RECOVER_MSG,
             _MANUAL_CONTINUE_MSG,
             _MANUAL_RESUME_MSG,
@@ -229,6 +231,7 @@ class TestRuntimeWiringTurn:
             "manual_resume": _MANUAL_RESUME_MSG,
             "conn_recover": _CONN_RECOVER_MSG,
             "busy_recover": _BUSY_RECOVER_MSG,
+            "busy_service_recover": _BUSY_SERVICE_RECOVER_MSG,
             "manual_continue": _MANUAL_CONTINUE_MSG,
             "cron_opener": _MANUAL_RESUME_MSG,
         }[message_kind]

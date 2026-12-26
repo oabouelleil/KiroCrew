@@ -132,6 +132,10 @@ def _edit_queued_by_id(messages: list[dict], queue_id: str, content: str) -> boo
 # one-line RecoveryCard instead of printing the machine-facing prose as a
 # full-width bubble; it also labels the injection for the model, which reads
 # these the same way it reads the refusal/stall continuations.
+_CHECK_STATE_FIRST = (
+    "Some of that work may have taken effect without appearing above, so check "
+    "the current state (files, commands, external systems) before repeating any step."
+)
 _CONN_RECOVER_MSG = (
     f"{CONN_RECOVERY_PREFIX}\n"
     "Your previous turn was interrupted by a lost backend connection and has "
@@ -139,9 +143,7 @@ _CONN_RECOVER_MSG = (
     "it as a cancellation or interruption by the user. The work already done "
     "above is preserved in the conversation. Continue from where it stopped "
     "and finish the request — do not restart it or repeat steps or tools that "
-    "already completed successfully. Some of that work may have taken effect "
-    "without appearing above, so check the current state (files, commands, "
-    "external systems) before repeating any step."
+    f"already completed successfully. {_CHECK_STATE_FIRST}"
 )
 _BUSY_RECOVER_MSG = (
     f"{BUSY_RECOVERY_PREFIX}\n"
@@ -161,6 +163,8 @@ _POSTTOKEN_RECOVER_MSG = (
     "to finish the original request — do NOT restart from scratch and do NOT "
     "re-run steps or tools that already completed successfully."
 )
+#: For a try minutes later (``busy_retry``): the same continue, and what to check first.
+_BUSY_SERVICE_RECOVER_MSG = f"{_POSTTOKEN_RECOVER_MSG} {_CHECK_STATE_FIRST}"
 _EMPTY_AUTO_CONTINUE_MSG = (
     f"{EMPTY_RESPONSE_RECOVERY_PREFIX}\n"
     "Your previous turn produced no output (the model returned an empty "
@@ -241,6 +245,7 @@ _SYNTHETIC_RECOVERY_MSGS = (
     _CONN_RECOVER_MSG,
     _BUSY_RECOVER_MSG,
     _POSTTOKEN_RECOVER_MSG,
+    _BUSY_SERVICE_RECOVER_MSG,
     _EMPTY_AUTO_CONTINUE_MSG,
     _ACTIVITY_NO_REPLY_CONTINUE_MSG,
     _QUIET_END_REFUSED_CONTINUE_MSG,

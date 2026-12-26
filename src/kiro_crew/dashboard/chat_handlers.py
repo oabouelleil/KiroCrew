@@ -983,6 +983,8 @@ RESERVED_ROW_META_KEYS = frozenset(
         # Redirects a pin or link on a superseded row (`_retire_superseded_steer_row`).
         "supersededBy",
         REQUEUED_STEER_ROW_MID_META,
+        # Marks an automatic try after a busy service (``busy_retry.TRY_META_KEY``).
+        "busy_try",
     }
 )
 

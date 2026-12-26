@@ -16,8 +16,10 @@ keeps answering it for a few minutes (or until a turn after the continued one st
 from a small record apart from the wait, so a Cancel that reaches the gateway after the
 wait ended still learns the continue went ahead. A message typed meanwhile, a
 closed chat, a turn already running, a conductor mode "Pause all" holding the
-chat, a relay archive or a gateway shutting down makes it do nothing. Nothing is
-armed unless a person presses the button.
+chat, a relay archive or a gateway shutting down makes it do nothing. A limit's wait
+is armed only when a person presses the button. The next try after a busy service
+(:mod:`busy_retry`) is a second kind of wait in the same table, armed by the turn that
+ended, so both share the timer, the last check and ``DELETE``.
 
 The wait is a timer in the running gateway. A restart drops it and the row keeps
 ``reset_at``, so the card offers the button again. The wait holds the chat only
@@ -99,13 +101,33 @@ class _Armed:
     queued: bool = False
 
     def holds(self, slot: Any) -> bool:
-        """Whether *slot* is the chat armed, with no turn since and the same limit row last."""
+        """Whether *slot* is the chat armed, with no turn since and the same card last."""
         return (
             slot is not None
             and self.slot() is slot
             and getattr(slot, "_turns_started", 0) == self.turns
-            and limit_reset_of(slot.messages) == self.reset_at
+            and self.on_its_card(slot)
         )
+
+    def on_its_card(self, slot: Any) -> bool:
+        """Whether the chat still ends on the card this wait was armed on."""
+        return limit_reset_of(slot.messages) == self.reset_at
+
+    def due(self) -> bool:
+        """Whether the continue may run now, asked each time the timer runs out."""
+        return self.resume_at <= time.time()
+
+    def continue_args(self) -> dict[str, Any]:
+        """How the continue differs by kind: a limit's is the one its person asked for."""
+        return {"directive_user_origin": True, "via": "usage_limit_reset"}
+
+    def settled(self, slot: Any, refusal: str) -> None:
+        """The continue was queued (``""``), or refused with the code *refusal*."""
+
+    def fields(self) -> dict[str, Any]:
+        """What the chat's slot summary says while this wait is armed."""
+        resume_at = datetime.fromtimestamp(self.resume_at, tz=timezone.utc)
+        return {"limit_continue_at": resume_at.isoformat()}
 
 
 @dataclass
@@ -153,11 +175,10 @@ def _instant(raw: object) -> float | None:
 _PERSON_CHANGE_KINDS = frozenset({SESSION_SWITCH_KIND, SESSION_RELOAD_KIND})
 
 
-def usage_limit_row(messages: list[dict]) -> dict[str, Any] | None:
-    """The ``meta`` of the usage-limit row the chat ends on, else ``None``.
+def ending_error_row(messages: list[dict]) -> dict[str, Any] | None:
+    """The ``error`` row the chat ends on, else ``None``.
 
-    Walks back to the newest ``error`` row, which counts only when it is a
-    usage-limit row; a user or assistant row with content first
+    Walks back to the newest ``error`` row; a user or assistant row with content first
     means the chat moved on. A system notice is not a turn and is walked past,
     except a session switch or reload row (``_PERSON_CHANGE_KINDS``), which follows
     a person's own change to the chat and still ends the wait.
@@ -167,12 +188,18 @@ def usage_limit_row(messages: list[dict]) -> dict[str, Any] | None:
         raw = m.get("meta")
         meta: dict[str, Any] = raw if isinstance(raw, dict) else {}
         if role == "error":
-            return meta if meta.get("kind") == USAGE_LIMIT_KIND else None
+            return m
         if is_system_notice(role, meta) and meta.get("kind") not in _PERSON_CHANGE_KINDS:
             continue
         if role in ("user", "assistant") and m.get("content"):
             return None
     return None
+
+
+def usage_limit_row(messages: list[dict]) -> dict[str, Any] | None:
+    """The ``meta`` of the usage-limit row the chat ends on, else ``None``."""
+    meta = (ending_error_row(messages) or {}).get("meta")
+    return meta if isinstance(meta, dict) and meta.get("kind") == USAGE_LIMIT_KIND else None
 
 
 def limit_reset_of(messages: list[dict]) -> float | None:
@@ -237,8 +264,10 @@ def started(slot_key: str, slot: Any = None) -> bool:
 
 async def cancel_all(_app: web.Application | None = None) -> None:
     """Drop every wait, and stop a continue already under way: the gateway is shutting down."""
-    for key in list(_ARMED):
-        cancel(key)
+    for key, armed in list(_ARMED.items()):
+        slot = armed.slot()
+        if cancel(key) and armed.holds(slot):
+            armed.settled(slot, "gateway_stopping")
     firing = list(_FIRING)
     for task in firing:
         task.cancel()
@@ -247,16 +276,21 @@ async def cancel_all(_app: web.Application | None = None) -> None:
     _STARTED.clear()
 
 
-def armed_resume_iso(slot: Any) -> str | None:
-    """The ISO instant *slot* will resume, while a wait is armed on the row it still ends on."""
+def slot_fields(slot: Any) -> dict[str, Any]:
+    """What *slot*'s summary says of a wait armed on the row it still ends on; empty with none."""
     armed = _ARMED.get(slot.key)
     if armed is None or armed.queued:
-        return None
+        return {}
     if not armed.holds(slot):
         # A turn or message in the chat since, or a replaced chat, ends the wait.
         cancel(slot.key)
-        return None
-    return datetime.fromtimestamp(armed.resume_at, tz=timezone.utc).isoformat()
+        return {}
+    return armed.fields()
+
+
+def armed_resume_iso(slot: Any) -> str | None:
+    """The ISO instant *slot* will resume after its usage limit, while that wait is armed."""
+    return slot_fields(slot).get("limit_continue_at")
 
 
 def _may_continue(state: DashboardState, armed: _Armed, slot: Any) -> bool:
@@ -307,28 +341,33 @@ async def _continue(state: DashboardState, armed: _Armed) -> None:
         await continue_slot_turn(
             state,
             slot,
-            directive_user_origin=True,
-            via="usage_limit_reset",
             allow_restored_queue=True,
             before_dispatch=_still_due,
             replaced=lambda: state._slots.get(armed.key) is not slot,
+            **armed.continue_args(),
         )
+        refused = ""
     except SlotContinueRefusal as refusal:
-        logger.info("limit-reset continue of %s refused: %s", armed.key, refusal.code)
+        logger.info("automatic continue of %s refused: %s", armed.key, refusal.code)
+        refused = refusal.code
     except Exception:
-        logger.warning("limit-reset continue of %s failed", armed.key, exc_info=True)
+        logger.warning("automatic continue of %s failed", armed.key, exc_info=True)
+        refused = "failed"
+    armed.settled(slot, refused)
 
 
 def _wake(state: DashboardState, armed: _Armed) -> None:
     """The timer ran out: continue now, or wait out what the wall clock still owes."""
-    if _ARMED.get(armed.key) is not armed or armed.firing:
-        return
+    from kiro_crew.dashboard.goal_reminder import gateway_stopping
+
+    if _ARMED.get(armed.key) is not armed or armed.firing or gateway_stopping():
+        return  # a stopping gateway starts nothing: cancel_all ends what is still armed
     slot = armed.slot()
     if slot is None or state._slots.get(armed.key) is not slot:
         # The chat closed or was replaced: nothing is left to continue.
         del _ARMED[armed.key]
         return
-    if armed.resume_at > time.time():
+    if not armed.due():
         # Not due on the wall clock yet: wait another slice, since a suspended host
         # is time the loop's timer does not count.
         _schedule(state, armed)
@@ -342,20 +381,24 @@ def _wake(state: DashboardState, armed: _Armed) -> None:
 
 def arm(state: DashboardState, slot: Any, reset_at: float) -> _Armed:
     """Hold one continue for *slot* until *reset_at* plus the margin, replacing any earlier wait."""
-    cancel(slot.key)
-    _STARTED.pop(slot.key, None)
-    loop = asyncio.get_running_loop()
     armed = _Armed(
         key=slot.key,
         slot=weakref.ref(slot),
         reset_at=reset_at,
         turns=getattr(slot, "_turns_started", 0),
         resume_at=reset_at + RESUME_MARGIN_SECS,
-        loop=loop,
+        loop=asyncio.get_running_loop(),
     )
-    _schedule(state, armed)
-    _ARMED[slot.key] = armed
+    hold(state, armed)
     return armed
+
+
+def hold(state: DashboardState, armed: _Armed) -> None:
+    """Start *armed*, replacing any earlier wait of its chat."""
+    cancel(armed.key)
+    _STARTED.pop(armed.key, None)
+    _schedule(state, armed)
+    _ARMED[armed.key] = armed
 
 
 def _schedule(state: DashboardState, armed: _Armed) -> None:

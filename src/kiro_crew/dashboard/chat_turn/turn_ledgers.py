@@ -261,6 +261,11 @@ def _queue_recovery(
         # arrived as turn content stays turn content when its retry drains, or
         # the retry would run the words the original turn was told not to.
         _recovery_meta[COMMANDS_OFF_META_KEY] = True
+    from kiro_crew.dashboard import busy_retry
+
+    if busy_try := busy_retry.try_number(turn):
+        # A quick retry inside an automatic try is still that try.
+        _recovery_meta[busy_retry.TRY_META_KEY] = busy_try
     if turn._expansions_off:
         # The same holds for a tap's mentions: the retry keeps them as text.
         _recovery_meta[EXPANSIONS_OFF_META_KEY] = True

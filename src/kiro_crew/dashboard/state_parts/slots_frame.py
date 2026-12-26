@@ -1066,14 +1066,12 @@ def serialize_slot(
             "teammate_session": _is_teammate_session(slot),
         }
     )
-    # Present only while a "continue when the usage limit resets" wait is armed on
-    # this chat, so every other slot's frame is unchanged. Imported here: the module
-    # imports chat_utils, which imports this package.
-    from kiro_crew.dashboard.limit_continue import armed_resume_iso
+    # Present only while a "continue when the usage limit resets" wait or the next try
+    # after a busy service is armed on this chat, so every other slot's frame is
+    # unchanged. Imported here: the module imports chat_utils, which imports this package.
+    from kiro_crew.dashboard.limit_continue import slot_fields
 
-    resume_at = armed_resume_iso(slot)
-    if resume_at:
-        payload["limit_continue_at"] = resume_at
+    payload.update(slot_fields(slot))
     # The thread a Slack-born session lives in. Not a mirror: `slack_linked`
     # stays False for it. See _slot_link_projection. Only a Slack-born slot
     # carries it, so every other slot's frame is unchanged by it.

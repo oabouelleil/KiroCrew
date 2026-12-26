@@ -588,7 +588,51 @@ its card would read as the end of the turn before it. The retrying, resuming and
 name a throttle by their `notice` token instead, and a ladder that a Stop, a newer
 message after output or a nested turn cuts short can end on the give-up row, or on no
 error row of its own, rather than the card. `test/test_terminal_throttle_error_kind.py`
-pins the card cases.
+pins the card cases. Beside `error_kind` the card names whose limit it was, in the words
+of the accepted throttle queue RFC (`request-for-change/rfc-provider-throttle-queue.md`):
+`provider`, `model` and `scope`, which is `provider:<backend>:<model>`, or
+`provider:kiro-user` for Kiro's per-user limit, which counts every model
+(`busy_retry.scope_fields`), while `agent.busy_retry_enabled` is on.
+
+**Later tries after a busy service.** With `agent.busy_retry_enabled` on (off by default)
+the plain error card also holds one wait, and the chat tries again by itself about 5, 15
+and 40 minutes after its first stop, each a little later at random, none planned later
+than 45 minutes after it (`TRY_AFTER_SECS` and `WINDOW_SECS` in
+`dashboard/busy_retry.py`). A later time the service names counts; past the 45 minutes
+there is no try. Every passing fault that ends on that card gets the tries
+(`llm_helpers.acp_error_is_transient`), a throttle or not. The wait is a kind of
+`limit_continue`'s, in the same in-memory table, so it has that wait's timer, last check
+under the slot's lock and `DELETE` route, and a restart forgets it.
+
+- **What a try sends.** The failed message again, with its attachments and marks, only
+  when no attempt of it can have reached the harness: the prompt hooks fire just before
+  the send and their mark rides every requeue, so `_prompt_hooks_ran` answers it. In every
+  other case, a send with an unknown outcome included, the try sends
+  `_BUSY_SERVICE_RECOVER_MSG`: continue, and check the current state before repeating any
+  step.
+- **Nobody's message.** A try carries no person's or owner's authority and keeps the
+  chat's own approval mode. The poisoned-conversation streak does not count it and it
+  starts no canary probe, so failed tries never discard the session.
+- **The count** of tries starts again at a finished answer, at a person's own message or
+  Resume (`busy_retry.forget`) and once the 45 minutes are over, not at a few words before
+  the next failure. A quick retry inside a try is still that try, and a start that was
+  refused is not one.
+- **One chat first.** Of the chats of one `scope`, one tries first. The others follow at its first
+  text, thought, tool call or approval request, at its refusal (then they wait for its
+  next time, their own try unused), and after two minutes in any case. A chat whose 45
+  minutes end while another one tries gives up with the bell.
+- **What ends it.** A message, Resume, Cancel, a Stop from anywhere, a closed chat, a
+  session switch or reload, a conductor mode "Pause all", any other turn, the setting
+  turned off, and a restart. Sub-agents still at work only delay it, a minute at a time.
+- **No try** for a turn a person stopped, one with a person's message queued behind it, a
+  nested turn, a turn an agent, an app, a chat app or a loop started, one that reports a
+  sub-agent's result, and a chat that serves API requests. A card with a `kind` (a usage
+  limit, a sign-in, a refused model) never gets one.
+- **The bell** is silent while a try is ahead. It rings when the wait ends with no answer
+  and no person ended it: after the last try, when the computer slept past the 45 minutes,
+  at a start refused for good, and at a gateway shutdown.
+
+`test/test_busy_retry.py` pins these.
 
 A **network-path drop** is the one transient class that waits by time rather
 than by count. `AcpError.connection_failure` is set from the raw frame when the
@@ -760,7 +804,8 @@ itself only within 20 minutes after a Kiro 402 (`_LIMIT_MET_SECS`); a usage bar 
 whose reset stays unknown, and for every other error (a monthly or overage limit with no
 reset clause, a throttle 429, a per-user rate limit) nothing below applies and
 each surface does what it did before, but a TaskRunner step or a workflow agent call that
-meets a `Quota exceeded` error with no known reset fails at once.
+meets a `Quota exceeded` error with no known reset fails at once; a chat a throttle
+stopped has its own opt-in, the later tries after a busy service above.
 
 1. **The turn that met it ends once.** The main chat's turn ends on its
    `usage_limit` row (one card, which names the reset); no retry. The chat's

@@ -242,6 +242,7 @@ _POISON_CANARY_TIMEOUT_SECS = 30.0
 
 async def _on_acp_error_card(turn: _ChatTurn, exc) -> None:
     """Any other ACP error: the error card and the turn's failure record."""
+    from kiro_crew.dashboard import busy_retry
     from kiro_crew.dashboard import gateway_notice as gn
     from kiro_crew.usage_limit_pause import CHAT_RESOLVE_SECS, resolve_reset
 
@@ -301,11 +302,15 @@ async def _on_acp_error_card(turn: _ChatTurn, exc) -> None:
     # formatted message wording); disambiguation between "poisoned
     # conversation" and "backend-wide outage/throttle" is done by the
     # CANARY PROBE below, not by classifying the error.
-    _escalation.record_terminal_failure(
-        emitted=_turn_emitted, thought=_turn_thought, transient=acp_error_is_transient(exc)
-    )
+    # An automatic try after a busy service is nobody's press: it neither counts nor probes.
+    _busy_try = busy_retry.try_number(turn)
+    if not _busy_try:
+        _escalation.record_terminal_failure(
+            emitted=_turn_emitted, thought=_turn_thought, transient=acp_error_is_transient(exc)
+        )
     if (
-        _escalation.should_probe()
+        not _busy_try
+        and _escalation.should_probe()
         and _prompt_depth == 0
         # A turn the agent started has no prompt to retry after the probe.
         and not turn._agent_started
@@ -496,6 +501,10 @@ async def _on_acp_error_card(turn: _ChatTurn, exc) -> None:
             # as a host with no backend, so a non-owner reads one plain line.
             _card_text = host_sandbox_row_text(_card_text)
             _unentitled_meta = {**(_unentitled_meta or {}), **host_sandbox_row_meta(_host_refusal)}
+        # Only the plain card can hold an automatic try, for the reasons below.
+        _busy_marks, _busy_wait = (
+            busy_retry.next_try(turn, exc) if _unentitled_meta is None else ({}, None)
+        )
         # The transport's tag of the error the card holds, never the prose, and only on
         # the plain card that ends a prompt's spent retries: a card with a kind or notice
         # of its own already says what ended the turn, a Stop ended it on purpose, and
@@ -506,8 +515,13 @@ async def _on_acp_error_card(turn: _ChatTurn, exc) -> None:
             and not turn._agent_started
             and not _stop_pressed(turn)
         ):
-            _unentitled_meta = {ERROR_KIND_META_KEY: THROTTLE_ERROR_KIND}
-        slot.append(
+            _unentitled_meta = {
+                ERROR_KIND_META_KEY: THROTTLE_ERROR_KIND,
+                **(busy_retry.scope_fields(turn, exc) if busy_retry.enabled() else {}),
+            }
+        if _busy_marks:
+            _unentitled_meta = {**(_unentitled_meta or {}), **_busy_marks}
+        _card = slot.append(
             "error",
             _card_text,
             "msg msg-err",
@@ -524,6 +538,8 @@ async def _on_acp_error_card(turn: _ChatTurn, exc) -> None:
             if (_unentitled_meta or {}).get("kind") in (AUTH_REQUIRED_KIND, KIRO_CLI_SIGN_IN_KIND)
             else "chat_stopped_error"
         )
+        if _busy_wait is not None:
+            busy_retry.hold(turn, _card, _busy_wait)
         # Record a STRUCTURAL terminal outcome for this slot's last turn,
         # but ONLY for a self-driven nudge fire (``_directive_self_wake``).
         # A malformed-request rejection is deterministic in the payload's

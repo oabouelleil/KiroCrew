@@ -746,6 +746,7 @@ if TYPE_CHECKING:  # every owner-defined name in _EXPORTS, for type checkers and
     from kiro_crew.dashboard.chat_utils_injected_rows import (  # noqa: F401
         _ACTIVITY_NO_REPLY_CONTINUE_MSG,
         _BUSY_RECOVER_MSG,
+        _BUSY_SERVICE_RECOVER_MSG,
         _COMPACTION_CONTINUE_MSG,
         _CONN_RECOVER_MSG,
         _EMPTY_AUTO_CONTINUE_MSG,

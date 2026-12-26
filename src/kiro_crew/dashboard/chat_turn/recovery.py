@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Callable
 
 from kiro_crew.dashboard.chat_utils import (
+    _BUSY_SERVICE_RECOVER_MSG,
     _COMPACTION_CONTINUE_MSG,
     _PROMISE_ONLY_CONTINUE_MSG,
     _SYNTHETIC_RECOVERY_MSGS,
@@ -832,6 +833,9 @@ async def _refresh_genuine_turn_allowances(
     the queue drain claims the model-access family only when the drained entry's id
     matches the replay id the swap recorded.
     """
+    if message == _BUSY_SERVICE_RECOVER_MSG:
+        # An automatic try comes minutes later, so it has its own one continue after output.
+        slot._posttoken_retry_used = False
     if message not in _SYNTHETIC_RECOVERY_MSGS:
         slot._posttoken_retry_used = False
         # Clear the last turn's structural-terminal verdict at the START of a

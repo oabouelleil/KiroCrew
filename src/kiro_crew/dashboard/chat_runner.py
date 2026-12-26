@@ -123,6 +123,7 @@ from kiro_crew.context import (
 )
 from kiro_crew.crew_log import emit as crew_log_emit
 from kiro_crew.cron_turn_agents import report_turn_note
+from kiro_crew.dashboard import busy_retry as _busy_retry
 from kiro_crew.dashboard import full_chat_waits  # noqa: F401 -- read by elicitation_prompt
 from kiro_crew.dashboard import chat_tool_data
 from kiro_crew.dashboard import chat_turn as _chat_turn
@@ -1454,6 +1455,8 @@ async def _run_chat(
                 # the person sees (``first_visible_ms`` beside ``ttft_ms``).
                 turn._ttft_visible.mark_visible()
             prompt_answered(slot)
+            if event.kind in _TODO_BLOCK_READ_EVENT_KINDS:
+                _busy_retry.free(slot.key)
             _disarm_first_event_notice(turn)
             # A usage_update moves the counts without an event of its own, so
             # each event is the chance to show it while the turn runs.

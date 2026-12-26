@@ -7,7 +7,7 @@ The chat runner reads and writes these; this module declares their defaults.
 Instance fields of ``_ChatSlot`` this module reads and writes:
 
 Writes: ``_acp_pipe_death_retries``, ``_active_fallback_model``, ``_batch_rejected``,
-``_batch_rejected_cause``, ``_carried_ttft_clock``, ``_compact_command_turn``,
+``_batch_rejected_cause``, ``_busy_tries``, ``_carried_ttft_clock``, ``_compact_command_turn``,
 ``_compaction_continue_retries``,
 ``_compaction_fail_cooldown_until``, ``_compaction_fail_streak``,
 ``_compaction_failed_retries``, ``_empty_episode_productive``, ``_empty_episode_refused``,
@@ -263,6 +263,10 @@ def init_ladder_fields(self: _ChatSlot) -> None:
     # ONCE on a transient 5xx (and only when no tool call fired). Reset on a
     # completed turn alongside _transient_5xx_retries.
     self._posttoken_retry_used = False
+    # When a busy service first stopped the chat and how many automatic tries started
+    # since (``busy_retry``). None until such a stop, and again after a finished answer
+    # or a person's own act. Not persisted: a restart ends the tries.
+    self._busy_tries = None
     # True after the slot's LAST turn ended on a STRUCTURAL terminal error
     # (a malformed-request rejection: the backend refused the payload's
     # SHAPE, so re-sending the identical context reproduces it). Read by the
