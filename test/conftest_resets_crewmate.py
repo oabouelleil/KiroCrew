@@ -22,8 +22,9 @@ def _reset_crewmate_worker_slots():
     process-wide in ``kiro_crew.members_parts.member_sessions``, as are the mark a
     kiro-cli session spawn sets in ``kiro_crew.crewmate_harness`` and the Bot
     worker-spec answers it holds (``_VERDICTS``), and so is the
-    thread-born mark in ``kiro_crew.members_parts.worker_conducts`` and the Bot seat
-    map in ``kiro_crew.dashboard.state_parts.bot_worker_cap``.
+    thread-born mark in ``kiro_crew.members_parts.worker_conducts``, the Bot seat
+    map in ``kiro_crew.dashboard.state_parts.bot_worker_cap`` and the recorded harness
+    of each chat in ``kiro_crew.chat_harness``.
     ``note_crewmate_worker_session`` mutates them directly (not through a
     monkeypatch), so a test that calls ``resolve_session_agent_bindings`` or
     ``note_worker_session`` with a worker execution silently contaminates every
@@ -48,6 +49,11 @@ def _reset_crewmate_worker_slots():
         if marks is not None:
             marks._THREAD_BORN_WORKER_SLOTS.clear()
             marks._LOGGED_PLAIN.clear()
+        chats = sys.modules.get("kiro_crew.chat_harness")
+        if chats is not None:
+            chats._records, chats._unsaved = None, False
+            chats._speaking.clear()
+            chats._chat_of_tab.clear()
         seats = sys.modules.get("kiro_crew.dashboard.state_parts.bot_worker_cap")
         for table in ("_BOT_SESSIONS", "_RECORDS_READ"):
             getattr(seats, table, set()).clear()

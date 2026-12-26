@@ -1,0 +1,4 @@
++1
+The ``chat-harness`` entry in ``paths._CREW_SECRET_LEAVES``: the record of which harness
+each chat stays on decides which company gets a chat's text, so agent file tools can
+neither read nor write it, like ``pinned-order`` beside it.

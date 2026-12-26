@@ -1014,9 +1014,14 @@ class ConversationLog:
         if deleted:
             # A deleted session's restart-surviving vouch goes with it, so the
             # vouched-executions/ files track live sessions, not every one ever made.
+            from kiro_crew import chat_harness
             from kiro_crew._durable_vouch import forget_durable_vouch
 
             forget_durable_vouch(key)
+            # Old copies of a chat share its record, which goes with the last of them.
+            chat = chat_harness.chat_of(key)
+            if not any(self._path(stem).exists() for stem in (chat, f"dashboard_{chat}")):
+                chat_harness.forget(key)
             # And its persisted page index, so the sidecars track live transcripts.
             self._read_projection.forget_page_index(transcript)
         return deleted

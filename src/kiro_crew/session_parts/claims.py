@@ -11,8 +11,8 @@ on an instance reaches every caller.
 
 Instance fields written: ``_allocation``.
 
-Instance fields read: ``_compaction``, ``_session_map``, ``identity_check_before_acquire``,
-``parent_turns``.
+Instance fields read: ``_cfg``, ``_compaction``, ``_session_map``,
+``identity_check_before_acquire``, ``parent_turns``.
 """
 
 from __future__ import annotations
@@ -27,10 +27,11 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from kiro_crew import shutdown_event
+from kiro_crew import chat_harness, shutdown_event
 from kiro_crew.messaging.link import canonical_key
 from kiro_crew.session_allocation import SessionAllocationService, _collect_parent_runtime_kwargs
 from kiro_crew.session_allocation import parent_work_scratch_dir as _parent_work_scratch_dir
+from kiro_crew.session_environment import remote_workspace_for
 from kiro_crew.session_parts.policy import BACKGROUND_AGENT, BACKGROUND_KEY
 from kiro_crew.start_priority import StartPriority
 
@@ -854,8 +855,8 @@ def note_turn_landed(self: SessionManager, key: str) -> None:
     Called where each engine already decides it (its stop reason succeeded), so
     the end of this attempt confirms the inline marks it received. An attempt
     that ends with no note revokes them. A landed turn also settles the
-    persisted post-compaction mark the turn consumed, and drops the session a
-    provider switch left.
+    persisted post-compaction mark the turn consumed, records the harness the chat
+    stays on, and drops the session a provider switch left.
     """
     ledger = getattr(self, "parent_turns", None)
     if ledger is not None:
@@ -863,18 +864,38 @@ def note_turn_landed(self: SessionManager, key: str) -> None:
     compaction = getattr(self, "_compaction", None)
     if compaction is not None:
         compaction.note_reinjection_landed(key)
+    backend = _recordable_harness(self, key)
+    if backend is not None:
+        chat_harness.note_answer(key, backend, self._cfg.agent.acp_backend)
     forget_left_session(self, key)
 
 
-def forget_left_session(self: SessionManager, key: str) -> None:
+def _recordable_harness(sessions: SessionManager, key: str) -> str | None:
+    """The harness *key*'s live session runs on, or ``None`` when its chat keeps no record.
+
+    An app's chat and one in a remote workspace keep none (``chat_harness``).
+    """
+    session = sessions._sessions.get(sessions._fold_key(key))
+    provider = getattr(session, "provider", None)
+    backend = getattr(getattr(provider, "capabilities", None), "backend", None)
+    owning_app = getattr(provider, "owning_app", "")
+    if not isinstance(backend, str) or owning_app:
+        return None
+    return None if remote_workspace_for(key) is not None else backend
+
+
+def forget_left_session(self: SessionManager, key: str) -> str | None:
     """Drop the session a provider switch left (``SessionMap.LEFT_SESSION_FIELD``).
 
     A dashboard turn calls this at its first output, however it ends, because the old
-    session does not hold that output.
+    session does not hold that output. Answers the stored id of the harness that speaks
+    now, when another one spoke last in the chat (``chat_harness.note_output``).
     """
+    backend = _recordable_harness(self, key)
     session_map = getattr(self, "_session_map", None)
     if session_map is not None:
         session_map.forget_left_session(self._fold_key(key))
+    return None if backend is None else chat_harness.note_output(key, backend)
 
 
 async def _safe_cleanup(self: SessionManager, provider: LLMProvider, session_id: str) -> None:

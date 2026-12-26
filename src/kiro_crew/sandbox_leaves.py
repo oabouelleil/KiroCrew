@@ -377,6 +377,9 @@ _CREW_HIDDEN_LEAVES: tuple[str, ...] = (
     # it would reorder for must not rewrite it on disk. Gateway-only reader and
     # writer, like tag-grants above.
     "pinned-order",
+    # The harness each chat stays on (``chat_harness.py``) decides which company gets
+    # a chat's text. Gateway-only reader and writer, like tag-grants above.
+    "chat-harness",
     # The owner's standing grants for apps' owner actions
     # (``owner_actions.grants``): a copy written back would restore a revoked grant or
     # spent uses. Gateway-only reader and writer, like tag-grants above. Whole

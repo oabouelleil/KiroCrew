@@ -126,6 +126,7 @@ _MEMBERS: dict[str, tuple[str, bool, str, str]] = {
     "get_provider": ("function", False, "f1d40e624ae4", "session_map"),
     "get_session_for_thread": ("function", False, "d1420626ba0f", "session_map_links"),
     "get_slack_link": ("function", False, "1ff511281524", "session_map_links"),
+    "harness_labels": ("function", False, "b7b9268c0112", "session_map"),
     "has_hint": ("function", False, "1eda252b53bd", "session_map"),
     "has_sid": ("function", False, "1eda252b53bd", "session_map"),
     "has_mirror_row": ("function", False, "1eda252b53bd", "session_map_links"),

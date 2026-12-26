@@ -426,6 +426,10 @@ async def _init_services(self: GatewayOrchestrator) -> None:
     # ``read_bytes_with_retry`` rides out a Windows sharing violation; built on
     # the loop, one contended read would refuse every session-map write.
     session_map = await asyncio.to_thread(SessionMap)
+    # Before any session starts, and before the start-up clean-up drops map entries.
+    from kiro_crew import chat_harness
+
+    await asyncio.to_thread(chat_harness.load, session_map, self.conv_log)
     self.sessions = SessionManager(  # type: ignore[arg-type]
         self._cfg, provider_factory=factory, session_map=session_map
     )

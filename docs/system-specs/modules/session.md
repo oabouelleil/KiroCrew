@@ -5468,6 +5468,40 @@ fork is requested only of the harness the forked session belongs to. The old SID
 mapped while the new harness starts, so `restoring_start_in_flight` holds for that start
 as it does for a resume (`test_failed_harness_start_keeps_conversation.py`).
 
+#### The harness a chat stays on
+
+`kiro_crew.chat_harness` keeps one record per chat in `chats.json` of the
+gateway-only directory `chat-harness` ([security](security.md)):
+
+| Field | Meaning |
+|---|---|
+| `harness` | The harness that gave the last finished answer. Until a chat has one, the harness of its first output |
+| `follow` | The harness the owner agreed to go on with. It counts only while that harness is the default, so a later change of the default moves no chat |
+
+**Who has a record.** Dashboard chats, chat-app conversations and scheduled jobs that
+keep one chat. A Bot, its workers, a chat created on a named harness, an app's chat, a
+sub-agent and a chat in a remote workspace have none. A fork takes its chat's
+record along.
+
+**When it is written.** The first output writes a missing record. After that only a
+finished answer does (`SessionManager.note_turn_landed`). Records are read once at the
+gateway's start and saved off the event loop. A save that fails is tried again with the
+next finished answer. Deleting the chat drops the record. A fresh start keeps it,
+because an agent can make one too (`reset_conversation`). No other process keeps
+records.
+
+**The first start** fills the file from the saved chats that hold an answer or a tool
+call. The harness is the one in `left_session`, else the session map's label, and
+`kas`, `acp` and no label all mean Kiro Agent. A chat with no entry ran on the removed
+Kiro CLI, whose entries the start-up clean-up drops, and counts as Kiro Agent when
+another chat's entry names it. Nothing is guessed for an imported chat, whose answers
+are older than the chat here, nor where a `session_map.json.corrupt-*` copy exists. A
+fork that nobody has written in yet takes its parent's harness. An unread map writes no
+file, so the next start tries again. After that a record alone decides. So after a while
+on a version without records, a chat goes back to the harness it was on before.
+
+Tests: `test_chat_harness.py`.
+
 **The same rotation, for a withdrawn engine memory grant.** KAS honours a
 session's stored memory record over anything a `session/load` names, so turning
 `agent.orchestrator_memory` off (or switching the chat to Temporary, or adding a

@@ -1443,6 +1443,23 @@ class SessionMap:
         }
 
     @_guarded
+    def harness_labels(self) -> dict[str, str] | None:
+        """Session key to the provider label its conversation ran under, ``None`` for an unread map.
+
+        While a session that took another harness's place has not answered, the label is
+        the one it replaced (:data:`LEFT_SESSION_FIELD`).
+        """
+        if self._load_failed or self._set_aside_owed:
+            return None
+        labels = {}
+        for key, entry in self._data.items():
+            left = entry.get(LEFT_SESSION_FIELD)
+            held = left if isinstance(left, dict) else entry
+            if held.get("provider") or held.get("sid"):
+                labels[key] = held.get("provider") or PROVIDER_LABEL_DEFAULT
+        return labels
+
+    @_guarded
     def mapped_sid_cwds(self, provider: str) -> frozenset[tuple[str, str]]:
         """``(sid, cwd)`` of every entry mapped under *provider* with both recorded.
 

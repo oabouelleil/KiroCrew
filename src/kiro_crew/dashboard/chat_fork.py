@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Callable
 
 from aiohttp import web
 
+from kiro_crew import chat_harness
 from kiro_crew.chat_attachments import attachments_dir, persist_source_attachments
 from kiro_crew.config.loader import KiroCrewConfig, resolve_agent_identity
 from kiro_crew.dashboard import transcript_snapshot
@@ -292,8 +293,10 @@ async def _withdraw_fork_child(
     child_key = effective_session_key(new_slot)
     state._slots.pop(new_slot.key, None)
     state._restricted_keys.discard(child_key)
-    # The harness pick the shape published for the child goes with it.
+    # The harness pick the shape published for the child goes with it, and so does the
+    # harness it was to stay on.
     note_session_backend_pick(new_slot.key, "")
+    chat_harness.forget(new_slot.key)
     if announced:
         state.push_slots_update()
     try:
@@ -785,6 +788,7 @@ def _shape_fork_child(
 
         new_slot.backend = slot.backend
         note_session_backend_pick(new_slot.key, slot.backend)
+    chat_harness.copy_record(effective_session_key(slot), new_slot.key)
     # A worker's conductor-chosen trigger list goes with the worker template the
     # child keeps: set once at birth like the pick, so the birth save writes it too.
     new_slot.trigger_skills = slot.trigger_skills

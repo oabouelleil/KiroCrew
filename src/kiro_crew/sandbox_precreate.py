@@ -742,6 +742,9 @@ _CREW_PRECREATE_HIDDEN_DIR_LEAVES: tuple[str, ...] = (
     # The pinned-order store is created on the first reorder, so it is
     # materialised here for the same reason as tag-grants.
     "pinned-order",
+    # The chat-harness store is created at the first start that has a chat to record,
+    # so it is materialised here for the same reason as tag-grants.
+    "chat-harness",
     # The owner-action grants store is created on the first grant, so it is
     # materialised here for the same reason as tag-grants.
     "owner-action-grants",
