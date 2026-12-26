@@ -7,21 +7,41 @@ jj 0.48.0
      the person's files, current change, index and branches          as before
      new changes in the person's list                                2
      new operations, by the main folder and by the copy              2 and 2
-     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation a4...
+     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation a2...
   from trunk(): its files are those of the start                     True
      git status in it                                                clean
      the person's files, current change, index and branches          as before
      new changes in the person's list                                1
      new operations, by the main folder and by the copy              2 and 1
-     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation a1...
+     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation 73...
   the person runs jj squash. Then jj status in the copy              The working copy has no changes.
+  the person's change is a merge. The copy has the files of both sides yes
+     taken over with the card's command, the work sits on both       yes
+  the person's own setting records every new file. Has jj new.txt now? no
+  git commit in the main folder, which jj hasn't seen. The copy has it yes
   a second Kiro Crew tries the same title                            not made: something is at that place already
      the first copy and its ignored file                             as before
-  the main folder is stale                                           not made: Error: The working copy is stale
+  only git's entry is left there, from an old worktree               not made: git still has an entry for that place. To remove it: git worktree remove repo-wt-task
+     once the person has run the command of the text                 made
+  the main folder is out of date                                     not made: Error: The working copy is stale
      what that try left                                              nothing
   Kiro Crew ended, and its jj is still running                       the command from before is still running; not made: something is at that place already
      the same title, once that jj has finished                       made
   Kiro Crew ended, and its command was over before its start was noted made
+ Someone clears a half-made copy by hand and puts something of their own there, and the disk gives it the same number
+     a folder with one file                                          there: a half-made copy stays, because of what is in it: notes.txt
+     a git clone of the project                                      there: a half-made copy stays, because of what is in it: .git/COMMIT_EDITMSG
+     a jj clone of it                                                there: a half-made copy stays, because of what is in it: another workspace
+     a workspace                                                     there: a half-made copy stays, because of what is in it: another workspace
+     once their file is somewhere else                               it was kept: True. The same title: works
+ The records
+     missing                                                         the copy and its newest file stay, another copy: made
+     empty                                                           the copy and its newest file stay, another copy: made. It says: the records can't be read. The copies from before stay, and the old file is kept
+     half written                                                    the copy and its newest file stay, another copy: made. It says: the records can't be read. The copies from before stay, and the old file is kept
+     an unknown state                                                the copy and its newest file stay, another copy: made. It says: one record says 'waiting', which this version doesn't know. That copy stays
+     an older one, from before the copy was ready                    the copy and its newest file stay, another copy: made. It says: a half-made copy stays, because of what is in it: newest.txt
+     the right one again                                             kept at step 8: nobody was told about rtxl
+  three programs with the same records make a copy at once           3 made, 3 in the records
  Removing
   nothing was done in it                                             removed, left: nothing, a day later: deleted
      the person's files, current change, index and branches          as before
@@ -29,36 +49,34 @@ jj 0.48.0
   the same, and it started from trunk()                              removed, left: nothing, a day later: deleted
      the person's files, current change, index and branches          as before
      the same title again                                            works
-  work finished with jj commit                                       kept at step 8: nobody was told about poqq
+  work finished with jj commit                                       kept at step 8: nobody was told about mlmz
      the person has its ID now                                       removed, left: nothing, a day later: deleted
      the work                                                        found again by that ID
-  work finished with git commit                                      kept at step 8: nobody was told about pkvw
+  work finished with git commit                                      kept at step 8: nobody was told about lmst
      the person has its ID now                                       removed, left: nothing, a day later: deleted
      the work                                                        found again by that ID
-  someone pushes the work, with the setting that jj's help shows     refused
-  the person takes the work over: their finished change, the work    finished.txt and work.txt
-     a day later                                                     deleted, the copy's start is gone
-  a new file                                                         kept at step 8: nobody was told about wmsq
+  a new file                                                         kept at step 8: nobody was told about nvkn
      the person has its ID now                                       removed
      what their list says about it                                   wip: left in the separate copy "task"
-  work folded into the start with jj squash                          kept at step 8: nobody was told about yvyq
-  work finished, then jj new <the start>                             kept at step 8: nobody was told about xmtv
-     the same in "my task", a name that jj prints in quotes          kept at step 8: nobody was told about qorx
-  git commit on a branch, and jj ran in the main folder first        kept at step 8: nobody was told about wkzy
-  work, and jj had to join two commands that ran at once             kept at step 8: nobody was told about rpzy
-  work finished, then rebased onto the newer main                    kept at step 8: nobody was told about uuqs
+  work finished, then jj new <the start>                             kept at step 8: nobody was told about rvst
+     the same in "my task", a name that jj prints in quotes          kept at step 8: nobody was told about sztk
+  git commit on a branch, and jj ran in the main folder first        kept at step 8: nobody was told about uuwt
+  work, and jj had to join two commands that ran at once             kept at step 8: nobody was told about zlrz
+  work finished, then rebased onto the newer main                    kept at step 8: nobody was told about wvwy
   nothing, while the person finished two lines of work               removed
   nothing, while the person reworded their finished change           removed
   nothing, while the person ran jj squash                            removed
   nothing but a fetch in it                                          removed
   nothing but a fetch in the main folder                             removed
-  nothing, and git commit on a branch in the main folder             kept at step 8: nobody was told about snrz
+  nothing but a fetch of 4,000 commits in it                         removed
+  jj new feature-x in it, a branch of the person's from before       removed
+  nothing, and git commit on a branch in the main folder             kept at step 8: nobody was told about vznn
+  jj new in it, on a change that the person made since then and left aside kept at step 8: nobody was told about sqxm
+  a fetch in it, after upstream rewrote the branch below the person's change kept at step 8: nobody was told about vrnm
+ Removing, with files that jj doesn't record
   an ignored file                                                    kept at step 6: not recorded: ignored.txt
      the folder afterwards                                           at its place, and jj works in it
-  a file over 1 MiB                                                  kept at step 5: jj lists a file that it didn't record
   a new file, while automatic tracking is off                        kept at step 5: jj lists a file that it didn't record
-  another workspace changed its change                               kept at step 4: Error: The working copy is stale (not upda
-  someone limited its checkout                                       kept at step 7: someone limited its checkout
   the person's own checkout is limited: the copy has                 d0/0.txt, d0/4.txt, d0/8.txt
      a file outside of that                                          kept at step 6: not recorded: d1/1.txt
      without that file                                               removed
@@ -66,23 +84,68 @@ jj 0.48.0
      someone filled it                                               kept at step 6: not recorded: sub/.git and 13 more
      someone emptied it again                                        removed
   someone made a git repository in it                                kept at step 6: not recorded: clone/.git/HEAD and 17 more
+ The folder stays. The command of the text, and what comes after it
+  a file over 1 MiB                                                  kept at step 5: jj lists a file that it didn't record
+     jj workspace remove <name>                                      exit 0, then: the folder was gone, the rest is cleared, left: nothing
+  an ignored file                                                    kept at step 6: not recorded: ignored.txt
+     jj workspace remove <name>                                      exit 0, then: the folder was gone, the rest is cleared, left: nothing
+  someone limited its checkout                                       kept at step 7: someone limited its checkout
+     jj workspace remove <name>                                      exit 0, then: the folder was gone, the rest is cleared, left: nothing
+  its list of operations was cut                                     kept at step 8: jj's list of operations can't tell
+     jj workspace remove <name>                                      exit 0, then: the folder was gone, the rest is cleared, left: nothing
+  the person moved all their work onto a newer main                  kept at step 4: Error: The working copy is stale
+     jj -R <its path> workspace update-stale                         exit 0, then: removed, left: nothing
+  someone wrote into its change from the main folder. After update-stale kept at step 8: nobody was told about xnrx
+  the workspace was renamed since. The command with the old name     exit 0, the folder is there
+     with the name that jj has now                                   exit 0, the folder is gone
+  the person ran jj workspace forget                                 kept at step 1: jj has another name for this folder: none
+     a command for it                                                None
+  a day later the disk doesn't let one of two folders go             repo-wt-task.removed-c77fb6 couldn't be deleted: Permission denied; deleted
+     the next time                                                   deleted, records left: 0
+  the same title twice, the second one's removal stopped, the first one's day is over deleted, the second: jj works, git works
+  the person moved the repository                                    kept: the repository isn't at its place any more. It says: the repository isn't at its place any more, so its copies stay
+     it's back                                                       removed
  Something arrives while Kiro Crew removes it
   an edit after the checks                                           removed, jj has it: True, a day later: kept: d0/0.txt
   an ignored file after the checks                                   removed, a day later: kept: ignored.txt
   an ignored file, an hour later                                     removed, a day later: kept: d1/ignored.txt
   a program writes to the old place                                  removed, and it reads: ['No such file or directory']
-  a program makes the old folder again                               removed, its file is there: True, a day later: deleted, left: nothing
+  a program makes the old folder again                               removed, its file is there: True, a day later: deleted, left: git's entry
+     the same title, once that folder is gone                        not made: git still has an entry for that place. To remove it: git worktree remove repo-wt-task
+     the same title in the end                                       works
   the same, and the copy has to stay                                 kept at step 6: not recorded: ignored.txt, under its new name: something else is at the old place
      once the old place is free                                      the copy is back
  Names and lists that someone else changed
   two copies swapped their names                                     kept at step 1: jj has another name for this folder: other...
      the other one's ignored file                                    there
-  the person ran jj workspace forget                                 kept at step 1: jj has another name for this folder: none
-  the person deleted the folder                                      the folder was gone, the rest is cleared, work is in oqkt, left: nothing
+  the person deleted the folder                                      the folder was gone, the rest is cleared, work is in kwzv, left: nothing
      the same title again                                            works
   work finished, then jj op abandon in it                            kept at step 8: jj's list of operations can't tell
   work finished, then jj op abandon in the main folder               kept at step 8: jj's list of operations can't tell
   work finished, then jj op abandon in the middle                    kept at step 8: jj's list of operations can't tell
+ Taking the work over with the card's commands, by what the agent typed in the copy. Each line has the person's side twice: as it was, and changed since
+  jj commit                                                          right | right, after the text for a folder that is out of date
+  jj squash -u                                                       right | right, after the text for a folder that is out of date
+  jj absorb                                                          right | right, after the text for a folder that is out of date
+  jj absorb, jj commit                                               right | right, after the text for a folder that is out of date
+  jj edit @-, and an edit                                            right | right, after the text for a folder that is out of date
+  jj squash -u, jj new 'trunk()'                                     right | right
+  jj commit, then a rebase onto a newer main                         right, after the text for a folder that is out of date | right, after the text for a folder that is out of date
+  jj absorb, jj commit, then that rebase                             right, after the text for a folder that is out of date | right, after the text for a folder that is out of date
+  jj commit, jj describe on the start                                right | right, after the text for a folder that is out of date
+  jj commit, jj abandon of the start                                 right, after the text for a folder that is out of date | right, after the text for a folder that is out of date
+ What can come between
+  the person runs a rebase of all their work after a fetch, jj rebase -s 'roots(trunk()..mutable())' jj in the copy stops. After the commands of the texts the agent's files are all there, taken over with nothing but the agent's files
+  the person runs jj abandon of the start                            jj in the copy stops. After the commands of the texts the agent's files are all there, taken over with nothing but the agent's files
+  the person runs a rebase of one line of work, jj rebase -b @       jj in the copy goes on
+  nobody took it over before the folder was deleted                  the start is there. Somebody does, later: the start is gone, records left: 0
+  somebody gave the start a bookmark                                 a day later: deleted, the bookmark is there
+  the place, then a branch name, as on the card, then jj git push. On the remote finished, the person's finished change
+  the name first, then jj git push. On the remote                    finished, private: start of the separate copy "task"
+  the agent pushes it from the copy, with the setting that jj's help shows refused
+     it moves its work first: jj rebase -s <its first change> -o 'trunk()' finished
+ While three agents work in workspaces of their own
+  8 copies made and removed beside them                              8 made, 8 removed. Two newest operations were joined at least once
 
 ## Without .git
  Making
@@ -90,20 +153,37 @@ jj 0.48.0
      the person's files, current change, index and branches          as before
      new changes in the person's list                                2
      new operations, by the main folder and by the copy              2 and 2
-     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation c0...
+     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation 03...
   from trunk(): its files are those of the start                     True
      the person's files, current change, index and branches          as before
      new changes in the person's list                                1
      new operations, by the main folder and by the copy              2 and 1
-     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation 27...
+     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation d5...
   the person runs jj squash. Then jj status in the copy              The working copy has no changes.
+  the person's change is a merge. The copy has the files of both sides yes
+     taken over with the card's command, the work sits on both       yes
+  the person's own setting records every new file. Has jj new.txt now? no
   a second Kiro Crew tries the same title                            not made: something is at that place already
      the first copy and its ignored file                             as before
-  the main folder is stale                                           not made: Error: The working copy is stale
+  the main folder is out of date                                     not made: Error: The working copy is stale
      what that try left                                              nothing
   Kiro Crew ended, and its jj is still running                       the command from before is still running; not made: something is at that place already
      the same title, once that jj has finished                       made
   Kiro Crew ended, and its command was over before its start was noted made
+ Someone clears a half-made copy by hand and puts something of their own there, and the disk gives it the same number
+     a folder with one file                                          there: a half-made copy stays, because of what is in it: notes.txt
+     a git clone of the project                                      there: a half-made copy stays, because of what is in it: .git/COMMIT_EDITMSG
+     a jj clone of it                                                there: a half-made copy stays, because of what is in it: another workspace
+     a workspace                                                     there: a half-made copy stays, because of what is in it: another workspace
+     once their file is somewhere else                               it was kept: True. The same title: works
+ The records
+     missing                                                         the copy and its newest file stay, another copy: made
+     empty                                                           the copy and its newest file stay, another copy: made. It says: the records can't be read. The copies from before stay, and the old file is kept
+     half written                                                    the copy and its newest file stay, another copy: made. It says: the records can't be read. The copies from before stay, and the old file is kept
+     an unknown state                                                the copy and its newest file stay, another copy: made. It says: one record says 'waiting', which this version doesn't know. That copy stays
+     an older one, from before the copy was ready                    the copy and its newest file stay, another copy: made. It says: a half-made copy stays, because of what is in it: newest.txt
+     the right one again                                             kept at step 8: nobody was told about nopv
+  three programs with the same records make a copy at once           3 made, 3 in the records
  Removing
   nothing was done in it                                             removed, left: nothing, a day later: deleted
      the person's files, current change, index and branches          as before
@@ -111,51 +191,94 @@ jj 0.48.0
   the same, and it started from trunk()                              removed, left: nothing, a day later: deleted
      the person's files, current change, index and branches          as before
      the same title again                                            works
-  work finished with jj commit                                       kept at step 8: nobody was told about xzql
+  work finished with jj commit                                       kept at step 8: nobody was told about mpny
      the person has its ID now                                       removed, left: nothing, a day later: deleted
      the work                                                        found again by that ID
-  someone pushes the work, with the setting that jj's help shows     refused
-  the person takes the work over: their finished change, the work    finished.txt and work.txt
-     a day later                                                     deleted, the copy's start is gone
-  a new file                                                         kept at step 8: nobody was told about nwnw
+  a new file                                                         kept at step 8: nobody was told about rzqn
      the person has its ID now                                       removed
      what their list says about it                                   wip: left in the separate copy "task"
-  work folded into the start with jj squash                          kept at step 8: nobody was told about kmmk
-  work finished, then jj new <the start>                             kept at step 8: nobody was told about vkwp
-     the same in "my task", a name that jj prints in quotes          kept at step 8: nobody was told about sxyk
-  work, and jj had to join two commands that ran at once             kept at step 8: nobody was told about ryow
-  work finished, then rebased onto the newer main                    kept at step 8: nobody was told about sxvy
+  work finished, then jj new <the start>                             kept at step 8: nobody was told about rvvu
+     the same in "my task", a name that jj prints in quotes          kept at step 8: nobody was told about lplx
+  work, and jj had to join two commands that ran at once             kept at step 8: nobody was told about usqy
+  work finished, then rebased onto the newer main                    kept at step 8: nobody was told about kuqz
   nothing, while the person finished two lines of work               removed
   nothing, while the person reworded their finished change           removed
   nothing, while the person ran jj squash                            removed
   nothing but a fetch in it                                          removed
   nothing but a fetch in the main folder                             removed
+  nothing but a fetch of 4,000 commits in it                         removed
+  jj new feature-x in it, a branch of the person's from before       removed
+  jj new in it, on a change that the person made since then and left aside kept at step 8: nobody was told about yrkq
+  a fetch in it, after upstream rewrote the branch below the person's change kept at step 8: nobody was told about suyt
+ Removing, with files that jj doesn't record
   an ignored file                                                    kept at step 6: not recorded: ignored.txt
      the folder afterwards                                           at its place, and jj works in it
-  a file over 1 MiB                                                  kept at step 5: jj lists a file that it didn't record
   a new file, while automatic tracking is off                        kept at step 5: jj lists a file that it didn't record
-  another workspace changed its change                               kept at step 4: Error: The working copy is stale (not upda
-  someone limited its checkout                                       kept at step 7: someone limited its checkout
   the person's own checkout is limited: the copy has                 d0/0.txt, d0/4.txt, d0/8.txt
      a file outside of that                                          kept at step 6: not recorded: d1/1.txt
      without that file                                               removed
   someone made a git repository in it                                kept at step 6: not recorded: clone/.git/HEAD and 17 more
+  someone typed git init in the copy itself                          kept at step 6: not recorded: .git/HEAD and 17 more
+ The folder stays. The command of the text, and what comes after it
+  a file over 1 MiB                                                  kept at step 5: jj lists a file that it didn't record
+     jj workspace remove <name>                                      exit 0, then: the folder was gone, the rest is cleared, left: nothing
+  an ignored file                                                    kept at step 6: not recorded: ignored.txt
+     jj workspace remove <name>                                      exit 0, then: the folder was gone, the rest is cleared, left: nothing
+  someone limited its checkout                                       kept at step 7: someone limited its checkout
+     jj workspace remove <name>                                      exit 0, then: the folder was gone, the rest is cleared, left: nothing
+  its list of operations was cut                                     kept at step 8: jj's list of operations can't tell
+     jj workspace remove <name>                                      exit 0, then: the folder was gone, the rest is cleared, left: nothing
+  the person moved all their work onto a newer main                  kept at step 4: Error: The working copy is stale
+     jj -R <its path> workspace update-stale                         exit 0, then: removed, left: nothing
+  someone wrote into its change from the main folder. After update-stale kept at step 8: nobody was told about wupm
+  the workspace was renamed since. The command with the old name     exit 0, the folder is there
+     with the name that jj has now                                   exit 0, the folder is gone
+  the person ran jj workspace forget                                 kept at step 1: jj has another name for this folder: none
+     a command for it                                                None
+  a day later the disk doesn't let one of two folders go             repo-wt-task.removed-2c0097 couldn't be deleted: Permission denied; deleted
+     the next time                                                   deleted, records left: 0
+  the same title twice, the second one's removal stopped, the first one's day is over deleted, the second: jj works
+  the person moved the repository                                    kept: the repository isn't at its place any more. It says: the repository isn't at its place any more, so its copies stay
+     it's back                                                       removed
  Something arrives while Kiro Crew removes it
   an edit after the checks                                           removed, jj has it: True, a day later: kept: d0/0.txt
   an ignored file after the checks                                   removed, a day later: kept: ignored.txt
   an ignored file, an hour later                                     removed, a day later: kept: d1/ignored.txt
   a program writes to the old place                                  removed, and it reads: ['No such file or directory']
   a program makes the old folder again                               removed, its file is there: True, a day later: deleted, left: nothing
+     the same title in the end                                       works
   the same, and the copy has to stay                                 kept at step 6: not recorded: ignored.txt, under its new name: something else is at the old place
      once the old place is free                                      the copy is back
  Names and lists that someone else changed
   two copies swapped their names                                     kept at step 1: jj has another name for this folder: other...
      the other one's ignored file                                    there
-  the person ran jj workspace forget                                 kept at step 1: jj has another name for this folder: none
-  the person deleted the folder                                      the folder was gone, the rest is cleared, work is in lzxp, left: nothing
+  the person deleted the folder                                      the folder was gone, the rest is cleared, work is in ukqy, left: nothing
      the same title again                                            works
   work finished, then jj op abandon in it                            kept at step 8: jj's list of operations can't tell
   work finished, then jj op abandon in the main folder               kept at step 8: jj's list of operations can't tell
   work finished, then jj op abandon in the middle                    kept at step 8: jj's list of operations can't tell
+ Taking the work over with the card's commands, by what the agent typed in the copy. Each line has the person's side twice: as it was, and changed since
+  jj commit                                                          right | right, after the text for a folder that is out of date
+  jj squash -u                                                       right | right, after the text for a folder that is out of date
+  jj absorb                                                          right | right, after the text for a folder that is out of date
+  jj absorb, jj commit                                               right | right, after the text for a folder that is out of date
+  jj edit @-, and an edit                                            right | right, after the text for a folder that is out of date
+  jj squash -u, jj new 'trunk()'                                     right | right
+  jj commit, then a rebase onto a newer main                         right, after the text for a folder that is out of date | right, after the text for a folder that is out of date
+  jj absorb, jj commit, then that rebase                             right, after the text for a folder that is out of date | right, after the text for a folder that is out of date
+  jj commit, jj describe on the start                                right | right, after the text for a folder that is out of date
+  jj commit, jj abandon of the start                                 right, after the text for a folder that is out of date | right, after the text for a folder that is out of date
+ What can come between
+  the person runs a rebase of all their work after a fetch, jj rebase -s 'roots(trunk()..mutable())' jj in the copy stops. After the commands of the texts the agent's files are all there, taken over with nothing but the agent's files
+  the person runs jj abandon of the start                            jj in the copy stops. After the commands of the texts the agent's files are all there, taken over with nothing but the agent's files
+  the person runs a rebase of one line of work, jj rebase -b @       jj in the copy goes on
+  nobody took it over before the folder was deleted                  the start is there. Somebody does, later: the start is gone, records left: 0
+  somebody gave the start a bookmark                                 a day later: deleted, the bookmark is there
+  the place, then a branch name, as on the card, then jj git push. On the remote finished, the person's finished change
+  the name first, then jj git push. On the remote                    finished, private: start of the separate copy "task"
+  the agent pushes it from the copy, with the setting that jj's help shows refused
+     it moves its work first: jj rebase -s <its first change> -o 'trunk()' finished
+ While three agents work in workspaces of their own
+  8 copies made and removed beside them                              8 made, 8 removed. Two newest operations were joined at least once
 
 Every answer is as wanted.

@@ -12,6 +12,7 @@ from pathlib import Path
 
 JJ = str(Path(sys.argv[1]).resolve())
 READ, LOOK = ("--ignore-working-copy", "--at-operation=@"), ("--no-integrate-operation",)
+NEW_FILES_TOO = "--config=snapshot.auto-track='all()'"
 
 
 def main(top):
@@ -52,8 +53,8 @@ def main(top):
         store = repo / ".jj" / "repo" / "store"
         git_dir = (store / (store / "git_target").read_text().strip()).resolve()
         said = []
-        for how in (READ, LOOK):
-            commit = jj(repo, *how, "log", "--no-graph", "-r", "@", "-T", "commit_id").stdout
+        for how, settings in ((READ, ()), (LOOK, (NEW_FILES_TOO,))):
+            commit = jj(repo, *how, "log", "--no-graph", "-r", "@", "-T", "commit_id", *settings).stdout
             said.append(git(top, f"--git-dir={git_dir}", "rev-parse", f"{commit}^{{tree}}") == right)
         print(f"   {'with .git' if kind == '--colocate' else 'without .git':14} a read has it: {said[0]!s:5} | a look has it: {said[1]}")
 

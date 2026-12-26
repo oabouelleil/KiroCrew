@@ -2,22 +2,22 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
 
 ## A repository with .git
    a look, nothing edited
-      exit 0, shows: rqys:
+      exit 0, shows: voxu:
       changed: nothing
    only a new file. A look
-      exit 0, shows: rqys:, not tracked yet: new.txt
+      exit 0, shows: voxu:, not tracked yet: new.txt
       changed: nothing
    and one file edited, one ignored. A read
-      exit 0, shows: rqys:
+      exit 0, shows: voxu:
       changed: nothing
    a look
-      exit 0, shows: rqys: M a.txt, not tracked yet: new.txt
+      exit 0, shows: voxu: M a.txt, not tracked yet: new.txt
       changed: jj's own refs in the git store (5 -> 6), files in jj's own store (9 -> 11)
    a file over 1 MiB added. A look
-      exit 0, shows: rqys: M a.txt, not tracked yet: big.bin, new.txt
+      exit 0, shows: voxu: M a.txt, not tracked yet: big.bin, new.txt
       changed: files in jj's own store (11 -> 12)
    then an ordinary jj command
-      exit 0, shows: rqys: M a.txt, A new.txt
+      exit 0, shows: voxu: M a.txt, A new.txt
       changed: the list of operations, jj's working copy state, git's index, jj's own refs in the git store (6 -> 7), files in jj's own store (12 -> 14)
       two versions of one change: no
    another workspace gave the parent another text. A look
@@ -27,22 +27,22 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
 
 ## A repository without .git
    a look, nothing edited
-      exit 0, shows: tpml:
+      exit 0, shows: wzxr:
       changed: nothing
    only a new file. A look
-      exit 0, shows: tpml:, not tracked yet: new.txt
+      exit 0, shows: wzxr:, not tracked yet: new.txt
       changed: nothing
    and one file edited, one ignored. A read
-      exit 0, shows: tpml:
+      exit 0, shows: wzxr:
       changed: nothing
    a look
-      exit 0, shows: tpml: M a.txt, not tracked yet: new.txt
+      exit 0, shows: wzxr: M a.txt, not tracked yet: new.txt
       changed: jj's own refs in the git store (5 -> 6), files in jj's own store (9 -> 11)
    a file over 1 MiB added. A look
-      exit 0, shows: tpml: M a.txt, not tracked yet: big.bin, new.txt
+      exit 0, shows: wzxr: M a.txt, not tracked yet: big.bin, new.txt
       changed: files in jj's own store (11 -> 12)
    then an ordinary jj command
-      exit 0, shows: tpml: M a.txt, A new.txt
+      exit 0, shows: wzxr: M a.txt, A new.txt
       changed: the list of operations, jj's working copy state, jj's own refs in the git store (6 -> 7), files in jj's own store (12 -> 14)
       two versions of one change: no
    another workspace gave the parent another text. A look
@@ -84,8 +84,8 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
 
 ## What stays behind: five looks, over a second apart, with one edit that isn't recorded
    with .git
-      jj's own refs in the git store: 35, 36, 37, 38, 39, 40
-      files in jj's own store: 56, 58, 60, 62, 64, 66
+      jj's own refs in the git store: 34, 35, 36, 37, 38, 39
+      files in jj's own store: 55, 57, 59, 61, 63, 65
       change IDs: 1, commit IDs: 5
       after jj util gc --expire=now: 18 jj's own refs in the git store, 31 files in jj's own store
    without .git
@@ -93,3 +93,20 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
       files in jj's own store: 33, 35, 37, 39, 41, 43
       change IDs: 1, commit IDs: 5
       after jj util gc --expire=now: 16 jj's own refs in the git store, 31 files in jj's own store
+
+   All files on disk, counted over 20 edits with one command after each. For each edit there stay:
+      with .git,    a.txt edited:         a look 9 files (5 in .jj, 4 in .git), an ordinary jj status 9 files (5 in .jj, 4 in .git)
+      with .git,    one/two/a.txt edited: a look 11 files (5 in .jj, 6 in .git), an ordinary jj status 11 files (5 in .jj, 6 in .git)
+      without .git, a.txt edited:         a look 9 files (9 in .jj, 0 in .git), an ordinary jj status 9 files (9 in .jj, 0 in .git)
+      without .git, one/two/a.txt edited: a look 11 files (11 in .jj, 0 in .git), an ordinary jj status 11 files (11 in .jj, 0 in .git)
+
+## Where the settings stand. The person's own say auto-track = "all()", and there is a new file. Does jj take it?
+   none: --config=snapshot.auto-track='none()'. mark: another --config, kirocrew.run=1. file: a --config-file that says "all()" too
+   in front of the subcommand   after it           a look             jj workspace add
+   none                         -                  no                 no
+   none                         mark               yes, stored        yes, in the person's change
+   none                         file               no                 no
+   -                            none, file         yes, stored        yes, in the person's change
+   -                            none, mark         no                 no
+   -                            file, mark, none   no                 no
+   jj stopped or gave a warning in 0 of these

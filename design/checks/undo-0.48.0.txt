@@ -64,8 +64,100 @@ jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
    reconcile divergent operations: exit 1: Error: Cannot revert a merge operation
    (the first one): exit 1: Error: Cannot revert root operation
 
-## 4. Taking back what one turn did to files. The look at the start of the turn gives an ID, and jj restore uses it
-   with    .git, the agent only edited                : the turn changed ['A', 'agent.txt', 'M', 'both.txt', 'M', 'mine.txt']; jj restore exit 0 : both.txt is 'before the turn', the agent's files gone: True, mine, open and after there: True, versions: 1
-   with    .git, the agent ran jj commit in the middle: the turn changed ['A', 'agent-2.txt', 'A', 'agent.txt', 'M', 'both.txt', 'M', 'mine.txt']; jj restore exit 0 : both.txt is 'before the turn', the agent's files gone: True, mine, open and after there: True, versions: 1
-   without .git, the agent only edited                : the turn changed ['A', 'agent.txt', 'M', 'both.txt', 'M', 'mine.txt']; jj restore exit 0 : both.txt is 'before the turn', the agent's files gone: True, mine, open and after there: True, versions: 1
-   without .git, the agent ran jj commit in the middle: the turn changed ['A', 'agent-2.txt', 'A', 'agent.txt', 'M', 'both.txt', 'M', 'mine.txt']; jj restore exit 0 : both.txt is 'before the turn', the agent's files gone: True, mine, open and after there: True, versions: 1
+## 4. Taking back what one turn did to files, with a look at its start and one at its end
+   A look: jj --no-integrate-operation status --config=snapshot.auto-track='none()'. Its lines with ? are new files that jj doesn't track yet.
+   The turn's list: jj diff --from 'at_operation(<start>, @)' --to @ -T 'source.path() ++ "\n" ++ target.path() ++ "\n"', read at the operation of the look at the end, and the new files that this look names.
+   The rule: what the look at the start calls new was there before the turn, and isn't in the list. A name that ends with / stands for everything in that folder.
+   Two looks without none() copy the new files into jj's store, and need no rule.
+   Then jj restore --from 'at_operation(<start>, @)' --into @, with every file in the list as root-file:"<file>" and every folder as root:"<folder>/", but not mine.txt, which the person edited meanwhile.
+   with .git, the agent only edited. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/, mine.txt, notes/, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   with .git, the agent ran jj status in the middle. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt, notes/open.txt, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   with .git, the agent ran jj commit in the middle. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt, notes/open.txt, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   without .git, the agent only edited. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/, mine.txt, notes/, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   without .git, the agent ran jj status in the middle. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt, notes/open.txt, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+   without .git, the agent ran jj commit in the middle. New at the start: notes/, open.txt
+      with the rule:        the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: notes/agent.txt, the person's files that leave the disk: none, versions: 1
+      without the rule:     the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt, notes/open.txt, open.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: open.txt, notes/open.txt, versions: 1
+         they come back with jj restore --from 'at_operation(<the operation before that restore>, @)': True
+      looks without none(): the list: agent-2.txt, agent.txt, both.txt, made/agent.txt, mine.txt, notes/agent.txt. jj restore: exit 0, both.txt is 'before the turn', the agent's files that stay: none, the person's files that leave the disk: none, versions: 1
+
+   The agent renamed a file that jj knows, a.txt, to z.txt. Is it back under its old name?
+      the list above, the agent only edited: the list: a.txt, z.txt; after jj restore, on the disk: a.txt
+      the list above, the agent ran jj status in the middle: the list: a.txt, z.txt; after jj restore, on the disk: a.txt
+      the list above, the agent ran jj commit in the middle: the list: a.txt, z.txt; after jj restore, on the disk: a.txt
+      jj diff --name-only, the agent only edited: the list: a.txt, z.txt; after jj restore, on the disk: a.txt
+      jj diff --name-only, the agent ran jj status in the middle: the list: z.txt; after jj restore, on the disk: NOTHING, it is gone under both names
+      jj diff --name-only, the agent ran jj commit in the middle: the list: z.txt; after jj restore, on the disk: NOTHING, it is gone under both names
+
+   The agent made a new folder. How must jj restore name it?
+      root-file:"made/": the list: made/; exit 0; made/new.txt STAYS on the disk
+      root:"made/": the list: made/; exit 0; made/new.txt leaves the disk
+
+   jj restore with no file name, as when the list is empty: what the person edited meanwhile is GONE from the disk
+
+   A new file of the person, draft.txt, was there before the turn. Then the agent changed it. Can the list tell, and does the old text come back?
+   with the two looks above
+      left alone, no jj command in the turn: draft.txt has the size and time of before; the list: empty, there before the turn: draft.txt
+      left alone, jj status after that: draft.txt has the size and time of before; the list: empty, there before the turn: draft.txt
+      left alone, jj status before that: draft.txt has the size and time of before; the list: empty, there before the turn: draft.txt
+      edited, no jj command in the turn: draft.txt has another size or time; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, no operation has it
+      edited, jj status after that: draft.txt has another size or time; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, no operation has it
+      edited, jj status before that: draft.txt has another size or time; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, jj restore brings it back from the list of operations
+      deleted, no jj command in the turn: draft.txt isn't on the disk; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, no operation has it
+      deleted, jj status after that: draft.txt isn't on the disk; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, no operation has it
+      deleted, jj status before that: draft.txt isn't on the disk; the list: empty, there before the turn: draft.txt; the old text: not copied by the look, jj restore brings it back from the list of operations
+      moved, no jj command in the turn: draft.txt isn't on the disk; the list: moved.txt, there before the turn: draft.txt; after taking the list back, its text is nowhere on the disk; the old text: not copied by the look, jj restore brings it back from the list of operations, as moved.txt
+      moved, jj status after that: draft.txt isn't on the disk; the list: moved.txt, there before the turn: draft.txt; after taking the list back, its text is nowhere on the disk; the old text: not copied by the look, jj restore brings it back from the list of operations, as moved.txt
+      moved, jj status before that: draft.txt isn't on the disk; the list: moved.txt, there before the turn: draft.txt; after taking the list back, its text is nowhere on the disk; the old text: not copied by the look, jj restore brings it back from the list of operations, as moved.txt
+   with two looks that copy new files too, so without none()
+      left alone, no jj command in the turn: draft.txt has the size and time of before; the list: empty
+      left alone, jj status after that: draft.txt has the size and time of before; the list: empty
+      left alone, jj status before that: draft.txt has the size and time of before; the list: empty
+      edited, no jj command in the turn: draft.txt has another size or time; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      edited, jj status after that: draft.txt has another size or time; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      edited, jj status before that: draft.txt has another size or time; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      deleted, no jj command in the turn: draft.txt isn't on the disk; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      deleted, jj status after that: draft.txt isn't on the disk; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      deleted, jj status before that: draft.txt isn't on the disk; the list: draft.txt; the old text: copied by the look, jj restore brings it back from the look at the start
+      moved, no jj command in the turn: draft.txt isn't on the disk; the list: draft.txt, moved.txt; after taking the list back, its text is on the disk; the old text: copied by the look, jj restore brings it back from the look at the start
+      moved, jj status after that: draft.txt isn't on the disk; the list: draft.txt, moved.txt; after taking the list back, its text is on the disk; the old text: copied by the look, jj restore brings it back from the look at the start
+      moved, jj status before that: draft.txt isn't on the disk; the list: draft.txt, moved.txt; after taking the list back, its text is on the disk; the old text: copied by the look, jj restore brings it back from the look at the start
+
+## 5. The message of the undo button. It says: stop if jj says "divergent", "conflict" or "Nothing changed"
+   1: jj --no-integrate-operation op revert <ID>. 2: jj --ignore-working-copy op show <trial ID> --summary. 3: jj op revert <ID>
+   96 cases: 48 with .git and the same without. After 1 and 2, the list of operations, the files, jj's own state, git's branches and its HEAD were as before in 96
+   really two versions: 22 cases. "divergent" is in what 1 prints in 0, in what 2 prints in 22, in what 3 prints in 0. The message says stop in 22
+   really a new conflict: 4 cases. "conflict" is in what 1 prints in 4, in what 2 prints in 4, in what 3 prints in 4. The message says stop in 4
+   really nothing changed: 12 cases. "Nothing changed" is in what 1 prints in 2, in what 2 prints in 0, in what 3 prints in 2. The message says stop in 2
+      it doesn't say stop: jj new, then not recorded
+      it doesn't say stop: jj new, then edit
+      it doesn't say stop: jj new, then same file
+      it doesn't say stop: jj new, then squash
+      it doesn't say stop: jj bookmark create, then the bookmark deleted again, and an edit not recorded
+   really one version, and something changed: 58 cases. None of the words in 54
+      it says stop, and needn't: jj describe -m "Fix a conflict ...", then nothing ("conflict")
+      it says stop, and needn't: jj describe, in a change that has a conflict already, then nothing ("conflict")
+   What tells the 10 silent ones: 2 prints nothing below its line "args:" in 10 of them, and in 0 of the 84 where something changed
+   A better message: stop if 1 names no trial or says "New conflicts appeared", or if 2 says "(divergent)" with the brackets or prints nothing below "args:". It says stop in 22 of 22 with two versions, 4 of 4 with a new conflict, 12 of 12 with nothing changed, and needlessly in 0 of the other 58
+   With edits that jj hadn't recorded, 1 prints two IDs: 20 cases. The last one is the trial. 6 of them end in two versions or a conflict: 2 says so for the last ID in 6, for the first ID in 0
+   3 changed files on the disk in 10 cases. 2 had named each of them in 10

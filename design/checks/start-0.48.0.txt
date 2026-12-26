@@ -1,5 +1,5 @@
 jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
-start: coalesce(trunk() ~ root(), present(main), @- ~ root())
+start: coalesce(trunk() ~ root(), bookmarks(exact:"main"), @- ~ root())
 
 ## jj git init, nothing committed yet
    1 ahead of trunk() and 0 behind
@@ -52,7 +52,16 @@ start: coalesce(trunk() ~ root(), present(main), @- ~ root())
    a sub-agent's copy, from your parent change: exit 0, mine.txt, one.txt
 
 ## no remote, and two jj commands moved the local main at the same time
-   a copy from the first of the three: exit 1, Error: Name `main` is conflicted
+   the first of the three: right left
+   a copy from there: exit 0, left.txt, one.txt, right.txt. That's a merge of the two, so Kiro Crew counts first and makes none
+
+## no remote, and a revset alias of your own that is called main
+   3 ahead of trunk() and 0 behind
+   a copy from trunk(): exit 0, no files
+   the first of trunk(), the local main and your parent change: one
+   a copy from there: exit 0, one.txt
+   a sub-agent's copy, from your parent change: exit 0, mine.txt, one.txt
+   with present(main) in the middle it would be: mine
 
 ## your last finished change has a conflict
    5 ahead of trunk() and 0 behind

@@ -48,6 +48,11 @@ static void remember(pid_t p) {
     if (nseen < 65536) seen[nseen++] = p;
 }
 
+/* It has ended, so its number can go to any other process from now on. That one must never be killed. */
+static void forget(pid_t p) {
+    for (int i = 0; i < nseen; i++) if (seen[i] == p) { seen[i] = seen[--nseen]; return; }
+}
+
 static void text(pid_t p, unsigned long addr, char *out, size_t cap) {
     size_t n = 0;
     out[0] = 0;
@@ -123,12 +128,18 @@ int main(int argc, char **argv) {
         pid_t p = waitpid(-1, &st, __WALL);
         if (p < 0) break;
         if (WIFEXITED(st) || WIFSIGNALED(st)) {
+            forget(p);
             if (p == root) code = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
             continue;
         }
         if (!WIFSTOPPED(st)) continue;
         int sig = WSTOPSIG(st), pass = 0;
         remember(p);
+        if (st >> 8 == (SIGTRAP | PTRACE_EVENT_EXEC << 8)) {
+            unsigned long before = p;  /* a thread that starts a program takes the number of its process */
+            ptrace(PTRACE_GETEVENTMSG, p, 0, &before);
+            if ((pid_t)before != p) forget((pid_t)before);
+        }
         if (sig == (SIGTRAP | 0x80)) {
             struct __ptrace_syscall_info si;
             if (ptrace(PTRACE_GET_SYSCALL_INFO, p, sizeof si, &si) > 0 && si.op == PTRACE_SYSCALL_INFO_ENTRY) {
@@ -141,7 +152,7 @@ int main(int argc, char **argv) {
                         kill(root, SIGTERM);
                     } else if (count == target) {
                         for (int i = 0; i < nseen; i++) kill(seen[i], SIGKILL);
-                        while (waitpid(-1, &st, __WALL) > 0) { }
+                        while ((p = waitpid(-1, &st, __WALL)) > 0) if (WIFSTOPPED(st)) kill(p, SIGKILL);
                         return 137;
                     }
                 }

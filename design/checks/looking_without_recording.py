@@ -3,6 +3,7 @@
     python3 looking_without_recording.py <jj program>
 
 A look is two commands: `jj status` with two options, and one read at the operation that its text names.
+Every setting stands after the subcommand, and `snapshot.auto-track` last. The last part shows why.
 Everything happens in a temporary folder with its own home, jj settings and git settings. No network.
 """
 
@@ -15,7 +16,8 @@ import time
 from pathlib import Path
 
 JJ = str(Path(sys.argv[1]).resolve())
-READ, LOOK = "--ignore-working-copy", ("--no-integrate-operation", "--config=snapshot.auto-track='none()'")
+READ, NONE = "--ignore-working-copy", "--config=snapshot.auto-track='none()'"
+LOOK = ("--no-integrate-operation", "status", NONE)
 FILES = ("log", "--no-graph", "-r", "@", "-T",
          'change_id.shortest(4) ++ ": " ++ self.diff().files().map(|f| f.status_char() ++ " " ++ f.path()).join(", ")')
 PARENT = ("log", "--no-graph", "-r", "@-", "-T", "description.first_line()")
@@ -43,12 +45,16 @@ def main(top):
 
     def look(cwd, *words):
         """What `words` shows, with the files on disk. Third: the files that jj doesn't track yet."""
-        status = jj(cwd, *LOOK, "status")
+        status = jj(cwd, *LOOK)
         if status.returncode:
             return status, "", []
-        kept = re.findall(r"no-integrate-operation was requested: ([0-9a-f]+)", status.stderr)
         new = [line[2:] for line in status.stdout.splitlines() if line.startswith("? ")]
-        return status, jj(cwd, READ, f"--at-operation={kept[-1] if kept else '@'}", *words).stdout.strip(), new
+        return status, read_at_kept(cwd, status, *words), new
+
+    def read_at_kept(cwd, done, *words):
+        """A read at the operation that `done` kept to itself, or at the newest one if there is none."""
+        kept = re.findall(r"no-integrate-operation was requested: ([0-9a-f]+)", done.stderr)
+        return jj(cwd, READ, f"--at-operation={kept[-1] if kept else '@'}", *words).stdout.strip()
 
     def digest(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()[:8] if path.is_file() else "-"
@@ -181,6 +187,51 @@ def main(top):
         jj(repo, "util", "gc", "--expire=now")
         after = state(repo)
         print(f"      after jj util gc --expire=now: {', '.join(f'{after[name]} {name}' for name in COUNTED)}")
+
+    def edited(name, flag, place="a.txt"):
+        repo = top / name
+        jj(top, "git", "init", flag, str(repo))
+        (repo / place).parent.mkdir(parents=True, exist_ok=True)
+        (repo / place).write_text("first\n")
+        jj(repo, "commit", "-m", "first")
+        (repo / place).write_text("edited\n")
+        return repo
+
+    def on_disk(repo):
+        return [sum(p.is_file() for p in (repo / name).rglob("*")) for name in (".jj", ".git")]
+
+    print("\n   All files on disk, counted over 20 edits with one command after each. For each edit there stay:")
+    for flag in ("--colocate", "--no-colocate"):
+        for place in ("a.txt", "one/two/a.txt"):
+            said = []
+            for command in (LOOK, ("status",)):
+                repo = edited(f"count{flag}{len(place)}{len(said)}", flag, place)
+                before = on_disk(repo)
+                for n in range(20):
+                    (repo / place).write_text(f"edit {n}\n")
+                    jj(repo, *command)
+                in_jj, in_git = ((b - a) / 20 for a, b in zip(before, on_disk(repo)))
+                said.append(f"{in_jj + in_git:g} files ({in_jj:g} in .jj, {in_git:g} in .git)")
+            print(f"      {'with .git,' if flag == '--colocate' else 'without .git,':13} {place + ' edited:':21} a look {said[0]}, an ordinary jj status {said[1]}")
+
+    print("\n## Where the settings stand. The person's own say auto-track = \"all()\", and there is a new file. Does jj take it?")
+    print("   none: --config=snapshot.auto-track='none()'. mark: another --config, kirocrew.run=1. file: a --config-file that says \"all()\" too")
+    (top / "jj.toml").write_text((top / "jj.toml").read_text() + '[snapshot]\nauto-track = "all()"\n')
+    (top / "file.toml").write_text('[snapshot]\nauto-track = "all()"\n')
+    settings = {"none": NONE, "mark": "--config=kirocrew.run=1", "file": f"--config-file={top / 'file.toml'}"}
+    warned = 0
+    print(f"   {'in front of the subcommand':28} {'after it':18} {'a look':18} jj workspace add")
+    for front, behind in (("none", ""), ("none", "mark"), ("none", "file"), ("", "none file"), ("", "none mark"), ("", "file mark none")):
+        said = []
+        for start, words in ((("--no-integrate-operation",), ("status",)), ((), ("workspace", "add"))):
+            repo = edited(f"settings-{front}-{behind.replace(' ', '-')}-{words[0]}", "--colocate")
+            (repo / "new.txt").write_text("new\n")
+            done = jj(repo, *start, *(settings[s] for s in front.split()), *words, *(settings[s] for s in behind.split()), *(("--name", "copy", f"{repo}-copy") if words[0] == "workspace" else ()))
+            warned += done.returncode != 0 or "arning" in done.stderr
+            taken = "new.txt" in read_at_kept(repo, done, *FILES)
+            said.append(("yes, stored" if start else "yes, in the person's change") if taken else "no")
+        print(f"   {front or '-':28} {', '.join(behind.split()) or '-':18} {said[0]:18} {said[1]}")
+    print(f"   jj stopped or gave a warning in {warned} of these")
 
 
 with tempfile.TemporaryDirectory(prefix="jj-look-") as folder:

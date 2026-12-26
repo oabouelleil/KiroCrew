@@ -2,7 +2,7 @@
 
 > Working notes on a personal fork. This is not an official Kiro Crew document, and the maintainers have not agreed to anything here.
 
-**Status on 26 December 2026:** version 3 of the design. None of its 42 pull requests is built yet. The 23 small fixes that come first are built, and [the list](pr-plan.md#before-pr-1-one-list) links the 22 that are on the fork. Since version 2, the design was read [from seven points of view](#what-seven-critical-readings-changed). This version has the answers.
+**Status on 26 December 2026:** version 3.1 of the design. Building has begun: the first three of the 42 pull requests are on the fork, all of them [parts of PR 9](pr-plan.md#pr-9-chat-labels-waiting-hints-and-commit-counts). PR 3 is next. The 25 small fixes that come first are built, and [the list](pr-plan.md#before-pr-1-one-list) links the 24 that are on the fork. The design was read [from seven points of view](#what-seven-critical-readings-changed), twice. After version 3, all seven readers said that building can start. This version has what they asked for on the way.
 
 [Kiro Crew](https://github.com/kirodotdev/KiroCrew) runs agents that work on your code, and shows you in a web page what they did. [Jujutsu](https://github.com/jj-vcs/jj), or jj, is a version control tool that keeps its history in a git repository. A jj repository has a `.jj` folder. Often it has a `.git` folder beside it, so that git tools still work. jj calls that *colocated*.
 
@@ -37,28 +37,28 @@ With four edited files, people see this:
 - **The plan.** In a jj repository, the places that show or change your work ask jj, with and without a `.git`. In a git repository every answer stays as it is today, and [a few texts change](#what-changes-if-you-use-only-git).
 - **git stays in 26 places,** such as downloads from GitHub. [The table](version-control-table.md) gives the reason for each. Where jj can't answer, Kiro Crew shows git's view and says so. On Windows that's the normal case: a default install has no sandbox, and Kiro Crew runs its own jj only in one.
 - **How many people this helps.** jj is on [3% of the Arch Linux systems that report their packages](https://pkgstats.archlinux.de/api/packages/jujutsu), and git on 95%. That is enough to say "don't harm jj repositories". It's weak support for full jj screens, which are a bet on a small group. No issue in Kiro Crew asks for jj. The only two pull requests about it come from one contributor.
-- **The size.** Between 12,000 and 43,000 lines, and about 30% of that is code. The rest is tests, translations and docs. The range is wide because nothing of it is built yet. [Each pull request has a range and says what it rests on](pr-plan.md#how-big-and-what-depends-on-what).
+- **The size.** Between 13,500 and 45,000 lines, and about 30% of that is code. The rest is tests, translations and docs. The range is wide because hardly any of it is built yet. It may be too low: PR 9, the first one that is built, has 948 lines, and the guess was 180 to 800. [Each pull request has a range and says what it rests on](pr-plan.md#how-big-and-what-depends-on-what).
 
 **What there is to decide: how far to go.** The owner of this fork decides what gets built, and asked for the third size below. Kiro Crew's maintainers decide what they take. The order is made so that stopping after the first or the second size still leaves something whole.
 
 | | Size | What people who use jj get | What stays as it is |
 |---|---|---|---|
-| **1. Only the small fixes** | About 2,800 lines, all of them built | Kiro Crew protects a jj repository as it does a git one, and several false sentences are gone | The chip and the Git tab still name the commit below yours. Without `.git` there's no Git tab and no separate copy |
-| **2. The smallest useful set:** also #52949, and PR 1 to 4, 9 and 11 | 2,800 to 9,600 lines more, in 12 pull requests, and #52949 | The chip, the project list, the chat labels, and the Git tab's top line and list of changed files are right, with and without `.git`. Agents are told how jj is used | The Git tab's history and "Branch changes", file diffs, and separate copies |
-| **3. All of it** | 11,900 to 43,350 lines, in 42 pull requests. The small fixes and #52949 come on top | Every place that git doesn't have to do | 26 places where git does the work, such as downloads. Where jj can't run or git moved last, git's view and git's copies |
+| **1. Only the small fixes** | About 3,200 lines, all of them built | Kiro Crew protects a jj repository as it does a git one, and several false sentences are gone | The chip and the Git tab still name the commit below yours. Without `.git` there's no Git tab and no separate copy |
+| **2. The smallest useful set:** also #52949, and PR 1 to 4, 9 and 11 | 3,650 to 9,850 lines more, in 12 pull requests, and #52949 | The chip, the project list, the chat labels, and the Git tab's top line and list of changed files are right, with and without `.git`. Agents are told how jj is used | The Git tab's history and "Branch changes", file diffs, and separate copies |
+| **3. All of it** | 13,500 to 45,000 lines, in 42 pull requests. The small fixes and #52949 come on top | Every place that git doesn't have to do | 26 places where git does the work, such as downloads. Where jj can't run or git moved last, git's view and git's copies |
 
-**What happens where.** All of it gets built and tested on the owner's forks, with one branch for each pull request. Upstream gets them one at a time, because it reviews only what is based on its `main`. After stage 2 there's a pause, so that people can use what is there. If the maintainers don't want the rest, 7,000 to 25,900 lines stay on the forks, and their owner has to fit them to every new version of Kiro Crew. That isn't free: five of the files that this work builds on have had 48 commits upstream since 25 November.
+**What happens where.** All of it gets built and tested on the owner's forks, with one branch for each pull request. Upstream gets them one at a time, because it reviews only what is based on its `main`. After stage 2 there's a pause, so that people can use what is there. If the maintainers don't want the rest, 7,750 to 27,300 lines stay on the forks, and their owner has to fit them to every new version of Kiro Crew. That isn't free: five of the files that this work builds on have had 48 commits upstream since 25 November.
 
 ## What will be built, in order
 
 | Stage | What people get | Pull requests | Does it wait for the RFC? | Why it deserves to exist | Where it's weak |
 |---|---|---|---|---|---|
-| Small fixes | Kiro Crew stops deleting or hiding jj work in a few places. 13 of them help git users too | 23 small ones, before PR 1 | No | Each one is a bug today | They stop the worst, and leave the wrong commit on screen |
-| 1. Show the truth | The chip, Git tab, Files, diffs, chat labels and About show jj's answer | [#52949](https://github.com/kirodotdev/KiroCrew/pull/52949), then 1 to 10 | PR 4 to 8 and 10 wait for its first half | Today's screens say things that are false | One more program to check and keep up with, for a small group |
-| 2. Tell the agents | Agents and the pull request skill know jj | 11 and 12 | PR 12 waits for its first half. PR 11 doesn't, and goes early, right after PR 3 and PR 1a | Agents type git commands that do harm in a jj repository | Whether agents do better with it isn't measured yet |
-| 3. Separate copies | Follow-ups, sub-agents, Bots, task runs and Slack channels get a jj workspace | 13 to 17 | **Yes, for its second half,** and a maintainer has to change a [written decision](pr-plan.md#how-they-go-upstream) | Today such a copy has no jj, or no copy is made at all | The largest and riskiest part, because it deletes folders |
-| 4. Kiro Crew's own checkout | Pods, "make live", the Dev Fleet app, updates and contributor checks | 18 to 22 | The ones that read wait for the first half, and the ones that write for the second | Without `.git`, a pod can run an old build and call it current, and `kirocrew update` thinks that Kiro Crew was installed with pip | Only helps people who run Kiro Crew from a jj checkout |
-| 5. Other machines | Remote sessions and cloud crews | 23 and 24 | For its first half, and they go upstream only when someone asks | Without `.git`, launching from a checkout is refused, and nothing warns about unpushed work before a remote folder is deleted | The fewest users |
+| Small fixes | Kiro Crew stops deleting or hiding jj work in a few places. 14 of them help git users too | 25 small ones, before PR 1 | No | Each one is a bug today | They stop the worst, and leave the wrong commit on screen |
+| 1. Show the truth | The chip, Git tab, Files, diffs, chat labels and About show jj's answer | [#52949](https://github.com/kirodotdev/KiroCrew/pull/52949), then 1 to 10 | PR 4 to 8 and 10 wait for phase 1 | Today's screens say things that are false | One more program to check and keep up with, for a small group |
+| 2. Tell the agents | Agents and the pull request skill know jj | 11 and 12 | PR 12 waits for phase 1. PR 11 doesn't, and goes early, right after PR 3 and PR 1a | Agents type git commands that do harm in a jj repository | Whether agents do better with it isn't measured yet |
+| 3. Separate copies | Follow-ups, sub-agents, Bots, task runs and Slack channels get a jj workspace | 13 to 17 | **Yes, for phase 2,** and a maintainer has to change a [written decision](pr-plan.md#how-they-go-upstream) | Today such a copy has no jj, or no copy is made at all | The largest and riskiest part, because it deletes folders |
+| 4. Kiro Crew's own checkout | Pods, "make live", the Dev Fleet app, updates and contributor checks | 18 to 22 | The ones that read wait for phase 1, and the ones that write for phase 2 | Without `.git`, a pod can run an old build and call it current, and `kirocrew update` thinks that Kiro Crew was installed with pip | Only helps people who run Kiro Crew from a jj checkout |
+| 5. Other machines | Remote sessions and cloud crews | 23 and 24 | For phase 1, and they go upstream only when someone asks | Without `.git`, launching from a checkout is refused, and nothing warns about unpushed work before a remote folder is deleted | The fewest users |
 | Last: the terminal | While you type, a popup offers jj's subcommands | 25 | No, but it goes upstream only when someone asks | It does the same for git today | A convenience. Your own shell can do it already, once you have set that up |
 
 Twelve of the 25 numbers are two or three pull requests, such as 1a and 1b. That makes 42.
@@ -78,32 +78,33 @@ This picture shows the order in which they go upstream.
 
 ```mermaid
 flowchart TD
-  first["One list, two at a time:<br/>23 small fixes,<br/>PR 3 and PR 9"]
+  first["One list, two at a time:<br/>25 small fixes,<br/>PR 3 and PR 9"]
   base["#52949, jj in the project<br/>chip, by its own author"]
   early["PR 1, 11 and 2:<br/>one place that runs jj,<br/>the chip, and what<br/>agents are told"]
   box["Test jj in the<br/>strict sandbox"]
-  rfc["The RFC, right away.<br/>1: may Kiro Crew read with jj?<br/>2: may it write with jj?"]
+  rfc["The RFC, right away.<br/>Phase 1: may Kiro Crew<br/>read with jj?<br/>Phase 2: may it write?"]
   reads["PR 4 to 8, 10 and 12a,<br/>later 18 and 21a"]
   writes["PR 13 to 16,<br/>19, 20 and 21b"]
   base --> early
   first --> early
   box --> rfc
   early --> reads
-  rfc -- "yes to 1" --> reads
+  rfc -- "yes to phase 1" --> reads
   reads --> writes
-  rfc -- "yes to 2" --> writes
+  rfc -- "yes to phase 2" --> writes
 ```
 
-In words: [one list](pr-plan.md#before-pr-1-one-list) comes first. It has the small fixes, and PR 3 and PR 9, which don't start jj. The RFC opens right away too, as soon as a test in the strict sandbox has passed. PR 1, 11 and 2 follow once #52949 has merged, and don't need the RFC. What reads with jj waits for a yes to the first question, and what writes with jj for a yes to the second. PR 12b, 17, 23, 24 and 25 go upstream only if someone asks for them. PR 22 needs only a normal review.
+In words: [one list](pr-plan.md#before-pr-1-one-list) comes first. It has the small fixes, and PR 3 and PR 9, which don't start jj. The RFC opens right away too, as soon as a test in the strict sandbox has passed. PR 1, 11 and 2 follow once #52949 has merged, and don't need the RFC. What reads with jj waits for a yes to phase 1, and what writes with jj for a yes to phase 2. PR 12b, 17, 23, 24 and 25 go upstream only if someone asks for them. PR 22 needs only a normal review.
 
 ### What the maintainers are asked
 
-The RFC has two halves, and each can be answered alone. The plan has [all nine questions, with my answer to each](pr-plan.md#what-the-rfc-asks).
+The RFC asks for phase 1 by itself. Phase 2 is in the same text, with an answer of its own. Before either one, only [nine pull requests](pr-plan.md#how-they-go-upstream) go up, and none of them needs the RFC. The plan has [all ten questions, with my answer to each](pr-plan.md#what-the-rfc-asks).
 
 | Question | If they say no |
 |---|---|
-| **1. May Kiro Crew read with jj on more screens?** Does jj belong in its own Git tab? May it run a jj from your home folder there, as it does for the chip? May it [look](#how-it-works) at edits that jj hasn't recorded? | The chip, the small fixes and what agents are told are there all the same. The Git tab goes on naming the commit below yours, and PR 4 to 8 stay on the forks. If only the look is turned down, the tab has jj's names over git's list |
-| **2. May it write with jj?** That means making and removing workspaces for separate copies, and moving your change onto the new version in `kirocrew update` | A separate copy stays a git worktree, as today, and one sentence says that jj doesn't work in it. The update names jj's commands, and you type them |
+| **Phase 1. May Kiro Crew read with jj on more screens?** Does jj belong in its own Git tab? May it run a jj from your home folder there, as it does for the chip? May it [look](#how-it-works) at edits that jj hasn't recorded? | The chip, the small fixes and what agents are told are there all the same. The Git tab goes on naming the commit below yours, and PR 4 to 8 stay on the forks. If only the look is turned down, the tab has jj's names over git's list |
+| **Phase 2. May it write with jj?** That means making and removing workspaces for separate copies, and moving your change onto the new version in `kirocrew update` | A separate copy stays a git worktree, as today, and one sentence says that jj doesn't work in it. The update names jj's commands, and you type them |
+| **Who builds it?** Of another new concept, upstream said that its team designs those itself | Then the branches on the fork are an offer: to take from, or just to read. The small fixes and PR 1 to 3, 9 and 11 don't depend on this |
 
 ## What changes if you use only git
 
@@ -111,9 +112,9 @@ In a repository without a `.jj` folder, jj never starts, and every answer is the
 
 | What | For you |
 |---|---|
-| **Bugs that go away** | 13 of the small fixes help you too. For example, installing an app can't delete a git checkout any more, a conflict is one row and not two, and a folder without a repository no longer says "Working tree clean". [The list](pr-plan.md#before-pr-1-one-list) shows which ones |
+| **Bugs that go away** | 14 of the small fixes help you too. For example, installing an app can't delete a git checkout any more, a conflict is one row and not two, and a folder without a repository no longer says "Working tree clean". [The list](pr-plan.md#before-pr-1-one-list) shows which ones |
 | **A few texts** | Some name jj beside git, such as "it may hold a git or jj repository", when a clean-up keeps a folder. A few texts in Settings, the install guide, the help pages and the contributor guide get lines about jj. Two of the small fixes correct what Bots and goal conductors are told |
-| **What agents are told** | Nothing else changes. PR 11 adds its text only in a jj repository. Everywhere else the prompts, the descriptions of tools and the schedule templates stay the same, letter by letter |
+| **What agents are told** | Four skills get lines about jj: the ones for pull requests, for conductors, for working on Kiro Crew and for updating it. Nothing else changes. PR 11 adds its text only in a jj repository. Everywhere else the prompts, the descriptions of tools and the schedule templates stay the same, letter by letter |
 | **What it costs you** | Nothing with pip or the desktop app. An image for the cloud gets about 35 MB larger, after PR 24. On the way up from a folder, Kiro Crew looks for one more name |
 | **If you tried jj once** and went back to git | You get git's view, with a note that you can close. Kiro Crew's own jj writes nothing there. A setting turns jj's view off for good |
 | **If a teammate uses jj** | Their commits have an extra `change-id` line. They have no sign-off line and no signature unless your teammate set that up, and jj runs no git hooks. That's so today too, and the help page says it |
@@ -136,13 +137,13 @@ flowchart TD
   can -- "yes" --> jj["Show jj's view"]
 ```
 
-In words: only `.git` means that git answers, as today. `.jj` means that jj answers, unless one of three things is in the way. The first one that applies is the one you read. Jj may not run here, for example because another account owns the repository, or it can't see the files right, for example because of Git LFS. Or git moved last. Or there's no jj that works.
+In words: only `.git` means that git answers, as today. `.jj` means that jj answers, unless one of three things is in the way. The first one that applies is the one you read. First, jj may not run here, for example because another account owns the repository, or it can't see the files right, for example because of Git LFS. Or git moved last. Or there's no jj that works.
 
-**How it knows that git moved last:** git keeps a log of every time its current commit moved, with the time. jj marks the lines that it caused. From that log and a few small files, Kiro Crew can nearly always tell. If not, it asks jj [one question](technical-design.md#did-git-move-last). After `git switch`, git's view is shown until jj records something. After a `git commit` where jj had left off, jj's view stays. That also catches people who tried jj once, left the `.jj` folder there and went back to git. When the two can't be told apart, git's view is the answer, because nothing is written there.
+**How it knows that git moved last:** git keeps a log of every time its current commit moved, with the time. jj marks the lines that it caused. From that log and a few small files, Kiro Crew can nearly always tell. If not, it asks jj [one question](technical-design.md#did-git-move-last). After `git switch`, git's view is shown until the next `jj new` or `jj commit`, at the latest. After a `git commit` where jj had left off, jj's view stays. While a git merge or rebase isn't finished, it's git's. The rule also catches people who tried jj once, left the `.jj` folder there and went back to git. When the two can't be told apart, git's view is the answer, because nothing is written there.
 
 **2. When the page looks at your files.** jj learns about an edit when someone runs a jj command, which also records it. So right after an agent has edited files, jj's own list can be empty. jj has [an option](technical-design.md#when-kiro-crew-reads) that compares the files on disk without recording them. This design calls that a *look*.
 
-A look adds nothing to your change, your history or an ordinary push. What it leaves behind is what `jj status` leaves, or less: about five small files in jj's store for each look after an edit. New files are only named, and not copied. Until jj records your newest edits, every look also leaves one commit. It's on no branch, but under a name that only jj uses, and `git log --all` shows it.
+A look adds nothing to your change, your history or an ordinary push. What it leaves behind is what `jj status` leaves, or less: about ten small files for each look after an edit. New files are only named, and not copied, with one exception: when a person starts a [pod](#what-will-be-built-in-order). Until jj records your newest edits, every look also leaves one commit. It's on no branch, but under a name that only jj uses, and `git log --all` shows it.
 
 ```mermaid
 flowchart TD
@@ -170,17 +171,17 @@ flowchart TD
   safe -- "yes" --> day["jj forgets the workspace.<br/>A day later the folder<br/>is deleted"]
 ```
 
-In words: an agent starts only in a copy that was checked. To remove one, Kiro Crew gives the folder another name, so nothing can arrive there unseen. Then it checks that jj has every file, and that you were told about every change. Any doubt, and the folder gets its old name back. The changes themselves stay in your repository. If Kiro Crew is stopped half way, it [finishes or undoes that step](technical-design.md#after-a-stop) the next time.
+In words: an agent starts only in a copy that was checked. Kiro Crew looks through a half-made one before it takes it back, and keeps it if anything else is in it. After each of the agent's turns, the copy's start is put back as it was made, so that no fix gets lost in there. To remove a copy, Kiro Crew gives the folder another name, so nothing can arrive there unseen. Then it checks that jj has every file, and that you were told about every change. Any doubt, and the folder gets its old name back. The changes themselves stay in your repository. If Kiro Crew is stopped half way, it [finishes or undoes that step](technical-design.md#after-a-stop) the next time.
 
 ## Decisions
 
 | Decision | Why | What was rejected |
 |---|---|---|
-| **Ask jj in every jj repository,** with and without `.git` | The owner of this fork asked for it: git's answers in a jj repository don't count as jj support. And git is wrong about which commit you're in, in a merge, and after a conflict | jj's names over git's list of files. For most lists that's enough, so it's the first half of PR 4. Asking jj only where `.git` is missing: jj [has made a `.git` by default](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L2149) since October 2025, so most newer repositories would keep the wrong picture |
+| **Ask jj in every jj repository,** with and without `.git` | The owner of this fork asked for it: git's answers in a jj repository don't count as jj support. And git is wrong about which commit you're in, in a merge, and after a conflict | jj's names over git's list of files. For most lists that's enough, so that's PR 4a. Asking jj only where `.git` is missing: jj [has made a `.git` by default](https://github.com/jj-vcs/jj/blob/7a99cd56a23b4eb4a1254e843ca49e687505a12d/CHANGELOG.md?plain=1#L2149) since October 2025, so most newer repositories would keep the wrong picture |
 | **The nearest `.jj` or `.git` decides. In the same folder `.jj` wins, unless git moved last** | It fits all [six kinds of checkout](technical-design.md#six-kinds-of-checkout) | "`.jj` always wins". In a test, someone who had tried jj and gone back to git was shown an old commit |
 | **Where jj can't answer, show git's view and say so.** Without `.git`, show the reason | A wrong "clean" is worse than no answer. [Each case](technical-design.md#what-can-go-wrong) has its own text, and one list says which reason wins | Hiding the panel, or a silent fallback |
 | **A setting turns jj's view off** (PR 1b) | Someone may want git's view in a repository that has a `.jj` | Removing the `.jj` folder as the only way out |
-| **Kiro Crew's own jj [writes only where jj answers](technical-design.md#writing).** Elsewhere, if there is a `.git`, a separate copy and the update stay git's, as today | In a test, someone had tried jj once and gone back to git. After jj had made a copy for them, their next `git commit -a` took along a file that they never added. **The price:** after an agent types `git switch`, a jj user's next copy is a git worktree, until jj records something. The owner of this fork asked for native jj, and for that moment this isn't it | Writing with jj there too. Making no copy there, which takes away what works today |
+| **Kiro Crew's own jj [writes only where jj answers](technical-design.md#writing).** Elsewhere, if there is a `.git`, a separate copy and the update stay git's, as today | In a test, someone had tried jj once and gone back to git. After jj had made a copy for them, their next `git commit -a` took along a file that they never added. **The price:** after an agent types `git switch`, a jj user's next copy is a git worktree, until the next `jj new` or `jj commit` at the latest. The owner of this fork asked for native jj, and for that moment this isn't it | Writing with jj there too. Making no copy there, which takes away what works today |
 | **Ask in an RFC first, about reading too** | Upstream parks issues for changes of this kind and invites an RFC, and its review blocks code without one | An issue for stages 1 and 2, as version 2 planned |
 | **Build on open pull request #52949** and keep its authors' commits | It already finds, checks and runs jj for the project chip. On today's `main` its tests pass once [four small things](pr-plan.md#the-base-pull-request-52949) are added, on jj 0.47.1 and 0.48.0 | A second pull request for the same thing |
 | **The page shows your newest edits and doesn't record them** | Your repository shouldn't change because a page is open. [Tested](checks/README.md) on both versions: after a look, the change, history, operations, branches and files were the same | Recording on a timer. Showing only what jj has recorded, which is empty right after an agent edits files. That's what is left [if a look fails](technical-design.md#if-a-look-fails) and there is no `.git` |
@@ -189,7 +190,7 @@ In words: an agent starts only in a copy that was checked. To remove one, Kiro C
 | **A copy never sits on a change of yours.** If you could still rewrite its start, it gets [a start of its own](technical-design.md#making-a-workspace) | Otherwise your own `jj squash` can stop jj in the copy. That happened after six of nine everyday commands. **The price:** one more row in your `jj log` while the copy lasts | A lock, which holds back only the agent. One hidden workspace from which Kiro Crew makes all copies. In a test it missed a `git commit` that jj hadn't seen, and in a repository copied with `cp -r` it made the copy in the original |
 | **Copies for new work start from `trunk()`:** follow-ups, Bots and Slack channels. **Sub-agents and task runs start from your last finished change,** the one below yours | That's what they do in git today. Without a remote, `trunk()` is an empty commit. In a test, a copy from there had no files, and jj called it a success. So then the first group starts from your local `main`, or else from your last finished change too. If nothing is finished yet, no copy is made for either group, and the text says why | One start for all of them |
 | **A folder is deleted only when jj has recorded every file in it,** and when you were told about every change that was made there. One ignored file, such as build output, is enough to keep it | `jj workspace remove` deletes ignored files without a word, and it deletes whatever folder has that workspace's name by then. So Kiro Crew [never runs it](technical-design.md#removing-a-workspace) | Trusting jj's exit code. It was 0 when a file was lost |
-| **"Ask the agent to undo" takes back one operation, or what one turn did to your files,** and tries it first. It writes a message for your agent, and you send it or don't | Someone else may have worked since. In 44 cases, [the trial](technical-design.md#undo) always said what would really happen | `jj op restore`. It also drops what other workspaces did after that point. Plain `jj undo`, which can take your newest edits off the disk |
+| **"Ask the agent to undo" takes back one operation, or what one turn did to your files,** and tries it first. It writes a message for your agent, and you send it or don't | Someone else may have worked since. In 96 cases, [the trial](technical-design.md#undo) always said what would really happen. The message has four signs at which the agent stops | `jj op restore`. It also drops what other workspaces did after that point. Plain `jj undo`, which can take your newest edits off the disk |
 | **`kirocrew update` moves your own changes onto the new version,** after a trial. If one doesn't fit, it stops, as today | So the new version runs with your changes in it | A new change beside yours, as version 2 planned. It took your changes out of the running version |
 | **Apps ask fixed questions and never run jj** | The parts of an app that do the work run in a sandbox where Kiro Crew refuses to start jj | A function that takes any jj command from a list, as version 2 had. [It would have been refused](technical-design.md#what-apps-can-call) where apps need it |
 | **jj 0.47.1 or later** | 0.47.0 fixed three timing bugs between jj and git, and 0.47.1 came out the same day. Homebrew, cargo, mise and jj's own downloads have it. No released Debian or Ubuntu does | 0.46.0. It has every command the design needs, but [supporting it](technical-design.md#oldest-supported-jj) would cost a third CI run and those bugs. 0.48.0, which adds nothing the design needs |
@@ -205,10 +206,10 @@ Version 2.1 was read by seven critics, each with one point of view: a maintainer
 |---|---|
 | **Maintainer:** an issue can't carry work of this kind. Upstream parks such issues | The RFC comes first, and asks about reading and writing separately |
 | **Maintainer:** what protects a repository from agents comes too late | PR 11 goes right after PR 3 and PR 1a, which it builds on |
-| **Sceptic:** with `.git`, jj's names over git's list are nearly enough | That's now the first half of PR 4, and it's what stays if looks are turned down. It doesn't replace the goal |
+| **Sceptic:** with `.git`, jj's names over git's list are nearly enough | That's now PR 4a, and it's what stays if looks are turned down. It doesn't replace the goal |
 | **Sceptic and jj user:** your own `jj squash` can stop jj in an agent's copy | Each copy gets a start of its own. After that, none of nine everyday commands did it |
 | **Git only:** a note told people to run `jj describe`, which puts their new files on git's list | No text that a git user can see names a command that records something |
-| **Git only and jj user:** the rule for who moved last was wrong in many cases | A new rule. It's right in 100 of 106 states, up from 82. The six wrong ones all say "git", so nothing is written there |
+| **Git only and jj user:** the rule for who moved last was wrong in many cases | A new rule. It's right in 165 of 178 states, up from 125. The 13 wrong ones all say "git", so nothing is written there |
 | **Reliability:** a stop at the wrong moment leaves half a copy, which then counts as a good one | Each step is written down first. A script stopped Kiro Crew and its command before every single change to the disk, [and nothing was lost](technical-design.md#what-was-tried) |
 | **Security:** a folder could be swapped between the check and the deletion | It gets another name first, and is deleted a day later |
 | **Security:** each look copied every new file into jj's store | It names them and leaves them alone |
@@ -217,7 +218,17 @@ Version 2.1 was read by seven critics, each with one point of view: a maintainer
 
 **Turned down,** with a test: that all copies are made from one hidden workspace of Kiro Crew's own. The reason is under [Decisions](#decisions).
 
-**The price of all this:** the plan grew from 35 to 42 pull requests, and by about 15% in lines.
+**Then all seven read version 3,** and said that building can start. They still found things, and version 3.1 has them. These mattered most:
+
+- **An agent's fix could get lost.** `jj absorb` can put it into the start of its copy, and that start is thrown away in the end. Now the start is put back after each turn, and the fix goes into the agent's own change.
+- **A folder of your own could be deleted.** Kiro Crew knew its half-made copy by a number, and a disk can give that number to your new folder. Now it looks through the folder first.
+- **Beside three busy agents,** 25 of 36 copies weren't made, because jj had two newest operations. Now all are.
+- **The command that joins two versions of a change** could do nothing, or put the wrong changes together. The new one was right in 96 of 96 runs.
+- **What one turn did** took in new files that you had made before it, and the undo would have taken them off the disk. Now they're left out.
+- **The reason for PR 5b was wrong.** Kiro Crew shows today what a turn changed, except by a shell command. So 5b comes last before the pause.
+- **The RFC** asks for phase 1 by itself, and who builds it.
+
+**The price of all this:** since version 2.1, the plan grew from 35 to 42 pull requests. The guess for its size went from 10,000 to 38,000 lines up to 13,500 to 45,000.
 
 ## Least sure of
 
@@ -225,10 +236,10 @@ Version 2.1 was read by seven critics, each with one point of view: a maintainer
 2. **jj in Kiro Crew's strict sandbox.** That's where Kiro Crew runs its own jj. One read has been tried there, but no look and no write. I expect both to work, because the follow-up card makes its git worktree there today. The test comes before the RFC opens. If a look fails, the page [shows less, and says so](technical-design.md#if-a-look-fails). If a write fails, stage 3, the update and most of Dev Fleet need another way to run jj.
 3. **Whether a look is good enough.** It listed the right files each time jj agreed to look.
    - jj refuses when another workspace has rewritten the files of your change, and after a `git commit` with an edit that jj hadn't recorded. The page has [an answer for both](technical-design.md#if-a-look-fails).
-   - What looks leave in jj's store stays there until someone runs `jj util gc`, which removes what is older than two weeks. Without `.git`, about 19,000 looks fill it so far that Kiro Crew stops asking jj, and the page then says what to run. One jj tool, jjui, looked every two seconds and [stopped doing it](https://github.com/idursun/jjui/issues/694).
+   - What looks leave in jj's store stays there until someone runs `jj util gc`, which removes what is older than two weeks. Without `.git`, about 19,000 looks fill it so far that Kiro Crew stops asking jj. The page then says so, and the help page says what to run. One jj tool, jjui, looked every two seconds and [stopped doing it](https://github.com/idursun/jjui/issues/694).
    - Nobody has used it in Kiro Crew yet. Without `.git`, the list can be old during a long agent turn, and the page says so.
 4. **Whether agents do better when they're told about jj.** It sounds obvious, and nobody has measured it. So PR 11 starts with a comparison, and gets shorter if it doesn't help.
-5. **Who looks after it.** jj brings out a release every month, and the last six list 29 breaking changes. A job tries each new one and opens an issue when something breaks. Who reads that issue isn't settled.
+5. **Who looks after it.** jj brings out a release every month, and the last six list 29 breaking changes. A job tries each new one and opens an issue when something breaks. Who reads that issue is [for this fork's owner to decide](pr-plan.md#pr-2-test-with-two-jj-versions), before PR 4a goes up. I recommend the owner.
 6. **Which settings to pass to jj.** An earlier list passed all its tests and still missed some. With it, jj would have recorded files that you ignore. Now every setting that jj knows [has a decision](technical-design.md#settings), and a test keeps it so. A value that nobody tried could still change an answer.
 7. **The order of stages 1 and 3.** Separate copies are where work goes missing, so one could argue they come first. They also delete folders, so I want jj's answers to be proven on screen before anything is deleted because of them.
 8. **Speed.** A read took 0.26 to 0.33 seconds in the strict sandbox, on one Linux computer. Outside a sandbox, a look [took up to 1.4 seconds](technical-design.md#when-kiro-crew-reads) with 34,522 files, and less than 0.3 seconds when one of them had changed. Making a copy there took 14 to 23 seconds. macOS and Windows weren't tried.
@@ -239,9 +250,9 @@ Version 2.1 was read by seven critics, each with one point of view: a maintainer
 |---|---|
 | **"Only 3% of people use jj."** | That number is for Arch Linux only, where people try tools early, so the real one may be lower. In November 2026 at least 402 people opened GitHub pull requests from branches that jj named, after 417 a year before. So jj has stopped growing by that count, which misses everyone who names their own branches. That's why stage 1 is mostly about not showing false things, and why there's a pause after stage 2 |
 | **"With `.git`, jj's names over git's list would do."** | For most lists, yes. That's why PR 4a does just that. It isn't enough for the goal, which is jj's own answers, also without `.git`. And it leaves the list wrong in a merge |
-| **"A third of this is for repositories without `.git`, and one command gives them one."** | True. The command is `jj git colocation enable`, and Kiro Crew names it where a `.git` would help. The owner of this fork asked for both kinds. That part has [a row of its own](pr-plan.md#how-big-and-what-depends-on-what) in the sizes: 4,050 to 14,800 lines |
+| **"A third of this is for repositories without `.git`, and one command gives them one."** | True. The command is `jj git colocation enable`, and Kiro Crew names it where a `.git` would help. The owner of this fork asked for both kinds. That part has [a row of its own](pr-plan.md#how-big-and-what-depends-on-what) in the sizes: 4,150 to 15,050 lines |
 | **"What does this cost people who use git?"** | [Very little](#what-changes-if-you-use-only-git). The real cost is for maintainers: more code and texts to carry, for a small group |
-| **"42 pull requests are too many, and too large."** | It is a lot for so few users. Twelve of them, with #52949, are the smallest useful set. The rest is split so that each one is useful if the next never comes. Size still counts against them. Of the outside pull requests that were merged or closed since 30 October, upstream merged 84% of those with 100 to 499 lines, and 26% of those with 5,000 or more. Larger ones also [took longer](pr-plan.md#merge-rates). So each one that could pass 1,000 lines says how it would be split again |
+| **"42 pull requests are too many, and too large."** | It is a lot for so few users. Twelve of them, with #52949, are the smallest useful set. The rest is split so that each one is useful if the next never comes. Size still counts against them. Of the outside pull requests that were merged or closed since 30 October, upstream merged 84% of those with 100 to 499 lines, and 26% of those with 5,000 or more. For people with only one or two so far, as here, it was 72% under 500 lines and 27% from 2,000 on. Larger ones also [took longer](pr-plan.md#merge-rates). So each one that could pass 1,000 lines says how it would be split again |
 | **"Refuse in a jj repository, say why, and stop there."** | That would take away things that work. With `.git`, `kirocrew update` works in a jj checkout, and a git copy still works for someone who uses git in it. So if the RFC is turned down, the git copy stays. Some small fixes do refuse, where going on would do harm. A remote session, for example, no longer offers a second repository on top of yours |
 | **"In jj workspaces every agent sees every change, so one can rewrite another's work."** | True, and git worktrees make that harder to do by accident. jj keeps every version, so the work can be found again. Kiro Crew keeps a folder whose files were rewritten from elsewhere, and the prompts tell agents to leave the changes of others alone (PR 11). That's advice, not a lock |
 | **"Your page will lag behind the files."** | For moments, as git's does. The page looks when you open it, come back to it or press Refresh, and when an agent's turn ends. With `.git` it also looks when git sees a different list of files, as today. It always says when it last looked |

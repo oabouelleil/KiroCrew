@@ -141,32 +141,3 @@ for colocated in (True, False):
     left = [p for p in settings() if p not in before]
     hide = lambda paths: ["/".join(part if len(part) < 16 else "<id>" for part in p.split("/")) for p in paths]
     print(f"   {'with' if colocated else 'without'} .git: files it makes in the person's settings folder: {hide(made)}; still there after jj workspace remove: {hide(left)}")
-
-print("\n## Handing the work over, with a start of its own")
-for colocated in (True, False):
-    for story in ("finished on top of the start", "folded into the start", "both"):
-        for person in ("did nothing", "ran jj squash"):
-            number += 1
-            repo, seed = repository(f"h{number}", colocated)
-            copy, start = copy_of(repo, "own")
-            original = ids(repo, start, "commit_id")[0]
-            (copy / "agent.txt").write_text("the agent's\n")
-            if story != "finished on top of the start":
-                jj(copy, "squash", "-u")
-            if story != "folded into the start":
-                (copy / "more.txt").write_text("more\n")
-                jj(copy, "commit", "-m", "the agent's change")
-            if person == "ran jj squash":
-                jj(repo, "squash")
-            changed = ids(repo, start, "commit_id")[0] != original
-            if changed:
-                jj(repo, "restore", "--from", original, "--into", start, "--restore-descendants")
-            again = read(repo, "diff", "--from", original, "--to", start, "--summary").strip()
-            made = ids(repo, f"({start}..copy@) ~ empty()")
-            jj(copy, "status", ok=False)
-            for change in ids(repo, f"roots({start}..copy@ ~ empty())"):
-                jj(repo, "rebase", "-s", change, "-o", "default@-")
-            tips = ids(repo, f"heads(({' | '.join(made)}))")
-            files = [sorted(set(read(repo, "diff", "-r", change, "--name-only").split())) for change in made]
-            print(f"   {'with   ' if colocated else 'without'} .git, {story:29} the person {person:14} start changed: {str(changed):5} put back: {again or 'yes':4} handed over: {files}, conflict: {bool(ids(repo, '(' + ' | '.join(made) + ') & conflicts()'))}, "
-                  f"files of the last one: {read(repo, 'file', 'list', '-r', tips[0]).split() if tips else '-'}")

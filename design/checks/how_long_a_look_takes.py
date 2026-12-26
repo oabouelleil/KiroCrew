@@ -14,7 +14,7 @@ from pathlib import Path
 
 JJ = str(Path(sys.argv[1]).resolve())
 READ = ("--ignore-working-copy", "--at-operation=@", "log", "--no-graph", "-r", "@", "-T", "self.diff().files().len()")
-LOOK = ("--no-integrate-operation", "--config=snapshot.auto-track='none()'", "status")
+LOOK = ("--no-integrate-operation", "status", "--config=snapshot.auto-track='none()'")
 COPIES_NEW_FILES = ("--no-integrate-operation", "status")
 LIMIT = 1.5
 

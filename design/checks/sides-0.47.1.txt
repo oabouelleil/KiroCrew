@@ -10,12 +10,12 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
    jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
 
 ## with .git, shared, lock: the agent works in the copy
-   jj squash -u                 exit 1: Error: Commit f7b7c2f64200 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj squash -u                 exit 1: Error: Commit 751de6231628 is immutable              the person's changes: as before, their folder: files as before; the start: as before
    jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
-   jj describe @- -m            exit 1: Error: Commit e52e661acb1c is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj abandon @-                exit 1: Error: Commit 42ce7a8fa226 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj edit @-, an edit          exit 1: Error: Commit 273cf8d69eb5 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj rebase -b @ -d trunk()    exit 1: Error: Commit dfdb09f35d2b is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj describe @- -m            exit 1: Error: Commit 5605b22aa786 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 1: Error: Commit b27f49c41808 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj edit @-, an edit          exit 1: Error: Commit 79b2a1da19b5 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj rebase -b @ -d trunk()    exit 1: Error: Commit 680af636d1f2 is immutable              the person's changes: as before, their folder: files as before; the start: as before
    jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
 
 ## with .git, own: the agent works in the copy
@@ -28,12 +28,12 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
    jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
 
 ## with .git, own, lock: the agent works in the copy
-   jj squash -u                 exit 1: Error: Commit e6cc6ca158d8 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj squash -u                 exit 1: Error: Commit 4f50f9de3232 is immutable              the person's changes: as before, their folder: files as before; the start: as before
    jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
-   jj describe @- -m            exit 1: Error: Commit 916b234d43ad is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj abandon @-                exit 1: Error: Commit 6eba1d70fbc4 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj edit @-, an edit          exit 1: Error: Commit 974299830655 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj rebase -b @ -d trunk()    exit 1: Error: Commit d8bff57b7272 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj describe @- -m            exit 1: Error: Commit 143916e8c2ee is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 1: Error: Commit a5c78b649713 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj edit @-, an edit          exit 1: Error: Commit 202c0678f7e4 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj rebase -b @ -d trunk()    exit 1: Error: Commit f181e96ffccd is immutable              the person's changes: as before, their folder: files as before; the start: as before
    jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
 
 ## without .git, shared: the agent works in the copy
@@ -46,12 +46,12 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
    jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
 
 ## without .git, shared, lock: the agent works in the copy
-   jj squash -u                 exit 1: Error: Commit e0d493e73038 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj squash -u                 exit 1: Error: Commit 13c3ece1926d is immutable              the person's changes: as before, their folder: files as before; the start: as before
    jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
-   jj describe @- -m            exit 1: Error: Commit 6ab36a7ed185 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj abandon @-                exit 1: Error: Commit c4a14e6800a4 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj edit @-, an edit          exit 1: Error: Commit 7cd4ac3a2726 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj rebase -b @ -d trunk()    exit 1: Error: Commit 00146321362a is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj describe @- -m            exit 1: Error: Commit c42e07b9ced5 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 1: Error: Commit db6df5ef045b is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj edit @-, an edit          exit 1: Error: Commit f8634e322ca2 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj rebase -b @ -d trunk()    exit 1: Error: Commit 2159ebba7daf is immutable              the person's changes: as before, their folder: files as before; the start: as before
    jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
 
 ## without .git, own: the agent works in the copy
@@ -64,12 +64,12 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
    jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
 
 ## without .git, own, lock: the agent works in the copy
-   jj squash -u                 exit 1: Error: Commit fcaa03215d05 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj squash -u                 exit 1: Error: Commit 0bd043bf61cc is immutable              the person's changes: as before, their folder: files as before; the start: as before
    jj absorb                    exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
-   jj describe @- -m            exit 1: Error: Commit 7280d983116b is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj abandon @-                exit 1: Error: Commit e3c3267eb199 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj edit @-, an edit          exit 1: Error: Commit ce8057fc6661 is immutable              the person's changes: as before, their folder: files as before; the start: as before
-   jj rebase -b @ -d trunk()    exit 1: Error: Commit 6a9e32cd667b is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj describe @- -m            exit 1: Error: Commit ef036cb0756e is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj abandon @-                exit 1: Error: Commit f8fbc6727446 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj edit @-, an edit          exit 1: Error: Commit efb3b80013e1 is immutable              the person's changes: as before, their folder: files as before; the start: as before
+   jj rebase -b @ -d trunk()    exit 1: Error: Commit bf39ea3d14c8 is immutable              the person's changes: as before, their folder: files as before; the start: as before
    jj commit -m, jj squash -u   exit 0                                                       the person's changes: as before, their folder: files as before; the start: as before
 
 ## The person runs jj squash in the main folder. What recording the copy after each turn adds
@@ -101,17 +101,3 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
 ## The lock, looked at closer
    with .git: files it makes in the person's settings folder: ['jj/workspaces/<id>/config.toml', 'jj/workspaces/<id>/metadata.binpb']; still there after jj workspace remove: ['jj/workspaces/<id>/config.toml', 'jj/workspaces/<id>/metadata.binpb']
    without .git: files it makes in the person's settings folder: ['jj/workspaces/<id>/config.toml', 'jj/workspaces/<id>/metadata.binpb']; still there after jj workspace remove: ['jj/workspaces/<id>/config.toml', 'jj/workspaces/<id>/metadata.binpb']
-
-## Handing the work over, with a start of its own
-   with    .git, finished on top of the start  the person did nothing    start changed: False put back: yes  handed over: [['agent.txt', 'more.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'more.txt', 'one.txt', 'two.txt']
-   with    .git, finished on top of the start  the person ran jj squash  start changed: False put back: yes  handed over: [['agent.txt', 'more.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'more.txt', 'one.txt', 'two.txt']
-   with    .git, folded into the start         the person did nothing    start changed: True  put back: yes  handed over: [['agent.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'one.txt', 'two.txt']
-   with    .git, folded into the start         the person ran jj squash  start changed: True  put back: yes  handed over: [['agent.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'one.txt', 'two.txt']
-   with    .git, both                          the person did nothing    start changed: True  put back: yes  handed over: [['agent.txt', 'more.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'more.txt', 'one.txt', 'two.txt']
-   with    .git, both                          the person ran jj squash  start changed: True  put back: yes  handed over: [['agent.txt', 'more.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'more.txt', 'one.txt', 'two.txt']
-   without .git, finished on top of the start  the person did nothing    start changed: False put back: yes  handed over: [['agent.txt', 'more.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'more.txt', 'one.txt', 'two.txt']
-   without .git, finished on top of the start  the person ran jj squash  start changed: False put back: yes  handed over: [['agent.txt', 'more.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'more.txt', 'one.txt', 'two.txt']
-   without .git, folded into the start         the person did nothing    start changed: True  put back: yes  handed over: [['agent.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'one.txt', 'two.txt']
-   without .git, folded into the start         the person ran jj squash  start changed: True  put back: yes  handed over: [['agent.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'one.txt', 'two.txt']
-   without .git, both                          the person did nothing    start changed: True  put back: yes  handed over: [['agent.txt', 'more.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'more.txt', 'one.txt', 'two.txt']
-   without .git, both                          the person ran jj squash  start changed: True  put back: yes  handed over: [['agent.txt', 'more.txt']], conflict: False, files of the last one: ['a.txt', 'agent.txt', 'more.txt', 'one.txt', 'two.txt']

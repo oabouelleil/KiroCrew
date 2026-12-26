@@ -1,4 +1,4 @@
-"""In a folder with both .jj and .git: which tool moved last? The design's rule, and the older one, in 106 states. Throwaway repositories only.
+"""In a folder with both .jj and .git: which tool moved last? The design's rule, and the older one, in 178 states. Throwaway repositories only.
 
     python3 who_moved_last.py <jj program> <new empty folder>
 
@@ -10,7 +10,7 @@ import shutil
 import sys
 import time
 
-from base import Lab
+from base import Lab, first_line
 
 lab = Lab(sys.argv[1], sys.argv[2])
 top, jj, git, read = lab.top, lab.jj, lab.git, lab.read
@@ -20,15 +20,23 @@ DAY = 86400
 print(lab.version())
 
 
+def follow(path):
+    """In a linked git worktree and in a submodule, .git is a file with the path of the real folder. The path can be relative."""
+    return (path.parent / path.read_text().split("gitdir: ")[1].strip()).resolve() if path.is_file() else path.resolve()
+
+
+def shared(folder):
+    """A linked worktree has a small folder of its own. Its file commondir names the one with the branches."""
+    common = folder / "commondir"
+    return (folder / common.read_text().strip()).resolve() if common.exists() else folder
+
+
 def git_folder(repo):
-    dot = repo / ".git"
-    return dot if dot.is_dir() else type(dot)(dot.read_text().split("gitdir: ")[1].strip())
+    return follow(repo / ".git")
 
 
 def shared_git_folder(repo):
-    folder = git_folder(repo)
-    shared = folder / "commondir"
-    return (folder / shared.read_text().strip()).resolve() if shared.exists() else folder.resolve()
+    return shared(git_folder(repo))
 
 
 def jj_folder(repo):
@@ -41,7 +49,8 @@ def git_target(repo):
 
 
 def jj_uses_it(repo):
-    return shared_git_folder(repo) == (git_target(repo).parent / git_target(repo).read_text().strip()).resolve()
+    """git_target can name the file .git in this same folder, so both sides are followed before they're compared."""
+    return shared_git_folder(repo) == shared(follow(git_target(repo).parent / git_target(repo).read_text().strip()))
 
 
 def newest_operation(repo):
@@ -69,12 +78,18 @@ def head(repo):
     return (git_folder(repo) / "HEAD").read_text().strip()
 
 
-def on_a_branch_with_a_commit(repo):
+def file_of_the_branch(repo):
+    """Where git keeps the commit of HEAD's branch: a file of its own, packed-refs after git gc, or a table in the reftable format.
+    None if HEAD is on no branch, or the branch has no commit yet."""
     if not head(repo).startswith("ref: "):
-        return False
+        return None
     name, folder = head(repo)[5:], shared_git_folder(repo)
     packed = folder / "packed-refs"
-    return (folder / name).exists() or packed.exists() and any(line.endswith(" " + name) for line in packed.read_text().splitlines())
+    if (folder / "reftable").exists():
+        return folder / "reftable" / "tables.list"
+    if (folder / name).exists():
+        return folder / name
+    return packed if packed.exists() and any(line.endswith(" " + name) for line in packed.read_text().splitlines()) else None
 
 
 def jj_says(repo):
@@ -100,23 +115,47 @@ def version_2(repo):
 IN_A_TURN = {}
 
 
+def made(repo):
+    """When was the folder made, or copied with cp -r? jj writes op_heads/type once, and a copy writes it beside the newest operation."""
+    return (jj_folder(repo) / "op_heads" / "type").stat().st_mtime
+
+
+def nothing_recorded_since(repo):
+    return newest_operation(repo) <= made(repo) + 1
+
+
+def question_1(repo):
+    """The answer for a .git that jj doesn't use. git's last move is the newest of three times: the last line of the log, the file HEAD and
+    the file of its branch. packed-refs counts only without a log, because git gc writes it too."""
+    lines, branch = log_of_head(repo), file_of_the_branch(repo)
+    if not lines and not branch:
+        return "jj"
+    files = [git_folder(repo) / "HEAD"] + ([branch] if branch and (not lines or branch.parent != shared_git_folder(repo)) else [])
+    moved = max([at(line) for line in lines[-1:]] + [p.stat().st_mtime for p in files])
+    return "git" if moved > newest_operation(repo) or nothing_recorded_since(repo) else "jj"
+
+
 def version_3(repo):
-    """Returns the answer, and the number of the question that gave it. Only question 7 starts jj."""
-    lines = log_of_head(repo)
-    branch = on_a_branch_with_a_commit(repo)
-    copied = bool(lines) and git_target(repo).stat().st_mtime > at(lines[-1]) + 1
+    """Returns the answer, and the number of the question that gave it. A file that can't be read means git."""
+    try:
+        return seven_questions(repo, nothing_recorded_since(repo))
+    except (OSError, ValueError, IndexError):
+        return "git", "-"
+
+
+def seven_questions(repo, nothing_recorded):
+    """Only the last one starts jj."""
     if not jj_uses_it(repo):
-        if lines:
-            return ("git" if at(lines[-1]) > int(newest_operation(repo)) or copied else "jj"), "1"
-        return ("git" if branch else "jj"), "1"
+        return question_1(repo), "1"
+    lines = log_of_head(repo)
     if lines and message(lines[-1]) == "export from jj" and names(lines[-1]) == head(repo):
         return "jj", "2"
     ours = [n for n, line in enumerate(lines) if message(line) == "export from jj"]
-    if branch and not ours:
+    if not ours and (file_of_the_branch(repo) or lines and made(repo) > at(lines[-1]) + 1):
         return "git", "3"
     if ours and not head(repo).startswith("ref: ") and not any(message(line).startswith("checkout:") for line in lines[ours[-1]:]):
         return "jj", "4"
-    if lines and (at(lines[-1]) > int(newest_operation(repo)) or copied):
+    if lines and (at(lines[-1]) > newest_operation(repo) or nothing_recorded and made(repo) > at(lines[-1]) + 1):
         return "git", "5"
     if (git_folder(repo) / "HEAD").stat().st_mtime > newest_operation(repo):
         return "git", "6"
@@ -140,24 +179,29 @@ def prompt_names(repo, answer):
 
 
 score, wrong = {"version 2.2": 0, "new": 0}, []
-total = started = 0
+total = started = from_files = 0
+all_sums, says_git = [], []
 
 
-def state(label, repo, who):
-    global total, started
+def state(label, repo, who, note=""):
+    global total, started, from_files
     old, (new, question) = version_2(repo), version_3(repo)
     look = jj(repo, LOOK, "log", "--no-graph", "-r", "@-", "-T", 'commit_id ++ "\\n"', ok=False)
     now = git(repo, "rev-parse", "--verify", "-q", "HEAD", ok=False).stdout.strip() or EMPTY
     says = "stale" if "stale" in look.stderr else "right" if not look.returncode and now in look.stdout.split() else "other parent" if not look.returncode else "fails"
     total += 1
     started += question == "7"
+    from_files += new == who and question != "7"
     score["version 2.2"] += old == who
     score["new"] += new == who
     if new != who:
         wrong.append(f"{label}: {who} works there, the rule says {new}")
     mark = lambda answer: answer + ("" if answer == who else " (wrong)")
     said = f"; the prompt still names {prompt_names(repo, new)}" if prompt_names(repo, new) != new else ""
-    print(f"   {label:66} {who:4} | {mark(old):12} | {mark(new):12} by {question:4} | {says}{said}")
+    print(f"   {label:66} {who:4} | {mark(old):12} | {mark(new):12} by {question:4} | {says}{said}{note and '; ' + note + mark(question_1(repo))}")
+    if new == "git" and (repo / ".git").is_dir():
+        says_git.append(label.strip())
+        lab.run(top, "cp", "-a", str(repo), str(top / f"says-git-{len(says_git)}"))
 
 
 def group(title):
@@ -169,6 +213,7 @@ def sums(title):
     print(f"\n=> {title}: {total} states. Right: version 2.2 {score['version 2.2']}, new {score['new']}. The new rule starts jj in {started}.")
     for line in wrong:
         print("   wrong:", line)
+    all_sums.append((total, score["version 2.2"], score["new"], started))
     total = started = 0
     score.update({"version 2.2": 0, "new": 0})
     wrong.clear()
@@ -550,6 +595,226 @@ jj(pair, "status")
 state("git bisect reset, then jj status", pair, "jj")
 sums("New to jj, back to git, and on a branch")
 
+# ---------------------------------------------------------------- a .git that is a file
+
+clone, home, linked, above = (top / name for name in ("clone", "home", "linked", "above"))
+git(top, "clone", "-q", str(seed), str(clone))
+git(top, "clone", "-q", str(seed), str(home))
+git(home, "worktree", "add", "-q", "-b", "linked", str(linked))
+git(top, "init", "-q", str(above))
+git(above, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(seed), "sub")
+for title, repo, note in (("A plain clone, to compare", clone, ""), ("A linked git worktree. Its .git is a file", linked, "if that file isn't followed: "),
+                          ("A git submodule. Its .git is a file with a relative path", above / "sub", "if that file isn't followed: ")):
+    group(title)
+    while time.time() % 1 > 0.3:
+        time.sleep(0.05)
+    git(repo, "switch", "-q", "-c", "mine")
+    jj(repo, "git", "init", "--colocate")
+    state("git switch -c mine, and jj git init in the same second", repo, "git", note)
+    jj(repo, "status")
+    state("jj status, which finds nothing to record", repo, "git", note)
+    write(repo, "a.txt", "in git\n")
+    pause()
+    git(repo, "commit", "-q", "-a", "-m", "in git")
+    state("git commit", repo, "git", note)
+    jj(repo, "log")
+    state("jj log, which takes that commit in", repo, "jj", note)
+    pause()
+    git(repo, "switch", "-q", "-c", "feature")
+    state("git switch -c feature", repo, "git", note)
+    git(repo, "reflog", "expire", "--expire=now", "--all")
+    state(f"   the log has run out: {len(log_of_head(repo))} lines are left", repo, "git", note)
+    write(repo, "a.txt", "in jj\n")
+    jj(repo, "commit", "-m", "in jj")
+    state("jj commit", repo, "jj", note)
+    write(repo, "a.txt", "typed\n")
+    pause()
+    git(repo, "commit", "-q", "-a", "-m", "typed")
+    state("git commit where jj left off, on no branch", repo, "jj", note)
+    jj(repo, "status")
+    state("   then jj status", repo, "jj", note)
+    pause()
+    git(repo, "switch", "-q", "feature")
+    state("git switch feature", repo, "git", note)
+    jj(repo, "new")
+    state("jj new", repo, "jj", note)
+    second = top / f"second-{repo.name}"
+    jj(repo, "workspace", "add", "--colocate", "--name", "second", "-r", "@-", str(second))
+    state("jj workspace add, in the new workspace", second, "jj", note)
+sums("A .git that is a file, and a plain clone")
+
+# ---------------------------------------------------------------- what ends git's view
+
+group("A jj user types git switch main, and main is exactly at the change below")
+for ending in ("an edit", "jj new"):
+    repo = repository("ends-" + ending.split()[1])
+    pause()
+    git(repo, "switch", "-q", "main")
+    state("git switch main", repo, "git")
+    jj(repo, "status")
+    state("   jj status, which finds nothing to record", repo, "git")
+    if ending == "an edit":
+        write(repo, "a.txt", "edited\n")
+        state("   an edit", repo, "git")
+        jj(repo, "status")
+        state("   jj status, which records it", repo, "jj")
+    else:
+        jj(repo, "new")
+        state("   jj new", repo, "jj")
+
+group("jj only at first, then git init and a commit, and someone who goes on with jj")
+unused = repository("unused", "--no-colocate")
+pause()
+git(unused, "init", "-q")
+git(unused, "add", "a.txt")
+git(unused, "commit", "-q", "-m", "in git")
+state("git init, git add a.txt, git commit", unused, "git")
+pause()
+jj(unused, "commit", "-m", "in jj again")
+state("jj commit", unused, "jj")
+other = copy_with(["cp", "-r"], unused, "unused-r")
+state("   the same, copied with cp -r", other, "jj")
+pause()
+jj(other, "new")
+state("      then jj new in the copy", other, "jj")
+git(unused, "gc", "-q")
+state("git gc", unused, "jj")
+git(unused, "reflog", "expire", "--expire=now", "--all")
+git(unused, "gc", "-q")
+state("the log has run out, git gc", unused, "jj")
+pause()
+jj(unused, "describe", "-m", "goes on")
+state("   then jj describe", unused, "jj")
+
+group("jj only at first, then git init, git add ., and only git after that")
+only = repository("only-git", "--no-colocate")
+pause()
+git(only, "init", "-q")
+git(only, "add", ".")
+git(only, "commit", "-q", "-m", "in git")
+state("git init, git add ., git commit", only, "git")
+state("   the same, copied with cp -r", copy_with(["cp", "-r"], only, "only-git-r"), "git")
+git(top, "clone", "-q", str(only), str(top / "only-git-clone"))
+state("   someone else's git clone of it", top / "only-git-clone", "git")
+git(only, "switch", "-q", "-c", "feature")
+write(only, "a.txt", "today\n")
+git(only, "commit", "-q", "-a", "-m", "more in git")
+state("git switch -c feature, git commit", only, "git")
+git(only, "commit", "-q", "--allow-empty", "-m", "dated", GIT_COMMITTER_DATE="2020-01-01T00:00:00Z")
+state("git commit with a made-up date", only, "git")
+git(only, "reflog", "expire", "--expire=now", "--all")
+state("the log has run out", only, "git")
+state("   the same, copied with cp -r", copy_with(["cp", "-r"], only, "only-git-no-log-r"), "git")
+state("   the same, copied with cp -a", copy_with(["cp", "-a"], only, "only-git-no-log-a"), "git")
+git(only, "switch", "-q", "main")
+git(only, "gc", "-q")
+state("git switch main, git gc: the branch is in packed-refs now", only, "git")
+state("   the same, copied with cp -r", copy_with(["cp", "-r"], only, "only-git-packed-r"), "git")
+shutil.rmtree(only / ".git" / "logs")
+git(only, "refs", "migrate", "--ref-format=reftable")
+state("git refs migrate: the branches are in the reftable format", only, "git")
+state("   the same, copied with cp -r", copy_with(["cp", "-r"], only, "only-git-reftable-r"), "git")
+
+group("Someone on no branch tries jj once, and stays with git")
+free = top / "free"
+git(top, "clone", "-q", str(seed), str(free))
+git(free, "checkout", "-q", "--detach")
+time.sleep(2.1)
+jj(free, "git", "init", "--colocate")
+state("git checkout --detach, jj git init", free, "git")
+write(free, "a.txt", "an edit\n")
+pause()
+jj(free, "status")
+git(free, "add", "a.txt")
+state("an edit, jj status, git add", free, "git")
+state("   the same, copied with cp -r", copy_with(["cp", "-r"], free, "free-r"), "git")
+git(free, "commit", "-q", "-m", "in git")
+state("git commit", free, "git")
+
+group("jj git colocation enable. It tells git to keep no log")
+enabled = repository("enabled", "--no-colocate")
+jj(enabled, "git", "colocation", "enable")
+state("jj git colocation enable", enabled, "jj")
+write(enabled, "a.txt", "typed\n")
+pause()
+git(enabled, "commit", "-q", "-a", "-m", "typed")
+state("git commit, on no branch", enabled, "jj")
+jj(enabled, "status")
+state("   then jj status", enabled, "jj")
+pause()
+git(enabled, "switch", "-q", "main")
+state("git switch main", enabled, "git")
+jj(enabled, "status")
+state("   then jj status, which records that", enabled, "jj")
+jj(enabled, "new")
+state("   then jj new", enabled, "jj")
+sums("What ends git's view, a .git that jj doesn't use, and no log")
+
+states, old, new, by_jj = map(sum, zip(*all_sums))
+print(f"\n=> All together: {states} states. Right: version 2.2 {old}, new {new}, {from_files} of them from files alone. The new rule starts jj in {by_jj}.")
+
+print(f"\n## What ends git's view? One jj command, in a copy of each of the {len(says_git)} states above where the rule says git and .git is a folder")
+for name, words_ in {"jj status": ("status",), "jj describe": ("describe", "-m", "x"), "jj new": ("new",), "jj commit": ("commit", "-m", "x")}.items():
+    ended = 0
+    for n, label in enumerate(says_git, 1):
+        lab.run(top, "cp", "-a", str(top / f"says-git-{n}"), str(top / "one"))
+        done, answer = jj(top / "one", *words_, ok=False), version_3(top / "one")[0]
+        ended += answer == "jj"
+        if done.returncode or name == "jj new" and answer == "git":
+            print(f"      {label}: exit {done.returncode} {first_line(done)}")
+        shutil.rmtree(top / "one")
+    print(f"   {name:12} ends it in {ended}")
+
+print("\n## A file that can't be read, in a jj user's repository. The answer before and after")
+for n, (title, path, text) in enumerate((("no op_heads/type", ".jj/repo/op_heads/type", None), ("no git_target", ".jj/repo/store/git_target", None), ("no newest operation", ".jj/repo/op_heads/heads", None),
+                                         ("no HEAD", ".git/HEAD", None), ("a .git file without a path", ".git", "nothing\n"), ("a log that isn't text", ".git/logs/HEAD", b"\xff\xfe"))):
+    repo = repository(f"broken-{n}")
+    before = version_3(repo)
+    (shutil.rmtree if (repo / path).is_dir() else os.remove)(repo / path)
+    if text:
+        (repo / path).write_bytes(text if isinstance(text, bytes) else text.encode())
+    print(f"   {title:28} {before[0]} by {before[1]} -> {version_3(repo)[0]}")
+
+print("\n## Without a log, from what time could \"git moved last\" be counted? How old is the file of jj's newest operation?")
+counted = quiet("counted", 20)
+
+
+def days(repo):
+    return f"{(time.time() - newest_operation(repo)) / DAY:.1f} days"
+
+
+def days_in_jj(repo):
+    return f"{(time.time() - int(read(repo, 'op', 'log', '-n1', '--no-graph', '-T', 'self.time().end().utc().format(' + chr(34) + '%s' + chr(34) + ')'))) / DAY:.1f} days"
+
+
+print(f"   jj git init 20 days ago, and only git since then: {days(counted)}")
+upstream("two")
+write(counted, "a.txt", "today\n")
+typed = (("status",), ("stash",), ("stash", "pop", "-q"), ("commit", "-q", "-a", "-m", "today"), ("commit", "-q", "--amend", "-m", "again"), ("tag", "today"), ("switch", "-q", "main"),
+         ("pull", "-q", "--ff-only"), ("merge", "-q", "feature", "-m", "merged"), ("switch", "-q", "feature"), ("rebase", "-q", "main"), ("reset", "-q", "--hard", "HEAD~1"),
+         ("clean", "-q", "-f", "-d"), ("fetch", "-q"), ("gc", "-q"), ("reflog", "expire", "--expire=now", "--all"))
+for words_ in typed:
+    git(counted, *words_)
+print(f"   after {len(typed)} git commands ({', '.join(dict.fromkeys(words_[0] for words_ in typed))}): {days(counted)}")
+a, r = copy_with(["cp", "-a"], counted, "counted-a"), copy_with(["cp", "-r"], counted, "counted-r")
+print(f"   copied with cp -a: {days(a)}. Copied with cp -r: {days(r)}")
+print(f"   jj's own list has that time too, but it needs a start of jj: {days_in_jj(counted)}, with cp -a {days_in_jj(a)}, with cp -r {days_in_jj(r)}")
+jj(counted, "describe", "-m", "today")
+print(f"   after jj describe: {days(counted)}")
+
+print("\n## git add . in a jj repository. How many files of .jj does git take?")
+for title, kind, more in (("jj git init --no-colocate, later git init", "--no-colocate", (git, "init", "-q")), ("the same, with jj git colocation enable", "--no-colocate", (jj, "git", "colocation", "enable")),
+                          ("jj git init --colocate", "--colocate", ())):
+    repo = top / f"add-{len(title)}"
+    jj(top, "git", "init", kind, str(repo))
+    write(repo, "a.txt", "a\n")
+    jj(repo, "commit", "-m", "base")
+    if more:
+        more[0](repo, *more[1:])
+    git(repo, "add", ".")
+    there = sum(p.is_file() for p in (repo / ".jj").rglob("*"))
+    print(f"   {title:42} {len(git(repo, 'ls-files', '.jj').stdout.splitlines()):3} of {there}. A .gitignore in .jj: {(repo / '.jj' / '.gitignore').exists()}")
+
 # ---------------------------------------------------------------- what follows for a jj user
 
 TWO = 'commit_id.short() ++ " "'
@@ -560,7 +825,7 @@ for label, commands in (("git commit -a", [("commit", "-q", "-a", "-m", "typed")
         git(repo, *words_)
     write(repo, "late.txt", "an edit after it\n")
     folder = top / f"{repo.name}-copy"
-    made = jj(repo, "workspace", "add", "--name", "copy", "-r", "@-", str(folder), ok=False)
-    print(f"   {label}: jj workspace add -r @- in the person's folder: exit {made.returncode}, a.txt in the copy: "
+    added = jj(repo, "workspace", "add", "--name", "copy", "-r", "@-", str(folder), ok=False)
+    print(f"   {label}: jj workspace add -r @- in the person's folder: exit {added.returncode}, a.txt in the copy: "
           f"{(folder / 'a.txt').read_text().strip() if folder.exists() else 'no copy'}, HEAD on a branch: {head(repo).startswith('ref')}, late.txt still on disk: {(repo / 'late.txt').exists()}, versions of a change: "
           f"{len(read(repo, 'log', '--no-graph', '-r', 'divergent()', '-T', TWO).split())}")

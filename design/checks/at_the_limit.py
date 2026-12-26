@@ -41,7 +41,7 @@ for with_git in (True, False):
         start = names(repo)
         for i in range(100):
             (repo / "a.txt").write_text(f"{i}\n")
-            jj(repo, "--no-integrate-operation", f"--config=snapshot.auto-track='{auto}'", "status")
+            jj(repo, "--no-integrate-operation", "status", f"--config=snapshot.auto-track='{auto}'")
         looks = names(repo) - start
         jj(repo, "util", "gc")
         same_day = names(repo) - start

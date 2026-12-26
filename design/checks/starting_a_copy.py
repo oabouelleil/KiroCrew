@@ -12,7 +12,7 @@ from pathlib import Path
 
 JJ = str(Path(sys.argv[1]).resolve())
 READ = ("--ignore-working-copy", "--at-operation=@")
-START = 'coalesce(trunk() ~ root(), present(main), @- ~ root())'
+START = 'coalesce(trunk() ~ root(), bookmarks(exact:"main"), @- ~ root())'
 FINISHED = '@- ~ root()'
 
 
@@ -61,6 +61,7 @@ def main(top):
     def show(label, repo):
         ahead, behind = (jj(repo, *READ, "log", "--count", "-r", r).stdout.strip() for r in ("trunk()..@", "@..trunk()"))
         first = found(repo, START)
+        assert first == found(repo, START.replace("bookmarks(", "present(bookmarks(").replace('"main")', '"main"))')), "present() isn't needed"
         print(f"\n## {label}")
         print(f"   {ahead} ahead of trunk() and {behind} behind")
         print(f"   a copy from trunk(): {copy(repo, 'trunk()')}")
@@ -127,7 +128,16 @@ def main(top):
     jj(twice, "--at-operation", before, "bookmark", "set", "main", "-r", 'description("right\\n")')
     jj(twice, "status")
     print("\n## no remote, and two jj commands moved the local main at the same time")
-    print(f"   a copy from the first of the three: {copy(twice, START)}")
+    print(f"   the first of the three: {found(twice, START)}")
+    print(f"   a copy from there: {copy(twice, START)}. That's a merge of the two, so Kiro Crew counts first and makes none")
+
+    alias = without_remote("alias")
+    jj(alias, "bookmark", "create", "main", "-r", "@-")
+    write(alias, "mine.txt")
+    jj(alias, "commit", "-m", "mine")
+    jj(alias, "config", "set", "--repo", "revset-aliases.main", "@-")
+    show("no remote, and a revset alias of your own that is called main", alias)
+    print(f"   with present(main) in the middle it would be: {found(alias, 'present(main)')}")
 
     clash = without_remote("clash")
     for side in ("left", "right"):

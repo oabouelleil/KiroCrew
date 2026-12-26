@@ -36,7 +36,7 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
    then git gc                                                        jj   | jj           | jj           by 7    | right
    git commit with an edit jj has not recorded, on that branch        git  | git          | git          by 5    | stale
    then jj status                                                     jj   | jj           | jj           by 7    | right
-   git commit without a change, on that branch                        git  | git          | git          by 7    | right
+   git commit without a change, on that branch                        git  | git          | git          by 5    | right
    jj new with two parents                                            jj   | jj           | jj           by 2    | right
    jj new root()                                                      jj   | jj           | jj           by 7    | right
    a new repository, before its first commit                          jj   | jj           | jj           by 7    | right
@@ -49,7 +49,7 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
    its parent is reworded from the first workspace                    jj   | jj           | jj           by 2    | other parent
    git commit there, on no branch                                     jj   | git (wrong)  | jj           by 4    | stale
 
-=> Ordinary states: 39 states. Right: version 2.2 36, new 39. The new rule starts jj in 6.
+=> Ordinary states: 39 states. Right: version 2.2 36, new 39. The new rule starts jj in 5.
 
 ## Someone typed git init where jj doesn't use a .git
                                                                       who  | version 2.2  | new                  | a look
@@ -123,7 +123,7 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
       then jj status                                                  jj   | jj           | jj           by 7    | right
       then the person types git switch -c                             git  | git          | git          by 5    | right
    the person asked the agent to go back to git: git switch main      git  | jj (wrong)   | git          by 6    | right; the prompt still names jj
-      and the agent's next turn commits with git                      git  | git          | git          by 6    | stale
+      and the agent's next turn commits with git                      git  | git          | git          by 5    | stale
    someone who tried jj once: an agent's turn with git commit         git  | git          | git          by 3    | stale
 
 ## Someone who used jj, went back to git, and has a HEAD on no branch
@@ -164,6 +164,141 @@ jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
    wrong: jj git init and jj status: jj works there, the rule says git
    wrong: jj describe: jj works there, the rule says git
    wrong:    the same, copied with cp -r: jj works there, the rule says git
+
+## A plain clone, to compare
+                                                                      who  | version 2.2  | new                  | a look
+   git switch -c mine, and jj git init in the same second             git  | jj (wrong)   | git          by 3    | right
+   jj status, which finds nothing to record                           git  | jj (wrong)   | git          by 3    | right
+   git commit                                                         git  | git          | git          by 3    | stale
+   jj log, which takes that commit in                                 jj   | jj           | git (wrong)  by 3    | right
+   git switch -c feature                                              git  | git          | git          by 3    | right
+      the log has run out: 0 lines are left                           git  | jj (wrong)   | git          by 3    | right
+   jj commit                                                          jj   | jj           | jj           by 2    | right
+   git commit where jj left off, on no branch                         jj   | git (wrong)  | jj           by 4    | stale
+      then jj status                                                  jj   | jj           | jj           by 4    | right
+   git switch feature                                                 git  | git          | git          by 5    | stale
+   jj new                                                             jj   | jj           | jj           by 2    | right
+   jj workspace add, in the new workspace                             jj   | jj           | jj           by 2    | right
+
+## A linked git worktree. Its .git is a file
+                                                                      who  | version 2.2  | new                  | a look
+   git switch -c mine, and jj git init in the same second             git  | jj (wrong)   | git          by 3    | right; if that file isn't followed: git
+   jj status, which finds nothing to record                           git  | jj (wrong)   | git          by 3    | right; if that file isn't followed: git
+   git commit                                                         git  | git          | git          by 3    | stale; if that file isn't followed: git
+   jj log, which takes that commit in                                 jj   | jj           | git (wrong)  by 3    | right; if that file isn't followed: jj
+   git switch -c feature                                              git  | git          | git          by 3    | right; if that file isn't followed: git
+      the log has run out: 0 lines are left                           git  | jj (wrong)   | git          by 3    | right; if that file isn't followed: git
+   jj commit                                                          jj   | jj           | jj           by 2    | right; if that file isn't followed: jj
+   git commit where jj left off, on no branch                         jj   | git (wrong)  | jj           by 4    | stale; if that file isn't followed: git (wrong)
+      then jj status                                                  jj   | jj           | jj           by 4    | right; if that file isn't followed: jj
+   git switch feature                                                 git  | git          | git          by 5    | stale; if that file isn't followed: git
+   jj new                                                             jj   | jj           | jj           by 2    | right; if that file isn't followed: jj
+   jj workspace add, in the new workspace                             jj   | jj           | jj           by 2    | right; if that file isn't followed: jj
+
+## A git submodule. Its .git is a file with a relative path
+                                                                      who  | version 2.2  | new                  | a look
+   git switch -c mine, and jj git init in the same second             git  | jj (wrong)   | git          by 3    | right; if that file isn't followed: git
+   jj status, which finds nothing to record                           git  | jj (wrong)   | git          by 3    | right; if that file isn't followed: git
+   git commit                                                         git  | git          | git          by 3    | stale; if that file isn't followed: git
+   jj log, which takes that commit in                                 jj   | jj           | git (wrong)  by 3    | right; if that file isn't followed: jj
+   git switch -c feature                                              git  | git          | git          by 3    | right; if that file isn't followed: git
+      the log has run out: 0 lines are left                           git  | jj (wrong)   | git          by 3    | right; if that file isn't followed: git
+   jj commit                                                          jj   | jj           | jj           by 2    | right; if that file isn't followed: jj
+   git commit where jj left off, on no branch                         jj   | git (wrong)  | jj           by 4    | stale; if that file isn't followed: git (wrong)
+      then jj status                                                  jj   | jj           | jj           by 4    | right; if that file isn't followed: jj
+   git switch feature                                                 git  | git          | git          by 5    | stale; if that file isn't followed: git
+   jj new                                                             jj   | jj           | jj           by 2    | right; if that file isn't followed: jj
+   jj workspace add, in the new workspace                             jj   | jj           | jj           by 2    | right; if that file isn't followed: jj
+
+=> A .git that is a file, and a plain clone: 36 states. Right: version 2.2 24, new 33. The new rule starts jj in 0.
+   wrong: jj log, which takes that commit in: jj works there, the rule says git
+   wrong: jj log, which takes that commit in: jj works there, the rule says git
+   wrong: jj log, which takes that commit in: jj works there, the rule says git
+
+## A jj user types git switch main, and main is exactly at the change below
+                                                                      who  | version 2.2  | new                  | a look
+   git switch main                                                    git  | git          | git          by 5    | right
+      jj status, which finds nothing to record                        git  | git          | git          by 5    | right
+      an edit                                                         git  | git          | git          by 5    | right
+      jj status, which records it                                     jj   | jj           | jj           by 7    | right
+   git switch main                                                    git  | git          | git          by 5    | right
+      jj status, which finds nothing to record                        git  | git          | git          by 5    | right
+      jj new                                                          jj   | jj           | jj           by 2    | right
+
+## jj only at first, then git init and a commit, and someone who goes on with jj
+                                                                      who  | version 2.2  | new                  | a look
+   git init, git add a.txt, git commit                                git  | jj (wrong)   | git          by 1    | other parent
+   jj commit                                                          jj   | jj           | jj           by 1    | other parent
+      the same, copied with cp -r                                     jj   | jj           | git (wrong)  by 1    | other parent
+         then jj new in the copy                                      jj   | jj           | jj           by 1    | other parent
+   git gc                                                             jj   | jj           | jj           by 1    | other parent
+   the log has run out, git gc                                        jj   | jj           | git (wrong)  by 1    | other parent
+      then jj describe                                                jj   | jj           | jj           by 1    | other parent
+
+## jj only at first, then git init, git add ., and only git after that
+                                                                      who  | version 2.2  | new                  | a look
+   git init, git add ., git commit                                    git  | jj (wrong)   | git          by 1    | other parent
+      the same, copied with cp -r                                     git  | jj (wrong)   | git          by 1    | other parent
+      someone else's git clone of it                                  git  | jj (wrong)   | git          by 1    | other parent
+   git switch -c feature, git commit                                  git  | jj (wrong)   | git          by 1    | other parent
+   git commit with a made-up date                                     git  | jj (wrong)   | git          by 1    | other parent
+   the log has run out                                                git  | jj (wrong)   | git          by 1    | other parent
+      the same, copied with cp -r                                     git  | jj (wrong)   | git          by 1    | other parent
+      the same, copied with cp -a                                     git  | jj (wrong)   | git          by 1    | other parent
+   git switch main, git gc: the branch is in packed-refs now          git  | jj (wrong)   | git          by 1    | other parent
+      the same, copied with cp -r                                     git  | jj (wrong)   | git          by 1    | other parent
+   git refs migrate: the branches are in the reftable format          git  | jj (wrong)   | git          by 1    | other parent
+      the same, copied with cp -r                                     git  | jj (wrong)   | git          by 1    | other parent
+
+## Someone on no branch tries jj once, and stays with git
+                                                                      who  | version 2.2  | new                  | a look
+   git checkout --detach, jj git init                                 git  | jj (wrong)   | git          by 3    | right
+   an edit, jj status, git add                                        git  | jj (wrong)   | git          by 3    | right
+      the same, copied with cp -r                                     git  | jj (wrong)   | git          by 3    | right
+   git commit                                                         git  | git          | git          by 5    | right
+
+## jj git colocation enable. It tells git to keep no log
+                                                                      who  | version 2.2  | new                  | a look
+   jj git colocation enable                                           jj   | jj           | jj           by 7    | right
+   git commit, on no branch                                           jj   | git (wrong)  | git (wrong)  by 6    | stale
+      then jj status                                                  jj   | jj           | jj           by 7    | right
+   git switch main                                                    git  | git          | git          by 3    | stale
+      then jj status, which records that                              jj   | jj           | git (wrong)  by 3    | right
+      then jj new                                                     jj   | jj           | jj           by 7    | right
+
+=> What ends git's view, a .git that jj doesn't use, and no log: 36 states. Right: version 2.2 19, new 32. The new rule starts jj in 4.
+   wrong:    the same, copied with cp -r: jj works there, the rule says git
+   wrong: the log has run out, git gc: jj works there, the rule says git
+   wrong: git commit, on no branch: jj works there, the rule says git
+   wrong:    then jj status, which records that: jj works there, the rule says git
+
+=> All together: 178 states. Right: version 2.2 125, new 165, 150 of them from files alone. The new rule starts jj in 15.
+
+## What ends git's view? One jj command, in a copy of each of the 89 states above where the rule says git and .git is a folder
+   jj status    ends it in 30
+   jj describe  ends it in 53
+   jj new       ends it in 89
+   jj commit    ends it in 89
+
+## A file that can't be read, in a jj user's repository. The answer before and after
+   no op_heads/type             jj by 2 -> git
+   no git_target                jj by 2 -> git
+   no newest operation          jj by 2 -> git
+   no HEAD                      jj by 2 -> git
+   a .git file without a path   jj by 2 -> git
+   a log that isn't text        jj by 2 -> git
+
+## Without a log, from what time could "git moved last" be counted? How old is the file of jj's newest operation?
+   jj git init 20 days ago, and only git since then: 20.0 days
+   after 16 git commands (status, stash, commit, tag, switch, pull, merge, rebase, reset, clean, fetch, gc, reflog): 20.0 days
+   copied with cp -a: 20.0 days. Copied with cp -r: 0.0 days
+   jj's own list has that time too, but it needs a start of jj: 20.0 days, with cp -a 20.0 days, with cp -r 20.0 days
+   after jj describe: 0.0 days
+
+## git add . in a jj repository. How many files of .jj does git take?
+   jj git init --no-colocate, later git init   58 of 58. A .gitignore in .jj: False
+   the same, with jj git colocation enable      0 of 36. A .gitignore in .jj: True
+   jj git init --colocate                       0 of 33. A .gitignore in .jj: True
 
 ## An agent typed git commit -a in a jj user's repository, on no branch. What jj does next
    git commit -a: jj workspace add -r @- in the person's folder: exit 0, a.txt in the copy: two, HEAD on a branch: False, late.txt still on disk: True, versions of a change: 0

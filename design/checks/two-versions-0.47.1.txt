@@ -1,137 +1,165 @@
 jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
 
-## with .git, as fast as possible
-   a new file, not recorded: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-   recorded once, then newer edits: stale: True, versions: 2, the agent's files that aren't on disk as before: ['late.txt', 'new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-   both changed the same line: stale: True, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-   the copy deleted a file: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-   the person gave it another text: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the person's text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
-   two texts, the same files: stale: False, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text; it says: Could not determine which description to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
-   one version moved to another parent: stale: False, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the agent's text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
-   it happened twice, three versions: stale: True, versions: 3, the agent's files that aren't on disk as before: ['more.txt']
-      converge                              exit 1: versions left 3, the agent's files that aren't on disk as before: ['more.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+## 1. The current change has two versions
+   converge: jj converge --no-interactive. The squash: jj squash -u --from "change_id(<ID>) ~ @" --into @
+   The forms of part 3: jj converge --no-interactive -r "change_id(<ID>)", then jj squash -u --from "change_id(<ID>) ~ ::@" --into "change_id(<ID>) & ::@"
+   12 runs each: the four, with nothing saved since, with more files saved after the text was shown and recorded by jj status, and with more saved and not recorded
+   a new file, not recorded: the folder was stale, 2 versions, new.txt is gone
+      converge alone                       12 of 12: exit 1 (Could not determine which author to use); versions left: 2; new.txt is gone
+      squash alone                         12 of 12: exit 0; versions left: 1; every file as last saved
+      converge, and the squash if it fails 12 of 12: exit 1 (Could not determine which author to use), then 0; versions left: 1; every file as last saved
+      the same with the forms of part 3    12 of 12: exit 1 (Could not determine which author to use), then 0; versions left: 1; every file as last saved
+   recorded once, then newer edits: the folder was stale, 2 versions, new.txt has another text, late.txt is gone
+      converge alone                       12 of 12: exit 0; versions left: 1; every file as last saved
+      squash alone                         12 of 12: exit 0; versions left: 1; new.txt has both texts, with marks
+      converge, and the squash if it fails 12 of 12: exit 0; versions left: 1; every file as last saved
+      the same with the forms of part 3    12 of 12: exit 0; versions left: 1; every file as last saved
+   both changed the same line: the folder was stale, 2 versions, shared.txt has another text
+      converge alone                       12 of 12: exit 1 (Could not determine which author to use); versions left: 2; shared.txt has another text
+      squash alone                         12 of 12: exit 0; versions left: 1; shared.txt has both texts, with marks
+      converge, and the squash if it fails 11 of 12: exit 1 (Could not determine which author to use), then 0; versions left: 1; shared.txt has both texts, with marks
+                                            1 of 12 (more saved, not recorded; fast; without .git): exit 0; versions left: 1; shared.txt has both texts, with marks
+      the same with the forms of part 3    12 of 12: exit 1 (Could not determine which author to use), then 0; versions left: 1; shared.txt has both texts, with marks
+   the copy deleted a file: the folder was stale, 2 versions, shared.txt is back, new.txt is gone
+      converge alone                       12 of 12: exit 1 (Could not determine which author to use); versions left: 2; shared.txt is back, new.txt is gone
+      squash alone                         12 of 12: exit 0; versions left: 1; every file as last saved
+      converge, and the squash if it fails 11 of 12: exit 1 (Could not determine which author to use), then 0; versions left: 1; every file as last saved
+                                            1 of 12 (more saved, jj status; fast; with .git): exit 0; versions left: 1; every file as last saved
+      the same with the forms of part 3     3 of 12 (fast; with .git): exit 0; versions left: 1; every file as last saved
+                                            9 of 12: exit 1 (Could not determine which author to use), then 0; versions left: 1; every file as last saved
+   the person gave it another text: the folder was stale, 2 versions, new.txt has another text
+      converge alone                       12 of 12: exit 0; versions left: 1; every file as last saved; its text: the person's text
+      squash alone                         12 of 12: exit 0; versions left: 1; new.txt has both texts, with marks; its text: the person's text
+      converge, and the squash if it fails 12 of 12: exit 0; versions left: 1; every file as last saved; its text: the person's text
+      the same with the forms of part 3    12 of 12: exit 0; versions left: 1; every file as last saved; its text: the person's text
+   two texts, the same files: not stale, 2 versions, every file as last saved
+      converge alone                       12 of 12: exit 1 (Could not determine which description to use); versions left: 2; every file as last saved; its text: a better text
+      squash alone                         12 of 12: exit 0; versions left: 1; every file as last saved; its text: a better text
+      converge, and the squash if it fails 12 of 12: exit 1 (Could not determine which description to use), then 0; versions left: 1; every file as last saved; its text: a better text
+      the same with the forms of part 3    12 of 12: exit 1 (Could not determine which description to use), then 0; versions left: 1; every file as last saved; its text: a better text
+   one version moved to another parent: not stale, 2 versions, every file as last saved
+      converge alone                       12 of 12: exit 0; versions left: 1; every file as last saved; its text: the agent's text
+      squash alone                         12 of 12: exit 0; versions left: 1; new.txt has both texts, with marks; its text: the agent's text
+      converge, and the squash if it fails 12 of 12: exit 0; versions left: 1; every file as last saved; its text: the agent's text
+      the same with the forms of part 3    12 of 12: exit 0; versions left: 1; every file as last saved; its text: the agent's text
+   it happened twice, three versions: the folder was stale, 3 versions, new.txt is gone, more.txt is gone
+      converge alone                       12 of 12: exit 1 (Could not determine which author to use); versions left: 3; new.txt is gone, more.txt is gone
+      squash alone                         12 of 12: exit 0; versions left: 1; every file as last saved
+      converge, and the squash if it fails 11 of 12: exit 1 (Could not determine which author to use), then 0; versions left: 1; every file as last saved
+                                            1 of 12 (nothing saved since; fast; without .git): exit 0; versions left: 1; every file as last saved
+      the same with the forms of part 3     5 of 12 (fast): exit 0; versions left: 1; every file as last saved
+                                            7 of 12: exit 1 (Could not determine which author to use), then 0; versions left: 1; every file as last saved
+   In all:
+      converge alone                       one version left in 36 of 96; of these, a file isn't as last saved in 0, and has marks although only the copy had edited it in 0
+      squash alone                         one version left in 96 of 96; of these, a file isn't as last saved in 0, and has marks although only the copy had edited it in 36
+      converge, and the squash if it fails one version left in 96 of 96; of these, a file isn't as last saved in 0, and has marks although only the copy had edited it in 0
+      the same with the forms of part 3    one version left in 96 of 96; of these, a file isn't as last saved in 0, and has marks although only the copy had edited it in 0
+      the squash after a converge that worked: it says "Nothing changed." and changes nothing in 39 of 39
 
-## without .git, as fast as possible
-   a new file, not recorded: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-   recorded once, then newer edits: stale: True, versions: 2, the agent's files that aren't on disk as before: ['late.txt', 'new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-   both changed the same line: stale: True, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-   the copy deleted a file: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-   the person gave it another text: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the person's text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
-   two texts, the same files: stale: False, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text; it says: Could not determine which description to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
-   one version moved to another parent: stale: False, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the agent's text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
-   it happened twice, three versions: stale: True, versions: 3, the agent's files that aren't on disk as before: ['more.txt']
-      converge                              exit 1: versions left 3, the agent's files that aren't on disk as before: ['more.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+## 2. The price of jj workspace update-stale. Nothing here was recorded since the edit. Then the commands of part 1: converge, and the squash if it fails
+   jj log shows both versions, marked (divergent): 8 of 8
+   the commands:  6 of 8: exit 0
+                  2 of 8 (nothing recorded before; a second apart): exit 1 (Could not determine which author to use), then 0
+                                              after update-stale         in the second version   after the commands
+   a file that jj knows, edited               gets its older text back   yes                     as last saved (8 of 8)
+   a file that jj knows, deleted              comes back                 deleted there too       as last saved (8 of 8)
+   a new file                                 LEAVES the disk            yes                     as last saved (8 of 8)
+   a new file in a new folder                 LEAVES the disk            yes                     as last saved (8 of 8)
+   a new file, recorded, then edited again    gets its older text back   yes                     as last saved (4 of 4)
+   a new file, recorded, not edited since     stays as it is             yes                     as last saved (4 of 4)
+   a new file over 1 MiB                      stays as it is             no                      as last saved (8 of 8)
+   an ignored file                            stays as it is             no                      as last saved (8 of 8)
 
-## with .git, a second between the commands
-   a new file, not recorded: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-   recorded once, then newer edits: stale: True, versions: 2, the agent's files that aren't on disk as before: ['late.txt', 'new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-   both changed the same line: stale: True, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, by the person, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-   the copy deleted a file: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-   the person gave it another text: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the person's text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
-   two texts, the same files: stale: False, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text; it says: Could not determine which description to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
-   one version moved to another parent: stale: False, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the agent's text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
-   it happened twice, three versions: stale: True, versions: 3, the agent's files that aren't on disk as before: ['more.txt']
-      converge                              exit 1: versions left 3, the agent's files that aren't on disk as before: ['more.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+## 3. A change below the current one has two versions. Lowest first, then the next one
+   converge: jj converge --no-interactive
+   converge -r: jj converge --no-interactive -r "change_id(<ID>)"
+   the squash: jj squash -u --from "change_id(<ID>) ~ ::@" --into "change_id(<ID>) & ::@"
+   the squash with --into @: jj squash -u --from "change_id(<ID>) ~ @" --into @
+   a new ID: jj metaedit --update-change-id -r "change_id(<ID>) & ::@"
+   the squash into the newer one: jj squash -u --from "change_id(<ID>) ~ latest(change_id(<ID>))" --into "latest(change_id(<ID>))"
+   one change below, after a fetch
+      before:                                 two versions: Fix the login; fix-there.txt is gone; Fix the login: fix-here.txt fix.txt < (the current one): now.txt
+      converge                                 4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt < (the current one): now.txt; a push (dry run): goes (move sideways)
+      converge -r                              4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt < (the current one): now.txt; a push (dry run): goes (move sideways)
+      the squash                               4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt < (the current one): now.txt; a push (dry run): refused, Bookmark topic is conflicted; after jj bookmark set topic -r <the joined change>: goes (move sideways)
+      converge -r, and the squash if it fails  4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt < (the current one): now.txt; a push (dry run): goes (move sideways)
+      the squash with --into @                 4 of 4: exit 0; two versions: none; every file as last saved; (the current one): fix-here.txt fix-there.txt fix.txt now.txt; a push (dry run): goes (move backward)
+   one change below: it had two versions when jj commit finished it
+      before:                                 two versions: (no text), Fix the login; new.txt is gone; the person's change: other.txt shared.txt < Fix the login: more.txt < (the current one)
+      converge                                 1 of 4 (fast; with .git): exit 0; two versions: none; every file as last saved; the person's change: other.txt shared.txt < Fix the login: more.txt new.txt < (the current one): now.txt
+                                               3 of 4: exit 1 (Could not determine which author to use); two versions: (no text), Fix the login; new.txt is gone; the person's change: other.txt shared.txt < Fix the login: more.txt < (the current one): now.txt
+      converge -r                              4 of 4: exit 1 (Could not determine which author to use); two versions: (no text), Fix the login; new.txt is gone; the person's change: other.txt shared.txt < Fix the login: more.txt < (the current one): now.txt
+      the squash                               4 of 4: exit 0; two versions: none; every file as last saved; the person's change: other.txt shared.txt < Fix the login: more.txt new.txt < (the current one): now.txt
+      converge -r, and the squash if it fails  4 of 4: exit 1 (Could not determine which author to use), then 0; two versions: none; every file as last saved; the person's change: other.txt shared.txt < Fix the login: more.txt new.txt < (the current one): now.txt
+      the squash with --into @                 4 of 4: exit 0; two versions: none; every file as last saved; the person's change: other.txt shared.txt < (the current one): more.txt new.txt now.txt
+   two changes below, after a fetch
+      before:                                 two versions: Fix the login, Add a test; fix-there.txt is gone, test-there.txt is gone; Fix the login: fix-here.txt fix.txt < Add a test: test-here.txt test.txt < (the current one): now.txt
+      converge                                 4 of 4: exit 1 (Cannot automatically choose which change to converge); two versions: Fix the login, Add a test; fix-there.txt is gone, test-there.txt is gone; Fix the login: fix-here.txt fix.txt < Add a test: test-here.txt test.txt < (the current one): now.txt; a push (dry run): refused, Bookmark topic is conflicted
+      converge -r                              4 of 4: exit 0, then 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt < Add a test: test-here.txt test-there.txt test.txt < (the current one): now.txt; a push (dry run): goes (move sideways)
+      the squash                               4 of 4: exit 0, then 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt < Add a test: test-here.txt test-there.txt test.txt < (the current one): now.txt; a push (dry run): refused, Bookmark topic is conflicted; after jj bookmark set topic -r <the joined change>: goes (move sideways)
+      converge -r, and the squash if it fails  4 of 4: exit 0, then 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt < Add a test: test-here.txt test-there.txt test.txt < (the current one): now.txt; a push (dry run): goes (move sideways)
+      the squash with --into @                 4 of 4: exit 0; two versions: Add a test; test-there.txt is gone; Add a test: test-here.txt test.txt < (the current one): fix-here.txt fix-there.txt fix.txt now.txt; a push (dry run): refused, Bookmark topic is conflicted
+   two commands at the same moment: two changes below and the current one
+      before:                                 two versions: Fix the login, Add a test, in progress, Fix the login, a better text; every file as last saved; Fix the login: fix.txt more.txt < Add a test: test.txt < (the current one): now.txt
+      converge                                 4 of 4: exit 1 (Cannot automatically choose which change to converge); two versions: Fix the login, Add a test, in progress, Fix the login, a better text; every file as last saved; Fix the login: fix.txt more.txt < Add a test: test.txt < (the current one): now.txt
+      converge -r                              4 of 4: exit 0, then 0; two versions: in progress; every file as last saved; Fix the login, a better text: fix.txt more.txt < Add a test: test.txt < (the current one): now.txt
+      the squash                               4 of 4: exit 0, then 0; then the current one, as in part 1: exit 1 (Could not determine which parents to use), then 0; two versions: none; every file as last saved; Fix the login: fix.txt more.txt < Add a test: test.txt < (the current one): now.txt
+      converge -r, and the squash if it fails  4 of 4: exit 0, then 0; then the current one, as in part 1: exit 0; two versions: none; every file as last saved; Fix the login, a better text: fix.txt more.txt < Add a test: test.txt < (the current one): now.txt
+      the squash with --into @                 4 of 4: exit 0; two versions: Add a test, in progress; every file as last saved; Add a test: test.txt < (the current one): fix.txt more.txt now.txt
+   one change below, and after a fetch its other version is on main
+      before:                                 two versions: Fix the login; every file as last saved; Fix the login: fix-here.txt fix.txt < (the current one): now.txt
+      converge                                 4 of 4: exit 0; two versions: Fix the login; every file as last saved; Fix the login: fix-here.txt fix.txt < (the current one): now.txt
+      converge -r                              4 of 4: exit 1 (Commit <ID> is immutable); two versions: Fix the login; every file as last saved; Fix the login: fix-here.txt fix.txt < (the current one): now.txt
+      the squash                               4 of 4: exit 1 (Commit <ID> is immutable); two versions: Fix the login; every file as last saved; Fix the login: fix-here.txt fix.txt < (the current one): now.txt
+      converge -r, and the squash if it fails  4 of 4: exit 1 (Commit <ID> is immutable), then 1 (Commit <ID> is immutable); two versions: Fix the login; every file as last saved; Fix the login: fix-here.txt fix.txt < (the current one): now.txt
+      the squash with --into @                 4 of 4: exit 1 (Commit <ID> is immutable); two versions: Fix the login; every file as last saved; Fix the login: fix-here.txt fix.txt < (the current one): now.txt
+      a new ID                                 4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix.txt < (the current one): now.txt
+   one change that isn't below the current one but in another stack, after a fetch
+      before:                                 two versions: Fix the login; every file as last saved; Fix the login: fix-here.txt fix.txt < Fix the login: fix-there.txt fix.txt
+      converge                                 4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt; a push (dry run): goes (move sideways)
+      converge -r                              4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt; a push (dry run): goes (move sideways)
+      the squash                               4 of 4: exit 1 (Revset `change_id(<ID>) & ::@` didn't resolve to any revisions); two versions: Fix the login; every file as last saved; Fix the login: fix-here.txt fix.txt < Fix the login: fix-there.txt fix.txt; a push (dry run): refused, Bookmark topic is conflicted
+      converge -r, and the squash if it fails  4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt; a push (dry run): goes (move sideways)
+      the squash with --into @                 4 of 4: exit 0; two versions: none; every file as last saved; Fix the login is gone; a push (dry run): goes (move backward)
+      the squash into the newer one            4 of 4: exit 0; two versions: none; every file as last saved; Fix the login: fix-here.txt fix-there.txt fix.txt; a push (dry run): refused, Bookmark topic is conflicted; after jj bookmark set topic -r <the joined change>: goes (move sideways)
 
-## without .git, a second between the commands
-   a new file, not recorded: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-   recorded once, then newer edits: stale: True, versions: 2, the agent's files that aren't on disk as before: ['late.txt', 'new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-   both changed the same line: stale: True, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, by the person, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
-   the copy deleted a file: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
-   the person gave it another text: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the person's text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
-   two texts, the same files: stale: False, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text; it says: Could not determine which description to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
-   one version moved to another parent: stale: False, versions: 2, the agent's files that aren't on disk as before: none
-      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the agent's text
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
-   it happened twice, three versions: stale: True, versions: 3, the agent's files that aren't on disk as before: ['more.txt']
-      converge                              exit 1: versions left 3, the agent's files that aren't on disk as before: ['more.txt'], shared.txt: one, text of the change: (none); it says: Could not determine which author to use.
-      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
-      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+## 4. A conflict further down. The person repairs the files on the disk, then runs one jj squash -u ... <file> for each
+   Which change has a file in conflict first? The root of all conflicts: roots(conflicts() & (trunk()..@)). With files(): roots(conflicts() & (trunk()..@) & files("<file>")). The first line that names the file, in the output of:
+      jj log --no-graph --reversed -r 'conflicts() & (trunk()..@)' -T 'change_id.short(8) ++ " " ++ json(self.conflicted_files().map(|f| f.path())) ++ "\n"'
+   one file
+      login.txt  4 of 4: the root of all conflicts: Fix the login; with files(): Fix the login; the first line that names it: Fix the login
+   one file, and the change in between edits another line of it
+      login.txt  4 of 4: the root of all conflicts: Fix the login; with files(): Fix the login; the first line that names it: Fix the login
+   two files, from two changes
+      login.txt  4 of 4: the root of all conflicts: Fix the login; with files(): Fix the login; the first line that names it: Fix the login
+      page.txt   4 of 4: the root of all conflicts: Fix the login; with files(): New page; the first line that names it: New page
+   two files, and the lower change also edits the other file, without a conflict
+      login.txt  4 of 4: the root of all conflicts: Fix the login; with files(): Fix the login; the first line that names it: Fix the login
+      page.txt   4 of 4: the root of all conflicts: Fix the login; with files(): Fix the login; the first line that names it: New page
+   And the commands:
+   one file
+      the repair is on the disk, no --into                                                                                       4 of 4: exit 0; still in conflict: Fix the login: login.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is on the disk, --into the root of all conflicts                                                                4 of 4: exit 0; still in conflict: none; every file as last saved; a push (dry run): goes
+      the repair is on the disk, --into its own lowest change                                                                    4 of 4: exit 0; still in conflict: none; every file as last saved; a push (dry run): goes
+      the repair is finished with jj commit, --into its own lowest change                                                        4 of 4: exit 0; still in conflict: Fix the login: login.txt, Add a test: login.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is finished with jj commit, --from the first change above that hasn't got it, --into its own lowest change      4 of 4: exit 0; still in conflict: none; every file as last saved; a push (dry run): goes
+   one file, and the change in between edits another line of it
+      the repair is on the disk, no --into                                                                                       4 of 4: exit 0; still in conflict: Fix the login: login.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is on the disk, --into the root of all conflicts                                                                4 of 4: exit 0; still in conflict: none; every file as last saved; a push (dry run): goes
+      the repair is on the disk, --into its own lowest change                                                                    4 of 4: exit 0; still in conflict: none; every file as last saved; a push (dry run): goes
+      the repair is finished with jj commit, --into its own lowest change                                                        4 of 4: exit 0; still in conflict: Fix the login: login.txt, Add a test: login.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is finished with jj commit, --from the first change above that hasn't got it, --into its own lowest change      4 of 4: exit 0; still in conflict: none; every file as last saved; a push (dry run): goes
+   two files, from two changes
+      the repair is on the disk, no --into                                                                                       4 of 4: exit 0, then 0; still in conflict: Fix the login: login.txt, New page: login.txt page.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is on the disk, --into the root of all conflicts                                                                4 of 4: exit 0, then 0; still in conflict: Fix the login: page.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is on the disk, --into its own lowest change                                                                    4 of 4: exit 0, then 0; still in conflict: none; every file as last saved; a push (dry run): goes
+      the repair is finished with jj commit, --into its own lowest change                                                        4 of 4: exit 0, then 0; still in conflict: Fix the login: login.txt, New page: login.txt page.txt, Add a test: login.txt page.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is finished with jj commit, --from the first change above that hasn't got it, --into its own lowest change      4 of 4: exit 0, then 0; still in conflict: none; every file as last saved; a push (dry run): goes
+   two files, and the lower change also edits the other file, without a conflict
+      the repair is on the disk, no --into                                                                                       4 of 4: exit 0, then 0; still in conflict: Fix the login: login.txt, New page: login.txt page.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is on the disk, --into the root of all conflicts                                                                4 of 4: exit 0, then 0; still in conflict: Fix the login: page.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is on the disk, --into its own lowest change                                                                    4 of 4: exit 0, then 0; still in conflict: none; every file as last saved; a push (dry run): goes
+      the repair is finished with jj commit, --into its own lowest change                                                        4 of 4: exit 0, then 0; still in conflict: Fix the login: login.txt, New page: login.txt page.txt, Add a test: login.txt page.txt; every file as last saved; a push (dry run): refused, it has conflicts
+      the repair is finished with jj commit, --from the first change above that hasn't got it, --into its own lowest change      4 of 4: exit 0, then 0; still in conflict: none; every file as last saved; a push (dry run): goes
+   a merge, and both its parents have the file in conflict
+        4 of 4: --into its lowest change, again and again: left right left right; still in conflict: left, right; jj new <left>, repair, jj squash, and the same for right: still in conflict: none
