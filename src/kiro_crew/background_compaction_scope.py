@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from kiro_crew import chat_harness
+
 #: The only harness background compaction runs on: Crew owns a switch on it (the
 #: context cap's discard-and-seed), and it summarizes on its own at this share.
 BACKGROUND_COMPACTION_BACKEND = "kas"
@@ -103,6 +105,8 @@ def eligible(session_key: str, provider: Any, autocompact_pct: float, cfg: Any =
 
     *autocompact_pct* is the chat's effective setting (session, agent, global). On
     only at ``MIN_SETTING_PCT`` or more and a window of ``MIN_WINDOW_TOKENS`` or more.
+    Off while the chat stays on a harness the background session does not run on: that
+    one would read the whole chat.
     The dashboard's turn end also checks what only it can see (a private chat) and
     then :func:`cover` the session.
     """
@@ -112,6 +116,7 @@ def eligible(session_key: str, provider: Any, autocompact_pct: float, cfg: Any =
         and setting_in_scope(autocompact_pct)
         and window_in_scope(provider)
         and enabled(cfg)
+        and not chat_harness.helpers_run_elsewhere(session_key, cfg)
         and not fell_back(session_key, provider)
     )
 

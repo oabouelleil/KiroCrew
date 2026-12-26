@@ -31,7 +31,9 @@ superseded-by: []
 
 A dashboard chat slot may carry an optional backend pick (for example `claude`
 or `codex`). A chat with a pick runs on that harness; a chat without one runs on
-the gateway default exactly as today. Only backends governance already allows
+the gateway default, and stays on the harness that answered it when that default
+changes ([session](../system-specs/modules/session.md#the-harness-a-chat-stays-on)).
+Only backends governance already allows
 can be picked, and a pick that cannot start is refused when it is set rather
 than quietly swapped for Kiro (Security considerations covers the one later
 case set-time checks cannot see). Switching starts a fresh agent session on the new

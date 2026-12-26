@@ -1,4 +1,4 @@
-"""The model checks a warm-pool claim makes before it switches the claimed process.
+"""The checks a warm-pool claim makes, and the model checks before it switches the process.
 
 ``get_or_create`` imports these and stays the path callers and tests import them
 from. None is a ``SessionAllocationService`` member.
@@ -6,11 +6,24 @@ from. None is a ``SessionAllocationService`` member.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, cast
 
 from kiro_crew import model_scope
 from kiro_crew.agent_sdk.backends import ACP_BACKENDS_MODEL_AT_LAUNCH
 from kiro_crew.config.loader import template_model_pin
+
+
+async def _session_runs_remotely(session_key: str) -> bool:
+    """Whether this session is bound to a remote session environment.
+
+    Fails closed: an unreadable choice record answers True, so the session
+    cold-starts and the runtime seam reports the error instead of a warm local
+    engine quietly serving it.
+    """
+    from kiro_crew.session_environment import session_runs_remotely
+
+    return await asyncio.to_thread(session_runs_remotely, session_key)
 
 
 async def _revalidated_pin(provider: Any, model: str, deps: Any) -> str:

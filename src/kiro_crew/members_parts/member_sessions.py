@@ -245,7 +245,8 @@ def select_provider_backend(
     created with ``session_create(backend=...)``, read through
     :func:`session_backend_pick`), then the crewmate's own
     harness pin (``crew_backend``, from ``crewmate_harness.crewmate_backend_pin``
-    for this session), then the member-DM auto-route, then the configured
+    for this session), then the member-DM auto-route, then the harness the chat
+    stays on (``chat_harness.stays_on``), then the configured
     default. Every caller passes ``crew_backend`` explicitly, ``None`` included,
     and only as that call or ``None`` (``test_crewmate_harness.py``), so no
     reader of the gate can skip the pin. The pin fails CLOSED, but not here
@@ -274,6 +275,7 @@ def select_provider_backend(
     harness-parity H3/H13 allow exactly one selection gate on the construction
     path, and this function is an input to that gate, not a second one.
     """
+    from kiro_crew import chat_harness
     from kiro_crew.acp_backends import resolve_selected_backend
 
     if required_pick is not None:
@@ -334,6 +336,16 @@ def select_provider_backend(
             member_backend,
         )
         return backend
+    own_harness = chat_harness.stays_on(session_key, configured_default)
+    if own_harness is not None:
+        logger.info(
+            "session %s: stays on acp_backend=%r, which gave its last answer "
+            "(agent.acp_backend=%r)",
+            session_key,
+            own_harness,
+            configured_default,
+        )
+        return own_harness
     return configured_default
 
 

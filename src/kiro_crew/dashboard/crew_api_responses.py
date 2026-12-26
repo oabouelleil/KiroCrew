@@ -72,6 +72,7 @@ from aiohttp import web
 from kiro_crew import _facade_mirror, remote_turn, session_mounts
 from kiro_crew.agent_sdk import TURN_STOP_REASON_CANCELLED  # noqa: F401
 from kiro_crew.agent_sdk.drivers.acp_vocab import STOP_REASON_CANCEL_UNACKED  # noqa: F401
+from kiro_crew.chat_harness import CHAT_HARNESS_UNAVAILABLE_CODE
 from kiro_crew.chat_names import ClearedName
 from kiro_crew.context_assembly.markers import _apply_marker_spans, _marker_spans
 from kiro_crew.dashboard import crew_api_chat_stream, crew_api_grant_turn
@@ -525,7 +526,10 @@ async def _engine_refusal(request: web.Request, state: DashboardState, slot: Any
         gate = {}
     if not isinstance(gate, dict):
         gate = {}
-    if gate.get("code") == KAS_TURN_REFUSED_CODE and isinstance(gate.get("error"), str):
+    if gate.get("code") in (
+        KAS_TURN_REFUSED_CODE,
+        CHAT_HARNESS_UNAVAILABLE_CODE,
+    ) and isinstance(gate.get("error"), str):
         message = gate["error"]
     return Refusal(503, "instance_unavailable", message)
 

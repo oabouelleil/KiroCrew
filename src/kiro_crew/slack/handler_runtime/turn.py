@@ -51,6 +51,7 @@ if TYPE_CHECKING:
         AcpProcessDied,
         AcpPromptBusy,
         AcpTimeoutError,
+        ChatHarnessUnavailable,
         ContextBuilder,
         ConversationLog,
         CronService,
@@ -1524,13 +1525,14 @@ async def _run_turn(turn: _SlackTurn) -> bool:
             await sessions.record_failure(session_key)
             Stats().inc_message_failed()
         _delivery_pending = True
-    except (UnknownMemoryStore, EmbedAdmissionTimeout) as exc:
+    except (UnknownMemoryStore, EmbedAdmissionTimeout, ChatHarnessUnavailable) as exc:
         _had_error = True
         if _acquired and isinstance(exc, EmbedAdmissionTimeout):
             _give_back_unsent(is_new, resumed)
             _unsent = True
         answer.accumulated = redact_local_paths(redact(str(exc)))[0][:1000]
-        task.fail("memory_unavailable")
+        on_harness = isinstance(exc, ChatHarnessUnavailable)
+        task.fail("harness_unavailable" if on_harness else "memory_unavailable")
         Stats().inc_message_failed()
         _delivery_pending = True
     except SessionClosingError:  # shutdown began before a refused message's second send

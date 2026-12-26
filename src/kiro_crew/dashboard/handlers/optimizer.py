@@ -10,10 +10,12 @@ from collections import Counter
 
 from aiohttp import web
 
+from kiro_crew import chat_harness
 from kiro_crew.agent_sdk.drivers.acp_vocab import RefusalHopText
 from kiro_crew.config.loader import KiroCrewConfig
 from kiro_crew.config.sections import OPTIMIZER_INSTRUCTIONS_MAX_CHARS
 from kiro_crew.constants import DENY_CAUSE_SURFACE_POLICY
+from kiro_crew.dashboard.chat_utils import effective_session_key
 from kiro_crew.dashboard.handlers._shared import (
     require_owner_dashboard_request,
     require_owner_for_dashboard_caller,
@@ -293,6 +295,15 @@ async def handle_optimize(request: web.Request) -> web.Response:
     pastes = data.get("pastes")
 
     if not prompt:
+        return web.json_response({"optimized": prompt, "changed": False})
+
+    # The rewrite runs on the default harness and carries the chat's last messages, so a
+    # chat that stays on another harness is left alone (``chat_harness``).
+    name = data.get("slot")
+    slot = state._slots.get(name) if isinstance(name, str) else None
+    if slot is not None and chat_harness.last_ran_elsewhere(
+        effective_session_key(slot), state.sessions._cfg.agent.acp_backend
+    ):
         return web.json_response({"optimized": prompt, "changed": False})
 
     # Placeholders present in the draft. Seqs scope which paste content to

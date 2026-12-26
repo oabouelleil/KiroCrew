@@ -43,7 +43,7 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from kiro_crew import agent_scratch, agent_scratch_trees, model_scope
+from kiro_crew import agent_scratch, agent_scratch_trees, chat_harness, model_scope
 from kiro_crew.agent_sdk import background_tasks, kas_approve_for_me
 from kiro_crew.agent_sdk.backends import (
     ACP_BACKEND_CLAUDE,
@@ -96,6 +96,7 @@ from kiro_crew.session_allocation_parts.pool_claim import (
     _model_is_a_launch_argument,
     _pool_template_pick,
     _revalidated_pin,
+    _session_runs_remotely,
 )
 from kiro_crew.session_allocation_parts.scratch_cwd import (  # noqa: F401 (re-exported)
     HIDDEN_SCRATCH_CWD_NOTICE,
@@ -159,18 +160,6 @@ async def _end_started_provider(owner: Any, provider: Any) -> None:
             inner = getattr(provider, "_client", None)
             owner = getattr(inner, "_runtime", None) or inner
             note_unobserved_kill(bot_key, f"refused-start:{id(provider)}", owner=owner)
-
-
-async def _session_runs_remotely(session_key: str) -> bool:
-    """Whether this session is bound to a remote session environment.
-
-    Fails closed: an unreadable choice record answers True, so the session
-    cold-starts and the runtime seam reports the error instead of a warm local
-    engine quietly serving it.
-    """
-    from kiro_crew.session_environment import session_runs_remotely
-
-    return await asyncio.to_thread(session_runs_remotely, session_key)
 
 
 async def _reacquire_and_validate(
@@ -1030,8 +1019,12 @@ async def _get_or_create_impl(
         # fixed when it was pre-spawned with no parent. Cold-starting is what
         # makes ``$KIROCREW_SCRATCH`` name the same place as the parent's.
         pool_decision = "bypass_shared_scratch"
-    elif extra_factory_kwargs.get("backend_override") is not None:
-        # An explicit backend (a sub-agent spawned on another harness). A
+    elif (
+        extra_factory_kwargs.get("backend_override") is not None
+        or chat_harness.stays_on(key, owner._cfg.agent.acp_backend) is not None
+    ):
+        # An explicit backend (a sub-agent spawned on another harness), or a chat that
+        # stays on the harness it has when the default is another one. A
         # pooled child was spawned on the factory's DEFAULT backend -- a
         # different process, which no post-claim switch can change -- so a
         # warm hit would run the work on the wrong harness. ``is not None``:
@@ -1326,6 +1319,8 @@ async def _get_or_create_impl(
             from kiro_crew.crewmate_harness import refresh_session_verdict
 
             await refresh_session_verdict(key)
+        # Read by the factory's check of the harness a chat stays on (``chat_harness``).
+        await asyncio.to_thread(chat_harness.refresh_install_check, key, owner._cfg)
         # A required run's pick is checked again on every start, a replacement's included.
         required_pick = await recheck_replayed_pick(extra_factory_kwargs)
 

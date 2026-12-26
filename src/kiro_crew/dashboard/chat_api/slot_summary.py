@@ -15,6 +15,7 @@ if TYPE_CHECKING:
         _snapshot_slot_window,
         count_user_turns_in_records,
         deny_app_slot_access,
+        effective_session_key,
         generate_session_summary,
         is_incognito_transcript,
         read_cached_intent_summary,
@@ -79,11 +80,13 @@ async def api_chat_slot_summary(request: web.Request) -> web.Response:
 async def _generate_state(cfg: KiroCrewConfig, slot: Any, log: Any = None) -> str:
     """Which on-demand affordance the panel should offer for *slot*.
 
-    Four values, one per honest thing the panel has to say: ``ready`` (offer the
+    Five values, one per honest thing the panel has to say: ``ready`` (offer the
     button), ``too_few_turns`` (say so plainly and offer nothing -- a click could
     only fail), ``private`` (the session is incognito or temporary and must never
-    leave a durable artifact, so no further message earns a summary), and
-    ``unavailable`` (the feature is off, or a pass is already running).
+    leave a durable artifact, so no further message earns a summary),
+    ``other_harness`` (the chat stays on another harness than the default, which would
+    write the summary: ``chat_harness``), and ``unavailable`` (the feature is off, or a
+    pass is already running).
 
     The turn count comes from the slot's IN-MEMORY messages: this runs on every
     panel mount and tab switch, and reading a thousand-message session from disk
@@ -123,10 +126,14 @@ async def _generate_state(cfg: KiroCrewConfig, slot: Any, log: Any = None) -> st
     The panel already holds a live per-slot turn signal, so it owns that
     presentation and this field stays limited to what only the server knows.
     """
+    from kiro_crew import chat_harness
+
     if not cfg.session_summary.enabled:
         return "unavailable"
     if is_incognito_transcript(getattr(slot, "memory_mode", "")):
         return "private"
+    if chat_harness.helpers_run_elsewhere(effective_session_key(slot), cfg):
+        return "other_harness"
     if getattr(slot, "_summary_in_flight", False):
         return "unavailable"
     minimum = cfg.session_summary.min_user_turns
@@ -219,6 +226,16 @@ async def api_chat_slot_summary_generate(request: web.Request) -> web.Response:
     if log is None:
         return web.json_response(
             {"error": "no conversation log", "code": "summary_unavailable"},
+            status=409,
+        )
+    from kiro_crew import chat_harness
+
+    if chat_harness.helpers_run_elsewhere(effective_session_key(slot), cfg):
+        return web.json_response(
+            {
+                "error": "this chat stays on another harness than the one that writes summaries",
+                "code": "summary_other_harness",
+            },
             status=409,
         )
     # Reported separately from the generic failure because it is the one the

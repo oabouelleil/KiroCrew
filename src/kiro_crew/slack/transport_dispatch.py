@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from kiro_crew import redaction_seams, running_bot_turns, runtime_death
 from kiro_crew.agent_sdk.drivers.acp_vocab import STOP_REASON_CANCELLED, is_user_worded_failure
+from kiro_crew.chat_harness import ChatHarnessUnavailable
 from kiro_crew.context import session_store_for_turn
 from kiro_crew.dashboard.chat_utils import (
     expire_slack_options,
@@ -184,7 +185,7 @@ def _transport_error_text(exc: BaseException) -> str:
     refusal. Every other failure, including an unclassified ``AcpError``, keeps
     the generic retry text, because its message is internal detail.
     """
-    if isinstance(exc, (UnknownMemoryStore, EmbedAdmissionTimeout)):
+    if isinstance(exc, (UnknownMemoryStore, EmbedAdmissionTimeout, ChatHarnessUnavailable)):
         return _redacted_error_detail(exc)
     if is_user_worded_failure(exc):
         return f"❌ {_redacted_error_detail(exc)}"

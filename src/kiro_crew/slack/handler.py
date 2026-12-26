@@ -64,6 +64,7 @@ from kiro_crew.channel_spec_hooks import (  # noqa: F401 - read by the owners
     pre_tool_refusal as spec_pre_tool_refusal,
 )
 from kiro_crew.channel_spec_hooks import turn_spec as spec_turn  # noqa: F401 - read by the owners
+from kiro_crew.chat_harness import ChatHarnessUnavailable  # noqa: F401 - read by the owners
 from kiro_crew.config.live import ConfigChange, ConfigDeferred  # noqa: F401 - read by the owners
 from kiro_crew.config.loader import (  # noqa: F401 - read by the owners
     ACTIVATION_REVIEW,

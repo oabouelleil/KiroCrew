@@ -8,6 +8,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from test_dashboard_chat import TestRunChatTransientRetry as _TransientSuite
 
+from kiro_crew import chat_harness
+from kiro_crew.agent_sdk.backends import ACP_BACKEND_CLAUDE, ACP_BACKEND_KAS
+from kiro_crew.config import KiroCrewConfig
 from kiro_crew.dashboard.recovery_replays import ReplayFamily
 from kiro_crew.dashboard.state import SUBAGENT_SYNTHESIS_PROMPT
 
@@ -840,3 +843,42 @@ class TestRunChatTransientRetryPoisonedDiscard:
         canary.assert_not_awaited()
         state.sessions.discard_conversation.assert_not_awaited()
         assert slot._poisoned_reset_used is False
+
+    @pytest.mark.parametrize("last_ran_on, probes", [(ACP_BACKEND_KAS, 0), (ACP_BACKEND_CLAUDE, 1)])
+    @pytest.mark.asyncio
+    async def test_a_chat_that_stays_on_another_harness_is_not_probed_or_discarded(
+        self, tmp_path, monkeypatch, last_ran_on, probes
+    ):
+        """The probe runs on the default harness. Its answer is no proof about the harness
+        an old chat stays on, so that chat keeps its session."""
+        from kiro_crew.acp.client import AcpError
+        from kiro_crew.dashboard.chat import _run_chat
+
+        async def _always_fail(msg):
+            raise AcpError(self._TRANSIENT)
+            yield  # pragma: no cover
+
+        config = KiroCrewConfig()
+        config.agent.acp_backend = ACP_BACKEND_CLAUDE
+        monkeypatch.setattr(chat_harness.live, "snapshot", lambda: config)
+        monkeypatch.setattr(chat_harness, "_records", {"s1": chat_harness.ChatHarness(last_ran_on)})
+        state = self._make_state(tmp_path, monkeypatch)
+        self._wire_sessions(state, self._client(_always_fail))
+        slot = state.get_or_create_slot("s1")
+        slot._titled = True
+
+        with (
+            patch("asyncio.sleep", new_callable=AsyncMock),
+            patch(
+                "kiro_crew.dashboard.chat_runner.run_bg_oneliner",
+                new_callable=AsyncMock,
+                return_value="OK",
+            ) as canary,
+        ):
+            await _run_chat(state, slot, "first try")
+            await self._drain_bg(state)
+            await _run_chat(state, slot, "continue")
+            await self._drain_bg(state)
+
+        assert canary.await_count == probes
+        assert state.sessions.discard_conversation.await_count == probes

@@ -15,6 +15,7 @@ import re
 
 from aiohttp import web
 
+from kiro_crew import chat_harness
 from kiro_crew.dashboard.handlers._shared import guard_owner_surface_routes
 from kiro_crew.dashboard.handlers.sessions_parts.app_scope import (
     _NOT_TRANSCRIPT_OWNER,
@@ -152,6 +153,8 @@ async def _summarize_one(state: DashboardState, key: str, *, owner_app: str = ""
         return ""
     if cached:
         return str(cached)
+    if chat_harness.helpers_run_elsewhere(key):
+        return ""
     # Cache: a summary persisted in a sidecar file is reusable as long as the
     # session file hasn't changed since it was generated. session_mtime advances
     # only on real message appends (preserved across metadata writes), so it is a

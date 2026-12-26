@@ -107,23 +107,24 @@ def _slot_backend_allocation_kwargs(slot: "_ChatSlot") -> dict[str, str]:
 def _live_session_off_slot_backend(state: Any, slot: "_ChatSlot") -> bool:
     """Whether *slot*'s live session runs another harness than the chat's own.
 
-    Two chats name one: a slot created on a harness (its pick), and a Bot's own
-    chat, which runs where a new session for it starts now: the selection gate
-    over the config the provider factory was built from, so the Bot's pin, else
-    the harness Settings gives Bots. Not ``_cfg``: a change outside the factory's
-    paths adopts that alone while the claim starts through the factory, so a
+    Three chats name one: a slot created on a harness (its pick), a Bot's own chat
+    and a chat with a recorded harness (``chat_harness``). The last two run where a new
+    session for them starts now: the selection gate over the config the provider factory
+    was built from, so the Bot's pin, else the harness Settings gives Bots; or the
+    harness the chat stays on, else the default. Not ``_cfg``: a change outside the
+    factory's paths adopts that alone while the claim starts through the factory, so a
     comparison with it could reset the chat on every turn. A harness change
     rebuilds the factory but leaves live sessions alone, so a live session on
     another harness takes the slot reset: an idle one before the claim, a busy one
     at its next idle point. Compared with what the selection gate resolves, so a
     pick governance has since degraded does not reset on every turn. A live
-    provider naming no backend is left alone, and so is a Bot pin this gateway
-    cannot start: its live session keeps running, and only a new session is
-    refused with the pin's reason.
+    provider naming no backend is left alone, and so is a Bot pin or a chat's harness
+    this gateway cannot start: the live session keeps running, and only a new session
+    is refused with the reason.
     """
     # ``members`` stays local: it is a module, and ``chat_turn.compose`` binds no
     # module onto the chat_runner globals this function runs on.
-    from kiro_crew import members
+    from kiro_crew import chat_harness, members
     from kiro_crew.agent_sdk.backends import resolve_selected_backend
     from kiro_crew.agent_sdk.capabilities import SessionCapabilities
     from kiro_crew.crewmate_harness import CrewmateHarnessUnavailable
@@ -135,7 +136,8 @@ def _live_session_off_slot_backend(state: Any, slot: "_ChatSlot") -> bool:
     picked = _slot_backend_allocation_kwargs(slot).get("backend_override")
     cfg = getattr(state.sessions, "_factory_cfg", None)
     if picked is None and not (
-        members.is_member_session_key(key) and isinstance(cfg, KiroCrewConfig)
+        (members.is_member_session_key(key) or chat_harness.has_record(key))
+        and isinstance(cfg, KiroCrewConfig)
     ):
         return False
     provider = state.sessions.get_provider(key)

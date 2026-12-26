@@ -553,6 +553,9 @@ def crewmate_backend_pin(config: Any, session_key: str | None) -> StartableCrewP
     A Crew bot with no pin that :func:`inherited_falls_back` moves onto KAS gets a
     KAS pin here (``worker_spec_fallback``), so its chat and its workers take KAS
     through the same gate.
+
+    Every other chat is checked for the harness it stays on, which refuses the same
+    way (``chat_harness.refuse_unstartable``).
     """
     crew = crewmate_for_session(config, session_key)
     pin = crewmate_pin_for(config, crew)
@@ -560,6 +563,10 @@ def crewmate_backend_pin(config: Any, session_key: str | None) -> StartableCrewP
         return pin.checked()
     if inherited_falls_back(config, crew):
         return StartableCrewPin(crew, "", _backends.ACP_BACKEND_KAS, worker_spec_fallback=True)
+    # circular import: chat_harness builds its refusal on this module's.
+    from kiro_crew import chat_harness
+
+    chat_harness.refuse_unstartable(session_key, config.agent.acp_backend)
     return None
 
 

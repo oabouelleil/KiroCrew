@@ -17,8 +17,14 @@ from dynamic_dashboard_cards_helpers import lifecycle_fixture  # noqa: F401
 from dynamic_dashboard_cards_helpers import _parked, _worker_done
 from redaction_structured_cases import github_classic
 
+from kiro_crew import chat_harness
+from kiro_crew.agent_sdk.backends import ACP_BACKEND_CLAUDE, ACP_BACKEND_KAS
+from kiro_crew.config import KiroCrewConfig, live
 from kiro_crew.crew_main_contract import CARD_FIELDS, PHRASES_FIELD
+from kiro_crew.dashboard.chat_utils import effective_session_key
 from kiro_crew.dashboard.dynamic_cards import CardBudget, CardPublisher, normalize_card
+from kiro_crew.history import ConversationLog
+from kiro_crew.session_map import SessionMap
 from kiro_crew.testing.wait import await_until
 
 # A synthetic GitHub token the redaction plan removes by its structure; no cut
@@ -1276,6 +1282,37 @@ def test_a_live_event_is_served_before_seeded_restore_entries():
     publisher.generate = generate
     asyncio.run(publisher.run_ready())
     assert served == ["live"]
+
+
+@pytest.mark.asyncio
+async def test_a_chat_that_stays_on_another_harness_keeps_only_its_live_numbers(
+    lifecycle, monkeypatch
+):
+    """The model that writes a card reads the chat's rows, on the default harness."""
+    from kiro_crew.dashboard import card_lifecycle
+
+    service, slot, _state = lifecycle
+    cfg = KiroCrewConfig()
+    cfg.agent.acp_backend = ACP_BACKEND_CLAUDE
+    monkeypatch.setattr(live, "snapshot", lambda: cfg)
+    chat_harness.load(SessionMap(), ConversationLog())
+    key = effective_session_key(slot)
+    chat_harness.note_answer(key, ACP_BACKEND_KAS, ACP_BACKEND_KAS)
+    service.notify(slot, "assistant")
+    assert slot.key not in service.publisher.entries
+    assert service.worker is None
+    assert card_lifecycle._derived_allowed(slot)
+
+    chat_harness.follow_default(key, ACP_BACKEND_CLAUDE)
+    service.notify(slot, "assistant")
+    assert slot.key not in service.publisher.entries
+
+    chat_harness.note_answer(key, ACP_BACKEND_CLAUDE, ACP_BACKEND_CLAUDE)
+    service.publisher.budget = CardBudget(debounce=60)
+    service.notify(slot, "assistant")
+    assert slot.key in service.publisher.entries
+    service.worker.cancel()
+    await asyncio.gather(service.worker, return_exceptions=True)
 
 
 @pytest.mark.asyncio

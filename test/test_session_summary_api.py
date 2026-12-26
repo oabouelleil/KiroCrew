@@ -685,7 +685,13 @@ class TestPanelGateDrift:
     """
 
     # Every reason `_should_summarize` can return must fall in exactly one bucket.
-    _MIRRORED = {"disabled", "in_flight", "memory_mode", "too_few_turns"}
+    _MIRRORED = {
+        "disabled",
+        "in_flight",
+        "memory_mode",
+        "stays_on_other_harness",  # ``test_chat_harness.py`` asks both sides
+        "too_few_turns",
+    }
     _FORCE_LIFTED = {"stop_reason", "cadence"}
     _PANEL_OWNED = {"running"}
 

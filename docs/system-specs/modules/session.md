@@ -2544,7 +2544,9 @@ against sweep completeness, and are torn down at `close_all`.
   Before any of them, a harness-managed (KAS) dashboard chat that the
   background compaction covers
   (`background_compaction_scope.applies`: `session.background_compaction` is on, the default (an old `background_compaction` Feature preview switch is not carried over), the chat is not a
-  cron chat, Incognito or Temporary, the autocompact setting is at least 50%,
+  cron chat, Incognito or Temporary, it does not stay on another harness than the one
+  background work runs on ([below](#the-harness-a-chat-stays-on)), the autocompact
+  setting is at least 50%,
   the window at least 400K tokens, the session has not fallen back to Crew's
   own compaction, for a failed summary's cooldown or for the rest of its life
   (`fell_back`), and the dashboard's turn end has taken the session on) is declined as `"background_compaction"`, ahead of the
@@ -5470,8 +5472,10 @@ as it does for a resume (`test_failed_harness_start_keeps_conversation.py`).
 
 #### The harness a chat stays on
 
-`kiro_crew.chat_harness` keeps one record per chat in `chats.json` of the
-gateway-only directory `chat-harness` ([security](security.md)):
+A change of `agent.acp_backend` moves no chat. A chat stays on the harness that gave its
+last finished answer and resumes its own session there, until its owner lets it go on
+with the new default. `kiro_crew.chat_harness` keeps one record per chat in `chats.json`
+of the gateway-only directory `chat-harness` ([security](security.md)):
 
 | Field | Meaning |
 |---|---|
@@ -5480,8 +5484,9 @@ gateway-only directory `chat-harness` ([security](security.md)):
 
 **Who has a record.** Dashboard chats, chat-app conversations and scheduled jobs that
 keep one chat. A Bot, its workers, a chat created on a named harness, an app's chat, a
-sub-agent and a chat in a remote workspace have none. A fork takes its chat's
-record along.
+sub-agent and a chat in a remote workspace have none. A Side Chat runs where its chat
+does, a fork takes its chat's record along, and a sub-agent with no harness named runs
+on its chat's harness, in the same process.
 
 **When it is written.** The first output writes a missing record. After that only a
 finished answer does (`SessionManager.note_turn_landed`). Records are read once at the
@@ -5500,7 +5505,32 @@ fork that nobody has written in yet takes its parent's harness. An unread map wr
 file, so the next start tries again. After that a record alone decides. So after a while
 on a version without records, a chat goes back to the harness it was on before.
 
-Tests: `test_chat_harness.py`.
+**Choosing and refusing.** `chat_harness.stays_on` is the last step of
+`select_provider_backend` before the configured default. `refuse_unstartable` runs
+before the gate ([harness-parity](harness-parity.md) H17): a chat whose harness cannot
+start here is refused with `chat_harness_unavailable`, nothing is sent, and its session
+is kept. The install check can start a process, so it runs in a thread, right before a
+cold start and before an edit or a rewind cuts any message. A chat whose program runs
+is not asked, so an update of that harness refuses nobody. A running program that is not
+the one the chat belongs to is replaced at the next turn, as for a pick
+(`_live_session_off_slot_backend`).
+
+**Who else reads the chat.** Background helpers run on the default harness. Those that
+read a chat's messages are skipped until the default has finished an answer in it
+(`chat_harness.helpers_run_elsewhere`): the background compaction summary, the session
+summary, the note for merging a fork back, the model-written session card and the
+one-line summary of `list_sessions(summarize=true)`. A loop's wake check counts such a
+chat as unread, and a chat whose turns keep failing is not probed, because the default's
+answer says nothing about another harness. The page asks for no labels for that chat's
+bare links and offers no Optimize prompt there ([prompt-optimizer](prompt-optimizer.md)).
+Titles, memory notes and suggestions still run on the default, and so do three helpers
+that are off until someone turns them on: skills made from chats, Slack code channels
+and dictation clean-up.
+
+With one harness the gate answers as before. Kiro Workflows look at the default alone
+(`kas_workflows/engine.py`), so they are off in a chat that stays on Kiro Agent while
+another harness is the default. Tests: `test_chat_harness.py`,
+`test_chat_harness_move.py`.
 
 **The same rotation, for a withdrawn engine memory grant.** KAS honours a
 session's stored memory record over anything a `session/load` names, so turning

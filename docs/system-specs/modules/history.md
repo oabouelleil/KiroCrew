@@ -1470,7 +1470,8 @@ workspace-scoped by default (fail-closed via `_caller_workspace`/`_ws_bucket`,
   runs gateway-side on an ephemeral background session with model `auto` (the governed default),
   bounded to 8 sessions and best-effort (falls back to the title on any failure).
   From an app's slot the gateway summarizes only transcripts that app owns, and
-  the other rows keep their title (see app-kit-platform).
+  the other rows keep their title (see app-kit-platform). So does a chat that stays
+  on another harness than the default one, unless it already has a cached summary.
   The reply is shape-checked before anything is stored: the taught `SKIP`
   verdict, alone or with a reason, and a refusal (`label_guard.looks_like_prose`
   with the summary's own ceilings, without the conversation-referring openers

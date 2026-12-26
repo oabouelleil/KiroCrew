@@ -24,6 +24,7 @@ from aiohttp import web
 
 from kiro_crew import chat_names
 from kiro_crew import members as members_mod
+from kiro_crew.chat_harness import CHAT_HARNESS_UNAVAILABLE_CODE
 from kiro_crew.config.loader import KiroCrewConfig
 from kiro_crew.context import _neutralize_structural_markers
 from kiro_crew.context_assembly.markers import _apply_marker_spans, _marker_spans
@@ -809,10 +810,11 @@ async def api_completions(request: web.Request) -> web.StreamResponse:
             message = "Kiro CLI setup or sign-in is required before starting a session."
             code = "kiro_prerequisite_required"
             gate_body = json.loads(blocked.text or "{}")
-            if gate_body.get("code") == KAS_TURN_REFUSED_CODE:
-                # Crew's own sign-in refused this KAS turn: kiro-cli cannot clear it,
-                # so the caller gets the gate's own remedy, not kiro-cli's.
-                message, code = gate_body["error"], KAS_TURN_REFUSED_CODE
+            if gate_body.get("code") in (KAS_TURN_REFUSED_CODE, CHAT_HARNESS_UNAVAILABLE_CODE):
+                # Crew's own sign-in refused this KAS turn, or the chat's harness cannot
+                # start: kiro-cli cannot clear either, so the caller gets the gate's own
+                # remedy, not kiro-cli's.
+                message, code = gate_body["error"], gate_body["code"]
             return web.json_response(
                 {"error": {"message": message, "type": "service_unavailable_error", "code": code}},
                 status=503,

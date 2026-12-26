@@ -10,7 +10,7 @@ from typing import Any
 
 from aiohttp import web
 
-from kiro_crew import agent_state, crew_mode, hooks, member_goals
+from kiro_crew import agent_state, chat_harness, crew_mode, hooks, member_goals
 from kiro_crew import members as members_mod
 from kiro_crew.acp_backends import (
     ACP_BACKENDS_KNOWN,
@@ -232,8 +232,9 @@ def _session_backend(config: KiroCrewConfig, session_key: str) -> str:
     (``members.select_provider_backend``): a session created on a harness
     (``members.session_backend_pick``) runs on it, judged by the gate's own
     selectable set, so a pick since denied reads as the floor. A crewmate's
-    DM and its worker sessions run on ``agent.member_acp_backend``, every other
-    chat and a picker with no chat on ``agent.acp_backend``. Both fields are
+    DM and its worker sessions run on ``agent.member_acp_backend``, a chat that stays
+    on another harness (``kiro_crew.chat_harness``) on that one, every other chat
+    and a picker with no chat on ``agent.acp_backend``. Both fields are
     already resolved runtime ids after ``KiroCrewConfig.load``, so this reads
     them rather than calling that gate, which logs every member routing.
     Display-only: no spawn reads this. A crewmate's own harness pin outranks the
@@ -283,7 +284,8 @@ def _session_backend(config: KiroCrewConfig, session_key: str) -> str:
         return backend_to_stored(runtime)
     if is_member_session_key(session_key) or is_crewmate_worker_session(session_key):
         return backend_to_stored(_runs(config.agent.member_acp_backend))
-    return backend_to_stored(config.agent.acp_backend)
+    default = config.agent.acp_backend
+    return backend_to_stored(chat_harness.stays_on(session_key, default) or default)
 
 
 def _markdown_refused_backends() -> list[str]:
@@ -336,6 +338,8 @@ async def api_agent_catalog(request: web.Request) -> web.Response:
         # No single-project fallback: an unscoped chat must not acquire choices
         # that only a different conversation's working directory can resolve.
         project_dir = requesting_slot_project(state, session_key)
+        # A job's tab runs on the job's key.
+        session_key = getattr(slot, "linked_session_key", "") or session_key
 
     # The reset below writes the owner's config, so only the owner's own fetch
     # may run it; anyone else's still gets a freshly scanned template list.

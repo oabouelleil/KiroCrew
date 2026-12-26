@@ -45,6 +45,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Iterable, Mapping, Sequence
 
+from kiro_crew import chat_harness
 from kiro_crew import validation as _validation
 from kiro_crew.autonudge_judge_phrases import ending_phrase, screen_phrase  # noqa: F401
 from kiro_crew.credential_cut import MARK, cut_head, hides
@@ -942,7 +943,9 @@ async def collect_evidence(
     for target in wanted[:MAX_TARGETS]:
         try:
             if is_session_target(target):
-                if read_session is None:
+                # The judge runs on the default harness, and a chat that stays on another
+                # one is not read there. Dropped, so the loop wakes as without a judge.
+                if read_session is None or chat_harness.helpers_run_elsewhere(target):
                     dropped += 1
                     continue
                 cursor = int((cursors or {}).get(target, 0))

@@ -34,11 +34,13 @@ from kiro_crew.agent_sdk.drivers.acp import (
     goose_side_home_supported,
 )
 from kiro_crew.channel_spec_hooks import SessionSpecGate
+from kiro_crew.chat_harness import ChatHarnessUnavailable
 from kiro_crew.config.loader import (
     KiroCrewConfig,
     refresh_materialized_agents,
     resolve_agent_bindings,
 )
+from kiro_crew.dashboard.chat_harness_move import asked_helper_harness, helper_harness
 from kiro_crew.dashboard.handlers.prompts_authoring import _utf8_or_none
 from kiro_crew.dashboard.handlers.side_queue_body import read_side_queue_body
 from kiro_crew.dashboard.request_priority import owner_start_priority
@@ -599,7 +601,7 @@ async def _run_side_turn(
         cfg: KiroCrewConfig | None = None
         try:
             cfg = KiroCrewConfig.load()
-            side_backend = cfg.agent.acp_backend
+            side_backend = helper_harness(slot, cfg.agent.acp_backend)
             # Warm off-loop, resolve inline — same reasoning as the main chat path
             # (offloading the resolver itself would swallow a StopIteration into a
             # Future and hang the await).
@@ -1023,7 +1025,7 @@ async def _run_side_turn(
             role="assistant",
             content=(
                 redact(str(exc))
-                if isinstance(exc, AcpError) and exc.user_worded
+                if isinstance(exc, (AcpError, ChatHarnessUnavailable)) and exc.user_worded
                 else "(side conversation failed — see server logs)"
             ),
             is_error=True,
@@ -1211,7 +1213,7 @@ async def api_side_state(request: web.Request) -> web.Response:
 async def api_side_tools(request: web.Request) -> web.Response:
     """GET /api/chat/side/tools — whether a side turn runs read-only tools.
 
-    Not per-slot: the answer is the configured harness and the host's adapter.
+    The answer is the harness of the chat ``?slot=`` names and the host's adapter.
     ``claude_adapter_outdated`` says the only thing missing is a newer
     claude-agent-acp, so the footer can tell the user to update it.
     ``claude_adapter_min_version`` and ``claude_adapter_update_command`` are the
@@ -1223,7 +1225,7 @@ async def api_side_tools(request: web.Request) -> web.Response:
     config_unavailable = False
     try:
         cfg = await asyncio.to_thread(KiroCrewConfig.load)
-        side_backend: str | None = cfg.agent.acp_backend
+        side_backend: str | None = asked_helper_harness(request, cfg.agent.acp_backend)
     except Exception:
         logger.debug("Side tools: config load failed", exc_info=True)
         side_backend = None

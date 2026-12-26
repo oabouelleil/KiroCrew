@@ -185,18 +185,24 @@ def _chain_note(tried: tuple[str, ...]) -> str:
 def _inherited_backend_name(parent_session: object, *, member: bool) -> str:
     """The harness a spawn with no ``backend`` of its own inherits from its parent, or ``""``.
 
-    A dashboard session created on a harness (``session_create(backend=...)``)
+    A dashboard session created on a harness (``session_create(backend=...)``), and a
+    chat that stays on another one than the default (``kiro_crew.chat_harness``),
     hands it to its children: resolved HERE, at admission, and from then on it is
     the run's own ``backend``, so a queued run replayed after a restart and a
     ``spawn_continue`` keep it without the parent's session existing. A child
     selected as another crewmate (``crew`` / ``target_member``) runs on that Bot's
     own harness and inherits nothing, nor does any other parent.
     """
+    from kiro_crew import chat_harness
+    from kiro_crew.config import live
     from kiro_crew.members import session_backend_pick
 
     if member or not isinstance(parent_session, str):
         return ""
     picked = session_backend_pick(parent_session)
+    config = live.snapshot()
+    if picked is None and config is not None:
+        picked = chat_harness.stays_on(parent_session, config.agent.acp_backend)
     return _backend_name(picked) if picked is not None else ""
 
 

@@ -71,7 +71,8 @@ def _should_use_session_sharing_impl(self: RunEventCoordinator, info: SubagentIn
 
     All must hold: session_sharing config True; parent session exists and
     is ACP/kiro-backed (not CC); not a CC-specific spawn (allowed_tools/bare);
-    no per-spawn backend; the host is not a codex process a subagent has left.
+    no per-spawn backend but the one the parent's chat stays on; the host is not a
+    codex process a subagent has left.
     A model or effort the run was started on is the sharing plan's question
     (:meth:`_sharing_plan_impl`), not this one's. The reason for a no is left
     on ``info._placement_reason`` for the run's placement log line.
@@ -98,8 +99,13 @@ def _should_use_session_sharing_impl(self: RunEventCoordinator, info: SubagentIn
         info._placement_reason = "allowed_tools or bare spawn"
         return False
     # The shared runtime is the parent's own process, on the parent's backend:
-    # a run asked onto a backend of its own needs a process of its own.
-    if info.backend is not None:
+    # a run asked onto a backend of its own needs a process of its own. The harness
+    # its parent chat stays on is the parent's.
+    from kiro_crew import chat_harness
+
+    if info.backend is not None and info.backend != chat_harness.stays_on(
+        info.parent_session_key, cfg.agent.acp_backend
+    ):
         info._placement_reason = "a per-spawn backend"
         return False
     if not info.parent_session_key:

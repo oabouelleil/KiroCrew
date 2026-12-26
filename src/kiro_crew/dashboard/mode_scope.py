@@ -459,6 +459,7 @@ async def approve_for_me_eligible(state: DashboardState, slot: Any) -> bool:
     the record never keeps it for a chat that would refuse it.
     """
     from kiro_crew.agent_sdk.kas_approve_for_me import engine_supported
+    from kiro_crew.crewmate_harness import CrewmateHarnessUnavailable
     from kiro_crew.dashboard.approve_for_me import (
         approve_for_me_permitted,
         offered_on,
@@ -483,7 +484,10 @@ async def approve_for_me_eligible(state: DashboardState, slot: Any) -> bool:
     if isinstance(provider, AcpProvider):
         backend = provider.capabilities.backend
     else:
-        backend = await _configured_backend_for_slot(slot)
+        try:
+            backend = await _configured_backend_for_slot(slot)
+        except CrewmateHarnessUnavailable:
+            return False  # one chat that can't start must not end the press for the others
     if backend not in ACP_BACKENDS_APPROVE_FOR_ME:
         return False
     return not _switch_target_busy(state, slot, session_key, provider)

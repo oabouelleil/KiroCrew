@@ -20,6 +20,7 @@ import logging
 import time
 from typing import TYPE_CHECKING, Any, Callable
 
+from kiro_crew import chat_harness
 from kiro_crew.acp.types import STOP_REASON_END_TURN
 from kiro_crew.config.loader import KiroCrewConfig
 from kiro_crew.context import ui_language_tag
@@ -203,7 +204,8 @@ def _should_summarize(
     consent they stand in for. It lifts none of the others: ``disabled`` is the
     feature's off switch, ``in_flight`` prevents two passes racing the same
     sidecar, ``memory_mode`` keeps a derived artifact off a conversation that
-    learns nothing from itself,
+    learns nothing from itself, ``stays_on_other_harness`` keeps a chat's whole text from
+    a harness its owner has not moved it to,
     ``running`` keeps a turn that is still streaming from being cached as if it    had finished, and ``too_few_turns`` still holds because a two-message session
     has no intent structure to find and spending a model call to discover that is
     the waste this gate exists to prevent.
@@ -217,6 +219,9 @@ def _should_summarize(
     # kind of model-produced artifact of the conversation the mode withholds.
     if is_incognito_transcript(getattr(slot, "memory_mode", "")):
         return "memory_mode"
+    # The summary runs on the background session, which is on the default harness.
+    if chat_harness.helpers_run_elsewhere(effective_session_key(slot), cfg):
+        return "stays_on_other_harness"
     # A turn IN FLIGHT has no boundary worth summarizing, and `force` cannot tell
     # that from stop reason alone: the marker is cleared at turn start, so
     # `_last_stop_reason` is empty BOTH for the idle restored session an

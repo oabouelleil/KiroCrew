@@ -214,7 +214,9 @@ async def api_chat_slot_regenerate(request: web.Request) -> web.Response:
     # other history actions, when that turn signs in via kiro-cli.
     state: DashboardState = request.app["state"]
     name = request.match_info["slot"]
-    if await rerun_signs_in_via_kiro_cli(state.sessions, state._slots.get(name)):
+    if await rerun_signs_in_via_kiro_cli(
+        state.sessions, state._slots.get(name), check_install=False
+    ):
         # The session the rerun's turn will run on names its harness; the slot
         # is looked up again after the await, so this read only feeds the gate.
         harness_turn, turn_session = turn_gate_target(state, name)

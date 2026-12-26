@@ -719,6 +719,11 @@ def probe_backend(backend: str) -> BackendInstallState:
     return state
 
 
+def last_answer(backend: str) -> BackendInstallState | None:
+    """:func:`probe_backend`'s cached answer, or ``None`` once it is too old. Runs no probe."""
+    return _cached(backend)
+
+
 def startable_now(state: BackendInstallState, *, unknown_blocks: bool = False) -> bool:
     """Whether a :func:`probe_backend` reading lets a run start on its backend now.
 
@@ -762,6 +767,7 @@ __all__ = [
     "BackendInstallState",
     "clear_probe_cache",
     "forget_probe",
+    "last_answer",
     "probe_backend",
     "probe_backends",
     "startable_now",

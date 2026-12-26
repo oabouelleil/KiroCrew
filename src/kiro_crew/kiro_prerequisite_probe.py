@@ -367,13 +367,14 @@ def _whoami_skip_allowed() -> bool:
     True only when ``agent.acp_backend`` is claude, no configured harness choice
     spawns kiro-cli (``crewmate_harness.kiro_cli_runs_anywhere``: the Bot harness,
     crewmate pins, a Bot that lands on KAS through a fallback, the failover chain),
-    and no session was created on a harness a host logout retires
+    and no session was created or stays on a harness a host logout retires
     (``backends_retired_by_host_logout``). Blocking (reads config); unreadable reads
     as not, which keeps the probe.
 
     shortcut: a sub-agent spawned with an explicit ``backend=`` writes no session
     pick, so it does not stop the skip; read the live slot table if that matters.
     """
+    from kiro_crew import chat_harness
     from kiro_crew.agent_sdk.backends import ACP_BACKEND_CLAUDE, backend_from_stored
     from kiro_crew.agent_sdk.host_auth import backends_retired_by_host_logout
     from kiro_crew.config import KiroCrewConfig
@@ -387,6 +388,7 @@ def _whoami_skip_allowed() -> bool:
                 return False
             retired = backends_retired_by_host_logout()
             picks = [backend_from_stored(v) for v in list(_SESSION_BACKEND_PICKS.values())]
+            picks += chat_harness.harnesses_stayed_on(config.agent.acp_backend)
             return not any(p in retired for p in picks if isinstance(p, str))
         return False
     except Exception:  # noqa: BLE001 - keep the probe when config cannot be read

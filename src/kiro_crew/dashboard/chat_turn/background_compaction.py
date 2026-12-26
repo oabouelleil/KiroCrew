@@ -453,7 +453,7 @@ def _bg_compact_send_gate(
     against what that check saw, so a delete, a rewrite or the setting switched off
     while the prompt was built or waited for the write lock sends nothing.
     """
-    from kiro_crew import background_compaction_scope
+    from kiro_crew import background_compaction_scope, chat_harness
     from kiro_crew.dashboard.background_compaction_rows import write_marks
 
     why = ""
@@ -463,6 +463,8 @@ def _bg_compact_send_gate(
     keys, writes, mark = record.send_marks
     if not background_compaction_scope.enabled():
         why = "setting_off"
+    elif chat_harness.helpers_run_elsewhere(session_key):
+        why = "out_of_scope"
     elif (registered and state._slots.get(slot.key) is not slot) or state.sessions.mapped_sid(
         session_key
     ) != record.sid:

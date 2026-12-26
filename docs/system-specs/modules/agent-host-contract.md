@@ -1089,8 +1089,10 @@ edit.
   admission once, inside `default_crew_servers.one_pass`.
 
 Switching backends is a config write plus a restart, and affects only new
-sessions; `restart` reaps the prior runtime process, and `kirocrew doctor` reports
-the selected backend's readiness.
+sessions: a chat that has an answer goes on with the harness that gave it, until its
+owner moves it ([session](session.md#the-harness-a-chat-stays-on)). `restart` reaps
+the prior runtime process, and `kirocrew doctor` reports the selected backend's
+readiness.
 
 ```
 kirocrew config set agent.acp_backend kas   # then: kirocrew restart

@@ -13,6 +13,7 @@ from html import unescape
 from html.parser import HTMLParser
 from typing import Any, Callable, Iterable, cast
 
+from kiro_crew import chat_harness
 from kiro_crew.config.loader import KiroCrewConfig
 from kiro_crew.constants import crew_log_enabled
 from kiro_crew.context import ui_language_tag
@@ -996,13 +997,16 @@ class CardLifecycle:
         session-tree parent so an ADOPTED worker is caught too): cards spend attempts from one
         shared hourly budget, so a fan-out would starve the session a person is following, and
         a worker's numbers are read by opening the worker itself. A derived card spends nothing
-        from that budget, which is why it does not carry these terms.
+        from that budget, which is why it does not carry these terms. Nor does it call a model,
+        so it stays on a chat whose own harness is not the one the model path would send its
+        rows to.
         """
         return (
             _derived_allowed(slot)
             and crew_log_enabled()
             and is_root_session(slot)
             and not bool(getattr(slot, "_dashboard_card_exempt", False))
+            and not chat_harness.helpers_run_elsewhere(effective_session_key(slot))
         )
 
     def _valid(self, entry: CardEntry) -> bool:

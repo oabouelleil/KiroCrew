@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING
 
 from aiohttp import web
 
+from kiro_crew import chat_harness
 from kiro_crew.acp_backends import backends_retired_by_host_logout
 from kiro_crew.kiro_prerequisite import (
     KiroPrerequisiteService,
@@ -246,12 +247,13 @@ def _kas_turn_sync(
 
 
 def _pin_unavailable_sync(session_key: str | None, config: object = None) -> str:
-    """The refusal a cold start of *session_key* would get for its Bot's harness pin.
+    """The refusal a cold start of *session_key* would get for its Bot's harness pin
+    or for the harness its chat stays on.
 
-    ``configured_backend_for_session`` raises ``CrewmateHarnessUnavailable`` for a
-    pin this gateway cannot start; that text, which names the pin, is the answer.
-    ``""`` when the pin can start or no pin applies. Blocking (config reads);
-    never raises (any other failure is ``""``, which leaves the old gate).
+    ``configured_backend_for_session`` raises ``CrewmateHarnessUnavailable`` for one
+    this gateway cannot start; that text, which names it, is the answer.
+    ``""`` when it can start or none applies. Blocking (config reads, the install
+    check); never raises (any other failure is ``""``, which leaves the old gate).
     """
     try:
         from kiro_crew.config.loader import KiroCrewConfig
@@ -259,6 +261,7 @@ def _pin_unavailable_sync(session_key: str | None, config: object = None) -> str
         from kiro_crew.dashboard.chat_handlers import configured_backend_for_session
 
         cfg = config if config is not None else KiroCrewConfig.load()
+        chat_harness.refresh_install_check(session_key, cfg)
         try:
             configured_backend_for_session(session_key, cfg)
         except CrewmateHarnessUnavailable as exc:
@@ -1244,6 +1247,10 @@ async def reject_if_kiro_unverified(
             from kiro_crew.auth.login.endpoints import LOCAL_AGENT_UNAVAILABLE
 
             body = {"error": refusal or LOCAL_AGENT_UNAVAILABLE, "code": KAS_TURN_REFUSED_CODE}
+            stuck = chat_harness.refusal(session_key, applied)
+            if stuck is not None and str(stuck) == refusal:
+                # Its own code, so the page can offer to go on with the default.
+                body["code"] = stuck.code
     if body is None:
         service = _service(request)
         if await kiro_verified_ready(service, max_age_secs=max_age_secs):
@@ -1268,7 +1275,11 @@ async def kiro_latched_ready(request: web.Request) -> bool:
 
 
 async def rerun_signs_in_via_kiro_cli(
-    sessions: SessionManager | None, slot: _ChatSlot | None, *, reuses_live: bool = False
+    sessions: SessionManager | None,
+    slot: _ChatSlot | None,
+    *,
+    reuses_live: bool = False,
+    check_install: bool = True,
 ) -> bool:
     """Whether a rerun or completion on *slot* starts its turn on a harness that signs in via kiro-cli.
 
@@ -1288,6 +1299,11 @@ async def rerun_signs_in_via_kiro_cli(
     registered for it: a live one runs the turn whatever the config now
     selects, so its backend decides, and one that names no backend keeps the
     gate. No slot, no session manager, or no readable answer keeps the gate.
+
+    Unless a live provider runs the turn, this checks anew whether the harness its chat
+    stays on is installed (``chat_harness``). One that is not keeps the gate, which
+    refuses the rerun before anything is cut. Regenerate passes *check_install* False:
+    it cuts nothing, and its turn asks for itself when it starts a program.
     """
     if slot is None or sessions is None:
         return True
@@ -1297,15 +1313,17 @@ async def rerun_signs_in_via_kiro_cli(
         from kiro_crew.dashboard.chat_handlers import _configured_backend_for_slot
         from kiro_crew.dashboard.chat_utils_slots import effective_session_key
 
-        backend = await _configured_backend_for_slot(slot, sessions._cfg)
+        key = effective_session_key(slot)
         provider = None
         if reuses_live:
-            key = effective_session_key(slot)
             provider = sessions.get_provider(key)
             # A dead provider is replaced from the config, so only a live one
             # names the harness of this turn.
             if provider is not None and await sessions.is_provider_alive(key) is not True:
                 provider = None
+        if provider is None and check_install:
+            await asyncio.to_thread(chat_harness.refresh_install_check, key, sessions._cfg)
+        backend = await _configured_backend_for_slot(slot, sessions._cfg)
     except Exception:  # noqa: BLE001 - an unreadable selection keeps the gate
         logger.debug("Rerun backend unreadable; keeping the kiro-cli gate", exc_info=True)
         return True

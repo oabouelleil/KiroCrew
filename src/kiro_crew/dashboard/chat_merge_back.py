@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Any
 
 from aiohttp import web
 
+from kiro_crew import chat_harness
 from kiro_crew.config.loader import KiroCrewConfig
 from kiro_crew.dashboard.chat_handlers import (
     SourceCheckFailed,
@@ -1156,8 +1157,10 @@ async def api_chat_slot_merge_back_draft(request: web.Request) -> web.Response:
         prompt = await asyncio.to_thread(_summary_prompt, plan)
         summary = ""
         trimmed = False
-        if prompt is not None:
-            cfg = await asyncio.to_thread(KiroCrewConfig.load)
+        cfg = await asyncio.to_thread(KiroCrewConfig.load)
+        # The default harness writes the note. For a fork that stays on another one the
+        # person writes it.
+        if prompt is not None and not chat_harness.helpers_run_elsewhere(fork_session, cfg):
             try:
                 text = await run_bg_oneliner(
                     state.sessions,

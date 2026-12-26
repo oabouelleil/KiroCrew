@@ -8,7 +8,10 @@ says that it may go on with the new default. One record per chat holds both fact
 * ``follow``: the harness the owner agreed to go on with, by name. It counts only
   while that harness is the default, so a later change of the default moves no chat.
 
-:func:`stays_on` is the one question.
+:func:`stays_on` is the one question. The selection gate
+(``members.select_provider_backend``) asks it last, after a required run, a pick and a
+Bot's pin. :func:`refuse_unstartable` runs before the gate (harness-parity H17): when
+the chat's harness cannot start here, the chat is refused, never handed to another one.
 
 Dashboard chats, chat-app conversations and scheduled jobs that keep one chat have a
 record. A Bot, its workers, a chat created on a named harness, an app's chat, a
@@ -33,11 +36,14 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from kiro_crew.agent_sdk import backends
+from kiro_crew.agent_sdk import backend_install, backends
 from kiro_crew.agent_sdk.drivers.acp import provider_label_for_backend
 from kiro_crew.atomic_write import atomic_write
+from kiro_crew.background_backend import background_backend_for
+from kiro_crew.config import live
 from kiro_crew.config.paths import config_dir
 from kiro_crew.constants import is_owner_minted_session_key
+from kiro_crew.crewmate_harness import CrewmateHarnessUnavailable, harness_label
 from kiro_crew.history_files import transcript_stem
 from kiro_crew.history_schema import transcript_sort_key
 from kiro_crew.messaging.link import canonical_key, is_channel_session_key
@@ -58,6 +64,14 @@ CHAT_HARNESS_FILE = "chats.json"
 #: Far above a hundred thousand records; a larger file was not written here.
 _MAX_FILE_BYTES = 32 * 1024 * 1024
 
+#: The code a refused chat carries. Its own, so the page can offer the way on.
+CHAT_HARNESS_UNAVAILABLE_CODE = "chat_harness_unavailable"
+
+#: Why a chat's harness cannot start here now.
+NOT_ALLOWED = "not_allowed"
+NOT_INSTALLED = "not_installed"
+RESTART_REQUIRED = "restart_required"
+
 
 class ChatHarness(NamedTuple):
     """One chat's record; both fields are runtime backend ids."""
@@ -75,6 +89,51 @@ _chat_of_tab: dict[str, str] = {}
 #: Whether memory holds a change the file does not.
 _unsaved = False
 _save_lock = threading.Lock()
+
+
+class ChatHarnessUnavailable(CrewmateHarnessUnavailable):
+    """The harness a chat stays on cannot start here, so its turn is refused.
+
+    The text is for the person: a chat app and a job's run show it as it is, and the
+    dashboard words its own card from the three fields.
+    """
+
+    code = CHAT_HARNESS_UNAVAILABLE_CODE
+    user_worded = True
+    #: A loop counts it as a start that failed, not as a turn that did.
+    session_start_failed = True
+
+    def __init__(self, session_key: str, backend: str, default: str, reason: str) -> None:
+        self.crew = ""
+        self.stored = backends.backend_to_stored(backend)
+        self.default = backends.backend_to_stored(default)
+        self.reason = reason
+        own, new = harness_label(self.stored), harness_label(self.default)
+        key = canonical_key(session_key)
+        why, fix = {
+            NOT_ALLOWED: ("isn't allowed on this computer any more", ""),
+            NOT_INSTALLED: ("isn't installed on this computer any more", ""),
+            RESTART_REQUIRED: (
+                "was installed after Kiro Crew started",
+                "Restart Kiro Crew, then try again. ",
+            ),
+        }[reason]
+        if is_channel_session_key(key):
+            text = (
+                f"This thread runs on {own}, which can't start right now. Nothing was sent. "
+                f"Start a new conversation to go on with {new}."
+            )
+        elif key.startswith("cron:"):
+            text = (
+                f"This job's chat runs on {own}, which {why}. Nothing was sent. {fix}"
+                f"To go on with {new}, open the job's chat from Schedule and move it."
+            )
+        else:
+            text = (
+                f"This chat runs on {own}, which {why}. Nothing was sent. {fix}"
+                f"To go on with {new}, move the chat in its model menu, or start a new one."
+            )
+        RuntimeError.__init__(self, text)
 
 
 def _runtime_id(backend: str) -> str:
@@ -146,6 +205,69 @@ def stays_on(session_key: str | None, default: str) -> str | None:
 def has_record(session_key: str) -> bool:
     """Whether *session_key*'s chat has a recorded harness."""
     return bool(_records) and chat_of(session_key) in (_records or {})
+
+
+def harnesses_stayed_on(default: str) -> set[str]:
+    """Every harness a chat stays on while *default* is configured."""
+    return {own for chat in list(_records or {}) if (own := stays_on(chat, default)) is not None}
+
+
+def helpers_run_elsewhere(session_key: str, config: Any = None) -> bool:
+    """Whether background helpers would read the chat on another harness than its last answer's.
+
+    They run on the default of *config*, or of the live configuration, unless a background
+    policy names another harness. A default nobody can read is taken for another one. The
+    owner's yes alone changes nothing here, because it can still be taken back.
+    """
+    if not has_record(session_key):
+        return False
+    config = config if config is not None else live.snapshot()
+    if config is None:
+        return True
+    default = config.agent.acp_backend
+    record = last_ran_elsewhere(session_key, default)
+    return record is not None and record.harness != background_backend_for(config.agent, default)
+
+
+def refusal(session_key: str | None, config: Any) -> ChatHarnessUnavailable | None:
+    """What :func:`refuse_unstartable` would raise under *config*, or ``None``."""
+    try:
+        refuse_unstartable(session_key, config.agent.acp_backend)
+    except ChatHarnessUnavailable as exc:
+        return exc
+    except AttributeError:  # no readable default: the caller keeps its own answer
+        pass
+    return None
+
+
+def refuse_unstartable(session_key: str | None, default: str) -> None:
+    """Raise :class:`ChatHarnessUnavailable` when the harness the chat stays on cannot start.
+
+    Reads the install check's last answer (:func:`refresh_install_check`) and never runs
+    one, so the event loop may call it. With no answer the start itself decides.
+    """
+    backend = stays_on(session_key, default)
+    if backend is None:
+        return
+    if backend not in backends.selectable_backends():
+        raise ChatHarnessUnavailable(str(session_key), backend, default, NOT_ALLOWED)
+    state = backend_install.last_answer(backend)
+    # Claude Code's adapter can carry its own copy of ``claude``.
+    if (
+        state is None
+        or backend_install.startable_now(state)
+        or state.missing_components == (backend_install.COMPONENT_CLAUDE_CODE_CLI,)
+    ):
+        return
+    reason = RESTART_REQUIRED if state.restart_required else NOT_INSTALLED
+    raise ChatHarnessUnavailable(str(session_key), backend, default, reason)
+
+
+def refresh_install_check(session_key: str | None, config: Any) -> None:
+    """Check whether the harness the chat stays on is installed. Blocking."""
+    backend = stays_on(session_key, config.agent.acp_backend)
+    if backend is not None:
+        backend_install.probe_backend(backend)
 
 
 def note_output(session_key: str, backend: str) -> str | None:

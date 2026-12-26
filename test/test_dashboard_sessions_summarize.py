@@ -17,10 +17,14 @@ from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 from chat_test_helpers import move_transcript_past
 
+from kiro_crew import chat_harness
 from kiro_crew.acp.types import EVENT_COMPLETE, EVENT_TEXT_CHUNK
+from kiro_crew.agent_sdk.backends import ACP_BACKEND_CLAUDE, ACP_BACKEND_KAS
+from kiro_crew.config import KiroCrewConfig, live
 from kiro_crew.dashboard.handlers import api_sessions_summarize
 from kiro_crew.dashboard.handlers import sessions as sessions_handlers
 from kiro_crew.history import ConversationLog, HistoryLockTimeout, TranscriptBusy
+from kiro_crew.session_map import SessionMap
 
 #: These tests start background helper turns, which are skipped while the host's
 #: memory posture is critical (see ``ample_host_free_memory``).
@@ -230,6 +234,36 @@ class TestSessionsSummarizeHandler:
         assert (
             "Summary for alpha withheld: the transcript lock was busy at publication" in caplog.text
         )
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("moves", [False, True], ids=["stays", "moves"])
+    async def test_a_chat_that_stays_on_another_harness_gets_no_new_line(
+        self, tmp_path, monkeypatch, moves
+    ):
+        """Its messages would go to the default harness. A line it already has is still served."""
+        cfg = KiroCrewConfig()
+        cfg.agent.acp_backend = ACP_BACKEND_CLAUDE
+        monkeypatch.setattr(live, "snapshot", lambda: cfg)
+        log = ConversationLog(base_dir=tmp_path)
+        chat_harness.load(SessionMap(), log)
+        for name in ("dashboard_alpha", "dashboard_beta"):
+            log.append(name, "user", "help me tune the redis timeout")
+            chat_harness.note_answer(name, ACP_BACKEND_KAS, ACP_BACKEND_KAS)
+            chat_harness.follow_default(name, ACP_BACKEND_CLAUDE)
+            if moves:
+                chat_harness.note_answer(name, ACP_BACKEND_CLAUDE, ACP_BACKEND_CLAUDE)
+        created: list = []
+        state = _make_app(log, "Tuning redis timeout", created)["state"]
+        log.set_cached_summary(
+            "dashboard_beta", "An older line", log.session_mtime("dashboard_beta")
+        )
+        expected = {"dashboard_beta": "An older line"}
+        if moves:
+            expected["dashboard_alpha"] = "Tuning redis timeout"
+        for name in ("dashboard_alpha", "dashboard_beta"):
+            line = await sessions_handlers._summarize_one(state, name)
+            assert line == expected.get(name, "")
+        assert len(created) == int(moves)
 
     @pytest.mark.asyncio
     async def test_the_call_is_stamped_as_a_session_summary(self, tmp_path, monkeypatch):

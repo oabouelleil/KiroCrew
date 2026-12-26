@@ -242,6 +242,7 @@ _POISON_CANARY_TIMEOUT_SECS = 30.0
 
 async def _on_acp_error_card(turn: _ChatTurn, exc) -> None:
     """Any other ACP error: the error card and the turn's failure record."""
+    from kiro_crew import chat_harness
     from kiro_crew.dashboard import gateway_notice as gn
     from kiro_crew.usage_limit_pause import CHAT_RESOLVE_SECS, resolve_reset
 
@@ -309,6 +310,8 @@ async def _on_acp_error_card(turn: _ChatTurn, exc) -> None:
         and _prompt_depth == 0
         # A turn the agent started has no prompt to retry after the probe.
         and not turn._agent_started
+        # The probe runs on the default harness, which says nothing about another one.
+        and not chat_harness.helpers_run_elsewhere(session_key)
         and not _should_suppress_requeue(slot)
         # Resolved Stop: the canary snapshot below is taken after the
         # Stop moved the counter (see _on_process_died in acp_recovery.py).

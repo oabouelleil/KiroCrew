@@ -5740,7 +5740,9 @@ attempt comes from the one shared hourly budget, so a fan-out would otherwise sp
 workers and starve the session a person follows. A worker's MODEL card read answers
 `unavailable` without queuing work, and its team-panel tile shows host state only; that
 exclusion is about cost, so it does not apply to a derived card, which a dispatched session
-may carry. The privacy and remoteness exclusions apply to both, and a derived card re-checks
+may carry. A chat that stays on another harness than the default one gets no MODEL card
+either ([session](session.md), "Who else reads the chat"). The privacy and remoteness
+exclusions apply to both, and a derived card re-checks
 them on every read rather than at publish alone, evicting one whose slot has since turned
 incognito or remote -- a stored card must not outlive the condition that permitted it. The
 MODEL card's numbers are folded from the session's crew log and re-bound on each later

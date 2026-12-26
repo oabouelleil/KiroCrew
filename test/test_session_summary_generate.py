@@ -1010,6 +1010,7 @@ class _GateSlot:
         mark=0,
         running=False,
     ):
+        self.key = "gate"
         self._last_stop_reason = stop
         self._summary_in_flight = in_flight
         self.memory_mode = memory_mode

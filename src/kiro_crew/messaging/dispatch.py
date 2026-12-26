@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable
 from kiro_crew import _facade_mirror
 from kiro_crew.acp.types import STOP_REASON_COMPACTION_FAILED
 from kiro_crew.agent_sdk.drivers.acp_vocab import STOP_REASON_CANCELLED
+from kiro_crew.chat_harness import ChatHarnessUnavailable
 from kiro_crew.context import session_store_for_turn
 from kiro_crew.executors import (
     TURN_BUILD_ADMISSION_TIMEOUT_SECS,
@@ -1690,9 +1691,10 @@ class ChannelTurns:
                     logger.warning(
                         "%s: could not display tool-less refusal", channel, exc_info=True
                     )
-        except (UnknownMemoryStore, EmbedAdmissionTimeout) as exc:
-            logger.warning("%s memory unavailable: %s", channel, exc)
-            verdict = Verdict.MEMORY_REFUSED
+        except (UnknownMemoryStore, EmbedAdmissionTimeout, ChatHarnessUnavailable) as exc:
+            logger.warning("%s memory or harness unavailable: %s", channel, exc)
+            on_harness = isinstance(exc, ChatHarnessUnavailable)
+            verdict = Verdict.HARNESS_REFUSED if on_harness else Verdict.MEMORY_REFUSED
             if _acquired and isinstance(exc, EmbedAdmissionTimeout):
                 bracket.give_back_first_turn(provider, is_new=is_new, resumed=resumed)
                 bracket.rearm_cancelled_turn()
@@ -1701,7 +1703,7 @@ class ChannelTurns:
                     await renderer.on_text_chunk(redact_local_paths(redact(str(exc)))[0][:1000])
                     await renderer.on_done()
                 except Exception:
-                    logger.warning("%s: could not display memory refusal", channel, exc_info=True)
+                    logger.warning("%s: could not display the refusal", channel, exc_info=True)
         except Exception as exc:
             logger.exception("%s transport_dispatch: error handling message", channel)
             verdict = Verdict.FAILED

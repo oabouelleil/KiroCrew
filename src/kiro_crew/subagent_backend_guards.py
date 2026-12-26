@@ -520,8 +520,9 @@ def _way_forward(lost: tuple[str, ...], backend: str, origin_key: str) -> tuple[
     try:
         if origin and config is not None and crewmate_backend_pin(config, origin) is not None:
             place = PLACE_BOT
-    except CrewmateHarnessUnavailable:  # a bot's pin that cannot start is still the bot's
-        place = PLACE_BOT
+    except CrewmateHarnessUnavailable as exc:
+        # A bot's pin that cannot start is still the bot's; a chat's own harness names none.
+        place = PLACE_BOT if exc.crew else PLACE_SETTINGS
     except Exception:  # noqa: BLE001 - an unknown source keeps the install's place
         logger.debug("harness source of %s unknown", origin, exc_info=True)
     return harness_that_runs(lost, backend, config), place

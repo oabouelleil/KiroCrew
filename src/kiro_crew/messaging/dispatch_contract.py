@@ -492,6 +492,7 @@ class Verdict(Enum):
     SHUTTING_DOWN = "shutting_down"
     TOOLLESS_REFUSED = "toolless_refused"
     MEMORY_REFUSED = "memory_refused"
+    HARNESS_REFUSED = "harness_refused"
     FAILED = "failed"
     BUSY = "busy"
     STALE = "stale"

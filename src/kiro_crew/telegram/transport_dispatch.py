@@ -55,6 +55,7 @@ from kiro_crew import runtime_death  # noqa: F401
 from kiro_crew.agent_discovery import AgentInfo, list_agents  # noqa: F401
 from kiro_crew.agent_sdk.drivers.acp_vocab import is_user_worded_failure
 from kiro_crew.agent_switch_command import ChannelAgentPicks, LiveDefaultAgent
+from kiro_crew.chat_harness import ChatHarnessUnavailable
 from kiro_crew.config import live
 from kiro_crew.config.loader import ACTIVATION_MENTION, ACTIVATION_OFF  # noqa: F401
 from kiro_crew.config.sections import _clamp_pct
@@ -292,7 +293,7 @@ def _user_safe_failure_reason(exc: BaseException) -> str | None:
     """A bounded, user-safe reason for a failed turn, or None for the generic text.
 
     A private-memory refusal, a memory pool still busy past the build's admission
-    bound, or a backend failure Kiro Crew worded for a person
+    bound, a chat whose harness can't start, or a backend failure Kiro Crew worded for a person
     (``is_user_worded_failure``) yields a reason: its message is already
     user-facing and actionable (e.g. names the models the account does
     include), and the generic "please try again" placeholder would be actively
@@ -303,8 +304,8 @@ def _user_safe_failure_reason(exc: BaseException) -> str | None:
     The text is untrusted output: credentials/exfil URLs and local filesystem
     paths are redacted, newlines are collapsed, and the length is hard-capped.
     """
-    memory_refusal = isinstance(exc, (UnknownMemoryStore, EmbedAdmissionTimeout))
-    if not memory_refusal and not is_user_worded_failure(exc):
+    refusals = (UnknownMemoryStore, EmbedAdmissionTimeout, ChatHarnessUnavailable)
+    if not isinstance(exc, refusals) and not is_user_worded_failure(exc):
         return None
     try:
         text = redact_local_paths(redact(str(exc)))[0]
