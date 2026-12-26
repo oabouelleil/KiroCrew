@@ -751,13 +751,15 @@ def test_stuck_input_detected_on_flat_tty_blocked_child(tmp_path):
     assert "stuck_input" in evidence and "/dev/tty" in evidence
 
 
-def _pipeline(tmp_path, *, writer_flags: str | None, producer_on_tty: bool = False):
+def _pipeline(
+    tmp_path, *, writer_flags: str | None, producer_on_tty: bool = False, producer_state: str = "S"
+):
     """``sleep 70 | cat``: 300 writes pipe:[777], 301 is blocked reading it on fd 0."""
     clock = _Clock()
     fake = FakeProc(tmp_path / "proc")
     fake.add_pid(100, children=[200])
     fake.add_pid(200, cmdline="bash -c sleep 70 | cat", children=[300, 301], io_bytes=500)
-    fake.add_pid(300, cmdline="sleep 70", io_bytes=0)
+    fake.add_pid(300, state=producer_state, cmdline="sleep 70", io_bytes=0)
     fake.add_pid(301, cmdline="cat", wchan="pipe_read", io_bytes=0)
     fake.set_blocked_read(301, 0, "pipe:[777]")
     if writer_flags is not None:
@@ -795,6 +797,25 @@ def test_pipe_reader_without_a_writer_is_still_stuck_input(tmp_path):
 def test_pipe_held_only_for_reading_is_not_a_writer(tmp_path):
     verdict, _ = _pipeline(tmp_path, writer_flags="0100000")  # O_RDONLY | O_LARGEFILE
     assert verdict == VERDICT_STUCK_INPUT
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"), [("S", VERDICT_WORKING), ("Z", VERDICT_STUCK_INPUT)]
+)
+def test_a_producer_whose_files_may_not_be_listed_counts_as_the_writer(
+    tmp_path, monkeypatch, state, expected
+):
+    """``sudo make | cat``: the kernel refuses sudo's open files, and a zombie's, which has none."""
+    listdir = os.listdir
+
+    def refuse(path):
+        if str(path).endswith("/300/fd"):
+            raise PermissionError(path)
+        return listdir(path)
+
+    monkeypatch.setattr(os, "listdir", refuse)
+    verdict, evidence = _pipeline(tmp_path, writer_flags=None, producer_state=state)
+    assert verdict == expected, evidence
 
 
 def test_socket_blocked_child_is_not_stuck(tmp_path):

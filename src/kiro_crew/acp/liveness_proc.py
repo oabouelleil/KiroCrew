@@ -253,13 +253,19 @@ def pipe_writer_pid(proc_root: str, pids: list[int], target: str, reader: int) -
     """A pid in *pids* other than *reader* holding pipe *target* open for writing.
 
     Reads ``/proc/<pid>/fd`` links and the ``flags`` line of ``fdinfo``
-    (``O_WRONLY`` / ``O_RDWR``). None when no such holder is found.
+    (``O_WRONLY`` / ``O_RDWR``). A program this user may not inspect, such as
+    ``sudo``, counts as a holder. None when no such holder is found.
     """
     for p in pids:
         if p == reader:
             continue
         try:
             fds = os.listdir(f"{proc_root}/{p}/fd")
+        except PermissionError:
+            stat = read_pid_stat(proc_root, p)
+            if stat is None or stat[0] != "Z":  # a zombie is refused too, but holds no files
+                return p
+            continue
         except OSError:
             continue
         for fd in fds:
