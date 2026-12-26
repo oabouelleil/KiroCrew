@@ -1,0 +1,63 @@
+jj 0.48.0
+
+## With .git: 615 stops
+  record written       after it                      1 x right
+  folder made          after it                      1 x right
+  identity written     after it                      1 x right
+  jj workspace add     before change 1 to 184      167 x right
+  jj workspace add     before change 46 to 54        9 x right: a person deletes .git/refs/jj/root.lock
+  jj workspace add     before change 28 to 42        8 x right: a person deletes .git/packed-refs.lock
+  workspace added      after it                      1 x right
+  own start noted      after it                      1 x right
+  jj restore           before change 1 to 53        53 x right
+  own start filled     after it                      1 x right
+  jj commit            before change 1 to 88        88 x right
+  jj new <start>       before change 1 to 50        50 x right
+  current change made  after it                      1 x right
+  jj sparse reset      before change 1 to 69        69 x right
+  files written        after it                      1 x right
+  removal noted        after it                      1 x right
+  folder renamed       after it                      1 x right
+  jj status            before change 1 to 60        50 x right
+  jj status            before change 51 to 55        5 x right: a person runs jj workspace update-stale
+  jj status            before change 22 to 24        3 x right: a second try works
+  jj status            before change 32 to 33        2 x right: a person deletes .git/worktrees/repo-wt-task/index.lock
+  checks passed        after it                      1 x right
+  jj describe          before change 1 to 48        46 x right
+  jj describe          before change 15 to 16        2 x right: a second try works
+  jj workspace forget  before change 1 to 22        22 x right
+  name forgotten       after it                      1 x right
+  git worktree remove  before change 1 to 9          9 x right
+  git's entry dropped  after it                      1 x right
+  jj abandon           before change 1 to 18        18 x right
+  own start dropped    after it                      1 x right
+  => right: 615 of 615. Without any help: 586
+
+## Without .git: 468 stops
+  record written       after it                      1 x right
+  folder made          after it                      1 x right
+  identity written     after it                      1 x right
+  jj workspace add     before change 1 to 104      104 x right
+  workspace added      after it                      1 x right
+  own start noted      after it                      1 x right
+  jj restore           before change 1 to 46        46 x right
+  own start filled     after it                      1 x right
+  jj commit            before change 1 to 61        61 x right
+  jj new <start>       before change 1 to 43        43 x right
+  current change made  after it                      1 x right
+  jj sparse reset      before change 1 to 67        67 x right
+  files written        after it                      1 x right
+  removal noted        after it                      1 x right
+  folder renamed       after it                      1 x right
+  jj status            before change 1 to 55        47 x right
+  jj status            before change 47 to 51        5 x right: a person runs jj workspace update-stale
+  jj status            before change 21 to 23        3 x right: a second try works
+  checks passed        after it                      1 x right
+  jj describe          before change 1 to 44        43 x right
+  jj describe          before change 13              1 x right: a second try works
+  jj workspace forget  before change 1 to 18        18 x right
+  name forgotten       after it                      1 x right
+  git's entry dropped  after it                      1 x right
+  jj abandon           before change 1 to 16        16 x right
+  own start dropped    after it                      1 x right
+  => right: 468 of 468. Without any help: 459

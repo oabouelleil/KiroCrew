@@ -2,82 +2,94 @@ jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
 
 ## A repository with .git
    a look, nothing edited
-      exit 0, shows: qnwv:
+      exit 0, shows: rnvw:
       changed: nothing
-   one file edited, one added, one ignored. A read
-      exit 0, shows: qnwv:
+   only a new file. A look
+      exit 0, shows: rnvw:, not tracked yet: new.txt
+      changed: nothing
+   and one file edited, one ignored. A read
+      exit 0, shows: rnvw:
       changed: nothing
    a look
-      exit 0, shows: qnwv: M a.txt, A new.txt
+      exit 0, shows: rnvw: M a.txt, not tracked yet: new.txt
       changed: jj's own refs in the git store (5 -> 6), files in jj's own store (9 -> 11)
    a file over 1 MiB added. A look
-      exit 0, shows: qnwv: M a.txt, A new.txt
-      says: Warning: Refused to snapshot some files:
-      says: big.bin: 1.0MiB (1048577 bytes); the maximum size allowed is 1.0MiB (1048576 bytes)
-      changed: jj's own refs in the git store (6 -> 7), files in jj's own store (11 -> 13)
+      exit 0, shows: rnvw: M a.txt, not tracked yet: big.bin, new.txt
+      changed: files in jj's own store (11 -> 12)
    then an ordinary jj command
-      exit 0, shows: qnwv: M a.txt, A new.txt
-      changed: the list of operations, jj's working copy state, git's index, files in jj's own store (13 -> 14)
+      exit 0, shows: rnvw: M a.txt, A new.txt
+      changed: the list of operations, jj's working copy state, git's index, jj's own refs in the git store (6 -> 7), files in jj's own store (12 -> 14)
       two versions of one change: no
-   a look in a workspace that is out of date
+   another workspace gave the parent another text. A look
+      exit 0, shows: first, with another text
+   another workspace changed the parent's files. A look
       exit 1, says: Error: The working copy is stale
 
 ## A repository without .git
    a look, nothing edited
-      exit 0, shows: xyks:
+      exit 0, shows: pvor:
       changed: nothing
-   one file edited, one added, one ignored. A read
-      exit 0, shows: xyks:
+   only a new file. A look
+      exit 0, shows: pvor:, not tracked yet: new.txt
+      changed: nothing
+   and one file edited, one ignored. A read
+      exit 0, shows: pvor:
       changed: nothing
    a look
-      exit 0, shows: xyks: M a.txt, A new.txt
+      exit 0, shows: pvor: M a.txt, not tracked yet: new.txt
       changed: jj's own refs in the git store (5 -> 6), files in jj's own store (9 -> 11)
    a file over 1 MiB added. A look
-      exit 0, shows: xyks: M a.txt, A new.txt
-      says: Warning: Refused to snapshot some files:
-      says: big.bin: 1.0MiB (1048577 bytes); the maximum size allowed is 1.0MiB (1048576 bytes)
-      changed: jj's own refs in the git store (6 -> 7), files in jj's own store (11 -> 13)
+      exit 0, shows: pvor: M a.txt, not tracked yet: big.bin, new.txt
+      changed: files in jj's own store (11 -> 12)
    then an ordinary jj command
-      exit 0, shows: xyks: M a.txt, A new.txt
-      changed: the list of operations, jj's working copy state, files in jj's own store (13 -> 14)
+      exit 0, shows: pvor: M a.txt, A new.txt
+      changed: the list of operations, jj's working copy state, jj's own refs in the git store (6 -> 7), files in jj's own store (12 -> 14)
       two versions of one change: no
-   a look in a workspace that is out of date
+   another workspace gave the parent another text. A look
+      exit 0, shows: first, with another text
+   another workspace changed the parent's files. A look
       exit 1, says: Error: The working copy is stale
 
 ## git moved last
    git commit without a change. A read of the parent
-      exit 0, shows: first
+      exit 0, shows: first, with another text
       changed: nothing
    a look
       exit 0, shows: typed in git, no edits
-      changed: jj's own refs in the git store (15 -> 17), files in jj's own store (24 -> 26)
+      changed: jj's own refs in the git store (18 -> 20), files in jj's own store (26 -> 28)
    git commit with an edit that jj has not recorded. A read of the parent
       exit 0, shows: typed in git, no edits
       changed: nothing
    a look
       exit 1, shows: (nothing)
-      says: Error: The working copy is stale (not updated since operation e121c1cd8ef4).
-      changed: jj's own refs in the git store (18 -> 20), files in jj's own store (28 -> 30)
+      says: Error: The working copy is stale
+      changed: jj's own refs in the git store (21 -> 23), files in jj's own store (30 -> 32)
    then an ordinary jj command
       exit 0, shows: typed in git, with an edit
-      changed: the list of operations, jj's working copy state, jj's own refs in the git store (20 -> 21), files in jj's own store (30 -> 32)
+      changed: the list of operations, jj's working copy state, jj's own refs in the git store (23 -> 24), files in jj's own store (32 -> 34)
 
 ## What git shows of the looks: 10 edits, a look after each
-   commits in git log: 3 -> 3, in git log --all: 22 -> 32
-   a new file that was there for one look and then deleted: in 1 of them
+   commits in git log: 3 -> 3, in git log --all: 24 -> 34
+   a new file that was there for one look and then deleted: in 0 of them
    commits that git push HEAD sent: 3
 
 ## Two newest operations, as after two commands at the same moment
    newest operations: 2
-   a read of the newest one: exit 1, shows (nothing), says Error: The "@" expression resolved to more than one operation
+   a read of the newest one: exit 1, says Error: The "@" expression resolved to more than one operation
       newest operations: 2
-   a look: exit 0, shows lzvr: M a.txt, says Concurrent modification detected, resolving automatically.
+   a look: exit 0, says Concurrent modification detected, resolving automatically.
       newest operations: 1
-   then an ordinary jj command: exit 0, shows lzvr: M a.txt, says nothing
+   then an ordinary jj command: exit 0, says nothing
       newest operations: 1
 
 ## What stays behind: five looks, over a second apart, with one edit that isn't recorded
-   jj's own refs in the git store: 16, 17, 18, 19, 20, 21
-   files in jj's own store: 31, 33, 35, 37, 39, 41
-   change IDs: 1, commit IDs: 5
-   after jj util gc --expire=now: 14 jj's own refs in the git store, 29 files in jj's own store
+   with .git
+      jj's own refs in the git store: 35, 36, 37, 38, 39, 40
+      files in jj's own store: 56, 58, 60, 62, 64, 66
+      change IDs: 1, commit IDs: 5
+      after jj util gc --expire=now: 18 jj's own refs in the git store, 31 files in jj's own store
+   without .git
+      jj's own refs in the git store: 20, 21, 22, 23, 24, 25
+      files in jj's own store: 34, 36, 38, 40, 42, 44
+      change IDs: 1, commit IDs: 5
+      after jj util gc --expire=now: 16 jj's own refs in the git store, 31 files in jj's own store

@@ -1,0 +1,137 @@
+jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
+
+## with .git, as fast as possible
+   a new file, not recorded: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+   recorded once, then newer edits: stale: True, versions: 2, the agent's files that aren't on disk as before: ['late.txt', 'new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+   both changed the same line: stale: True, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+   the copy deleted a file: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+   the person gave it another text: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the person's text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
+   two texts, the same files: stale: False, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text; it says: Could not determine which description to use.
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
+   one version moved to another parent: stale: False, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the agent's text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
+   it happened twice, three versions: stale: True, versions: 3, the agent's files that aren't on disk as before: ['more.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+
+## without .git, as fast as possible
+   a new file, not recorded: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+   recorded once, then newer edits: stale: True, versions: 2, the agent's files that aren't on disk as before: ['late.txt', 'new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+   both changed the same line: stale: True, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+   the copy deleted a file: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+   the person gave it another text: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the person's text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
+   two texts, the same files: stale: False, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text; it says: Could not determine which description to use.
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
+   one version moved to another parent: stale: False, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the agent's text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
+   it happened twice, three versions: stale: True, versions: 3, the agent's files that aren't on disk as before: ['more.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+
+## with .git, a second between the commands
+   a new file, not recorded: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+   recorded once, then newer edits: stale: True, versions: 2, the agent's files that aren't on disk as before: ['late.txt', 'new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+   both changed the same line: stale: True, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+   the copy deleted a file: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+   the person gave it another text: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the person's text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
+   two texts, the same files: stale: False, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text; it says: Could not determine which description to use.
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
+   one version moved to another parent: stale: False, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the agent's text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
+   it happened twice, three versions: stale: True, versions: 3, the agent's files that aren't on disk as before: ['more.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+
+## without .git, a second between the commands
+   a new file, not recorded: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+   recorded once, then newer edits: stale: True, versions: 2, the agent's files that aren't on disk as before: ['late.txt', 'new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+   both changed the same line: stale: True, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: both texts, with marks, text of the change: (none)
+   the copy deleted a file: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: (none)
+   the person gave it another text: stale: True, versions: 2, the agent's files that aren't on disk as before: ['new.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the person's text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: the person's text
+   two texts, the same files: stale: False, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 1: versions left 2, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text; it says: Could not determine which description to use.
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: a better text
+   one version moved to another parent: stale: False, versions: 2, the agent's files that aren't on disk as before: none
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: ['new.txt'], shared.txt: one, text of the change: the agent's text
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: gone, text of the change: the agent's text
+   it happened twice, three versions: stale: True, versions: 3, the agent's files that aren't on disk as before: ['more.txt']
+      converge                              exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      squash                                exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)
+      converge, and the squash if it stops  exit 0: versions left 1, the agent's files that aren't on disk as before: none, shared.txt: one, text of the change: (none)

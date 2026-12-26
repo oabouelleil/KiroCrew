@@ -1,0 +1,71 @@
+jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
+
+## 1. Going back by the mark, when the person had an edit that jj hadn't recorded
+   with .git, a separate copy: [('snapshot working copy', 'mark', 'snapshot'), ("add workspace 'agent'", '-', '-'), ('create initial working-copy commit in workspace agent', 'mark', '-')]
+      reverted every marked one: newest.txt on disk: False, on disk: ['a.txt', 'mine.txt'], workspaces: ['agent', 'default (current)']
+      reverted every marked one, but not snapshots: newest.txt on disk: True, on disk: ['a.txt', 'mine.txt', 'newest.txt'], workspaces: ['agent', 'default (current)']
+   with .git, an update: [('snapshot working copy', 'mark', 'snapshot'), ('new empty commit', 'mark', '-')]
+      reverted every marked one: newest.txt on disk: False, on disk: ['a.txt', 'mine.txt'], workspaces: ['default (current)']
+      reverted every marked one, but not snapshots: newest.txt on disk: True, on disk: ['a.txt', 'mine.txt', 'newest.txt'], workspaces: ['default (current)']
+   without .git, a separate copy: [('snapshot working copy', 'mark', 'snapshot'), ("add workspace 'agent'", '-', '-'), ('create initial working-copy commit in workspace agent', 'mark', '-')]
+      reverted every marked one: newest.txt on disk: False, on disk: ['a.txt', 'mine.txt'], workspaces: ['agent', 'default (current)']
+      reverted every marked one, but not snapshots: newest.txt on disk: True, on disk: ['a.txt', 'mine.txt', 'newest.txt'], workspaces: ['agent', 'default (current)']
+   without .git, an update: [('snapshot working copy', 'mark', 'snapshot'), ('new empty commit', 'mark', '-')]
+      reverted every marked one: newest.txt on disk: False, on disk: ['a.txt', 'mine.txt'], workspaces: ['default (current)']
+      reverted every marked one, but not snapshots: newest.txt on disk: True, on disk: ['a.txt', 'mine.txt', 'newest.txt'], workspaces: ['default (current)']
+
+## 2. A trial before the undo. It says no for: two versions, a conflict, nothing to change, or an error
+   jj describe                     then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj describe                     then not recorded  the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj describe                     then edit          the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj describe                     then same file     the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj describe                     then squash        the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then edit          the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then same file     the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj commit                       then squash        the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj new                          then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj new                          then not recorded  the trial: no: nothing would change                                       for real: one version, files that changed on disk: none
+   jj new                          then edit          the trial: no: nothing would change                                       for real: one version, files that changed on disk: none
+   jj new                          then same file     the trial: no: nothing would change                                       for real: one version, files that changed on disk: none
+   jj new                          then squash        the trial: no: nothing would change                                       for real: one version, files that changed on disk: none
+   jj squash                       then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj squash                       then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: ['b.txt']
+   jj squash                       then edit          the trial: yes                                                            for real: one version, files that changed on disk: ['b.txt']
+   jj squash                       then same file     the trial: no: conflict                                                   for real: conflict, files that changed on disk: ['b.txt']
+   jj squash                       then squash        the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj abandon @-                   then nothing       the trial: yes                                                            for real: one version, files that changed on disk: ['a.txt']
+   jj abandon @-                   then not recorded  the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj abandon @-                   then edit          the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj abandon @-                   then same file     the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   jj bookmark create              then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj bookmark create              then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj bookmark create              then edit          the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj bookmark create              then same file     the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj bookmark create              then squash        the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then edit          the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then same file     the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj git fetch                    then squash        the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then nothing       the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then not recorded  the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then edit          the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then same file     the trial: yes                                                            for real: one version, files that changed on disk: none
+   jj workspace add                then squash        the trial: yes                                                            for real: one version, files that changed on disk: none
+   the agent's edits (a snapshot)  then nothing       the trial: yes                                                            for real: one version, files that changed on disk: ['b.txt']
+   the agent's edits (a snapshot)  then not recorded  the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   the agent's edits (a snapshot)  then edit          the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   the agent's edits (a snapshot)  then same file     the trial: no: divergent                                                  for real: two versions, files that changed on disk: none
+   the agent's edits (a snapshot)  then squash        the trial: no: conflict                                                   for real: conflict, files that changed on disk: none
+
+## 3. Rows that jj refuses to undo
+   reconcile divergent operations: exit 1: Error: Cannot revert a merge operation
+   (the first one): exit 1: Error: Cannot revert root operation
+
+## 4. Taking back what one turn did to files. The look at the start of the turn gives an ID, and jj restore uses it
+   with    .git, the agent only edited                : the turn changed ['A', 'agent.txt', 'M', 'both.txt', 'M', 'mine.txt']; jj restore exit 0 : both.txt is 'before the turn', the agent's files gone: True, mine, open and after there: True, versions: 1
+   with    .git, the agent ran jj commit in the middle: the turn changed ['A', 'agent-2.txt', 'A', 'agent.txt', 'M', 'both.txt', 'M', 'mine.txt']; jj restore exit 0 : both.txt is 'before the turn', the agent's files gone: True, mine, open and after there: True, versions: 1
+   without .git, the agent only edited                : the turn changed ['A', 'agent.txt', 'M', 'both.txt', 'M', 'mine.txt']; jj restore exit 0 : both.txt is 'before the turn', the agent's files gone: True, mine, open and after there: True, versions: 1
+   without .git, the agent ran jj commit in the middle: the turn changed ['A', 'agent-2.txt', 'A', 'agent.txt', 'M', 'both.txt', 'M', 'mine.txt']; jj restore exit 0 : both.txt is 'before the turn', the agent's files gone: True, mine, open and after there: True, versions: 1

@@ -1,0 +1,161 @@
+jj 0.48.0
+
+## With .git
+ Making
+  from the person's finished change: its files are those of the start True
+     git status in it                                                clean
+     the person's files, current change, index and branches          as before
+     new changes in the person's list                                2
+     new operations, by the main folder and by the copy              2 and 2
+     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation a4...
+  from trunk(): its files are those of the start                     True
+     git status in it                                                clean
+     the person's files, current change, index and branches          as before
+     new changes in the person's list                                1
+     new operations, by the main folder and by the copy              2 and 1
+     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation a1...
+  the person runs jj squash. Then jj status in the copy              The working copy has no changes.
+  a second Kiro Crew tries the same title                            not made: something is at that place already
+     the first copy and its ignored file                             as before
+  the main folder is stale                                           not made: Error: The working copy is stale
+     what that try left                                              nothing
+  Kiro Crew ended, and its jj is still running                       the command from before is still running; not made: something is at that place already
+     the same title, once that jj has finished                       made
+  Kiro Crew ended, and its command was over before its start was noted made
+ Removing
+  nothing was done in it                                             removed, left: nothing, a day later: deleted
+     the person's files, current change, index and branches          as before
+     the same title again                                            works
+  the same, and it started from trunk()                              removed, left: nothing, a day later: deleted
+     the person's files, current change, index and branches          as before
+     the same title again                                            works
+  work finished with jj commit                                       kept at step 8: nobody was told about poqq
+     the person has its ID now                                       removed, left: nothing, a day later: deleted
+     the work                                                        found again by that ID
+  work finished with git commit                                      kept at step 8: nobody was told about pkvw
+     the person has its ID now                                       removed, left: nothing, a day later: deleted
+     the work                                                        found again by that ID
+  someone pushes the work, with the setting that jj's help shows     refused
+  the person takes the work over: their finished change, the work    finished.txt and work.txt
+     a day later                                                     deleted, the copy's start is gone
+  a new file                                                         kept at step 8: nobody was told about wmsq
+     the person has its ID now                                       removed
+     what their list says about it                                   wip: left in the separate copy "task"
+  work folded into the start with jj squash                          kept at step 8: nobody was told about yvyq
+  work finished, then jj new <the start>                             kept at step 8: nobody was told about xmtv
+     the same in "my task", a name that jj prints in quotes          kept at step 8: nobody was told about qorx
+  git commit on a branch, and jj ran in the main folder first        kept at step 8: nobody was told about wkzy
+  work, and jj had to join two commands that ran at once             kept at step 8: nobody was told about rpzy
+  work finished, then rebased onto the newer main                    kept at step 8: nobody was told about uuqs
+  nothing, while the person finished two lines of work               removed
+  nothing, while the person reworded their finished change           removed
+  nothing, while the person ran jj squash                            removed
+  nothing but a fetch in it                                          removed
+  nothing but a fetch in the main folder                             removed
+  nothing, and git commit on a branch in the main folder             kept at step 8: nobody was told about snrz
+  an ignored file                                                    kept at step 6: not recorded: ignored.txt
+     the folder afterwards                                           at its place, and jj works in it
+  a file over 1 MiB                                                  kept at step 5: jj lists a file that it didn't record
+  a new file, while automatic tracking is off                        kept at step 5: jj lists a file that it didn't record
+  another workspace changed its change                               kept at step 4: Error: The working copy is stale (not upda
+  someone limited its checkout                                       kept at step 7: someone limited its checkout
+  the person's own checkout is limited: the copy has                 d0/0.txt, d0/4.txt, d0/8.txt
+     a file outside of that                                          kept at step 6: not recorded: d1/1.txt
+     without that file                                               removed
+  a git submodule in the project: in the copy it's                   an empty folder
+     someone filled it                                               kept at step 6: not recorded: sub/.git and 13 more
+     someone emptied it again                                        removed
+  someone made a git repository in it                                kept at step 6: not recorded: clone/.git/HEAD and 17 more
+ Something arrives while Kiro Crew removes it
+  an edit after the checks                                           removed, jj has it: True, a day later: kept: d0/0.txt
+  an ignored file after the checks                                   removed, a day later: kept: ignored.txt
+  an ignored file, an hour later                                     removed, a day later: kept: d1/ignored.txt
+  a program writes to the old place                                  removed, and it reads: ['No such file or directory']
+  a program makes the old folder again                               removed, its file is there: True, a day later: deleted, left: nothing
+  the same, and the copy has to stay                                 kept at step 6: not recorded: ignored.txt, under its new name: something else is at the old place
+     once the old place is free                                      the copy is back
+ Names and lists that someone else changed
+  two copies swapped their names                                     kept at step 1: jj has another name for this folder: other...
+     the other one's ignored file                                    there
+  the person ran jj workspace forget                                 kept at step 1: jj has another name for this folder: none
+  the person deleted the folder                                      the folder was gone, the rest is cleared, work is in oqkt, left: nothing
+     the same title again                                            works
+  work finished, then jj op abandon in it                            kept at step 8: jj's list of operations can't tell
+  work finished, then jj op abandon in the main folder               kept at step 8: jj's list of operations can't tell
+  work finished, then jj op abandon in the middle                    kept at step 8: jj's list of operations can't tell
+
+## Without .git
+ Making
+  from the person's finished change: its files are those of the start True
+     the person's files, current change, index and branches          as before
+     new changes in the person's list                                2
+     new operations, by the main folder and by the copy              2 and 2
+     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation c0...
+  from trunk(): its files are those of the start                     True
+     the person's files, current change, index and branches          as before
+     new changes in the person's list                                1
+     new operations, by the main folder and by the copy              2 and 1
+     then the person runs jj undo                                    exit 1: Error: Refusing to undo operation 27...
+  the person runs jj squash. Then jj status in the copy              The working copy has no changes.
+  a second Kiro Crew tries the same title                            not made: something is at that place already
+     the first copy and its ignored file                             as before
+  the main folder is stale                                           not made: Error: The working copy is stale
+     what that try left                                              nothing
+  Kiro Crew ended, and its jj is still running                       the command from before is still running; not made: something is at that place already
+     the same title, once that jj has finished                       made
+  Kiro Crew ended, and its command was over before its start was noted made
+ Removing
+  nothing was done in it                                             removed, left: nothing, a day later: deleted
+     the person's files, current change, index and branches          as before
+     the same title again                                            works
+  the same, and it started from trunk()                              removed, left: nothing, a day later: deleted
+     the person's files, current change, index and branches          as before
+     the same title again                                            works
+  work finished with jj commit                                       kept at step 8: nobody was told about xzql
+     the person has its ID now                                       removed, left: nothing, a day later: deleted
+     the work                                                        found again by that ID
+  someone pushes the work, with the setting that jj's help shows     refused
+  the person takes the work over: their finished change, the work    finished.txt and work.txt
+     a day later                                                     deleted, the copy's start is gone
+  a new file                                                         kept at step 8: nobody was told about nwnw
+     the person has its ID now                                       removed
+     what their list says about it                                   wip: left in the separate copy "task"
+  work folded into the start with jj squash                          kept at step 8: nobody was told about kmmk
+  work finished, then jj new <the start>                             kept at step 8: nobody was told about vkwp
+     the same in "my task", a name that jj prints in quotes          kept at step 8: nobody was told about sxyk
+  work, and jj had to join two commands that ran at once             kept at step 8: nobody was told about ryow
+  work finished, then rebased onto the newer main                    kept at step 8: nobody was told about sxvy
+  nothing, while the person finished two lines of work               removed
+  nothing, while the person reworded their finished change           removed
+  nothing, while the person ran jj squash                            removed
+  nothing but a fetch in it                                          removed
+  nothing but a fetch in the main folder                             removed
+  an ignored file                                                    kept at step 6: not recorded: ignored.txt
+     the folder afterwards                                           at its place, and jj works in it
+  a file over 1 MiB                                                  kept at step 5: jj lists a file that it didn't record
+  a new file, while automatic tracking is off                        kept at step 5: jj lists a file that it didn't record
+  another workspace changed its change                               kept at step 4: Error: The working copy is stale (not upda
+  someone limited its checkout                                       kept at step 7: someone limited its checkout
+  the person's own checkout is limited: the copy has                 d0/0.txt, d0/4.txt, d0/8.txt
+     a file outside of that                                          kept at step 6: not recorded: d1/1.txt
+     without that file                                               removed
+  someone made a git repository in it                                kept at step 6: not recorded: clone/.git/HEAD and 17 more
+ Something arrives while Kiro Crew removes it
+  an edit after the checks                                           removed, jj has it: True, a day later: kept: d0/0.txt
+  an ignored file after the checks                                   removed, a day later: kept: ignored.txt
+  an ignored file, an hour later                                     removed, a day later: kept: d1/ignored.txt
+  a program writes to the old place                                  removed, and it reads: ['No such file or directory']
+  a program makes the old folder again                               removed, its file is there: True, a day later: deleted, left: nothing
+  the same, and the copy has to stay                                 kept at step 6: not recorded: ignored.txt, under its new name: something else is at the old place
+     once the old place is free                                      the copy is back
+ Names and lists that someone else changed
+  two copies swapped their names                                     kept at step 1: jj has another name for this folder: other...
+     the other one's ignored file                                    there
+  the person ran jj workspace forget                                 kept at step 1: jj has another name for this folder: none
+  the person deleted the folder                                      the folder was gone, the rest is cleared, work is in lzxp, left: nothing
+     the same title again                                            works
+  work finished, then jj op abandon in it                            kept at step 8: jj's list of operations can't tell
+  work finished, then jj op abandon in the main folder               kept at step 8: jj's list of operations can't tell
+  work finished, then jj op abandon in the middle                    kept at step 8: jj's list of operations can't tell
+
+Every answer is as wanted.

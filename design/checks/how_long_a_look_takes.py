@@ -13,7 +13,9 @@ import time
 from pathlib import Path
 
 JJ = str(Path(sys.argv[1]).resolve())
-READ, LOOK = ("--ignore-working-copy", "--at-operation=@"), ("--no-integrate-operation",)
+READ = ("--ignore-working-copy", "--at-operation=@", "log", "--no-graph", "-r", "@", "-T", "self.diff().files().len()")
+LOOK = ("--no-integrate-operation", "--config=snapshot.auto-track='none()'", "status")
+COPIES_NEW_FILES = ("--no-integrate-operation", "status")
 LIMIT = 1.5
 
 
@@ -33,17 +35,17 @@ def main(top):
             for f in range(100):
                 (repo / f"{folder}{d}" / f"{f}.txt").write_text(f"{text} {d} {f}\n")
 
-    def timed(repo, kind, count=5):
+    def timed(repo, words, count=5):
         times = []
         for _ in range(count):
             start = time.perf_counter()
-            jj(repo, *kind, "log", "--no-graph", "-r", "@", "-T", 'self.diff().files().len()')
+            assert jj(repo, *words).returncode == 0
             times.append((time.perf_counter() - start) * 1000)
         return times
 
-    def show(label, repo):
-        looks = timed(repo, LOOK)
-        print(f"   {label:52} the first {looks[0]:5.0f} ms, then {min(looks[1:]):4.0f} to {max(looks[1:]):4.0f} ms")
+    def show(label, repo, words=LOOK):
+        looks = timed(repo, words)
+        print(f"   {label:66} the first {looks[0]:5.0f} ms, then {min(looks[1:]):4.0f} to {max(looks[1:]):4.0f} ms")
 
     print(jj(top, "--version").stdout.strip())
     repo = top / "many"
@@ -63,14 +65,16 @@ def main(top):
     jj(repo, "new")
     write(repo, "n", 10000, "new")
     show("10,000 new files that nobody ignored", repo)
+    show("   the same, if a look copied new files too", repo, COPIES_NEW_FILES)
 
-    print(f"\n## A look that is stopped after {LIMIT} seconds, and tried again. 10,000 more new files")
-    jj(repo, "new")
-    write(repo, "m", 10000, "more")
-    for attempt in range(1, 9):
+    print(f"\n## A look that is stopped after {LIMIT} seconds, and tried again. 15,000 files with new content")
+    jj(repo, "commit", "-m", "more")
+    write(repo, "d", 5000, "three")
+    write(repo, "n", 10000, "newer")
+    for attempt in range(1, 13):
         start = time.perf_counter()
         try:
-            jj(repo, *LOOK, "log", "--no-graph", "-r", "@", "-T", "commit_id.short()", limit=LIMIT)
+            jj(repo, *LOOK, limit=LIMIT)
             print(f"   look {attempt}: done in {time.perf_counter() - start:.2f} s")
             break
         except subprocess.TimeoutExpired:

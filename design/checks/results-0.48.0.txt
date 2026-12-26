@@ -1,15 +1,15 @@
 jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
 
 ## 1. Who moved last, git or jj?
-   jj was just added to a git clone                           git: on a branch, at 'base' | jj: nvql on base | HEAD is the parent of @: True
-   then a git user makes two commits, and never runs jj       git: on a branch, at 'git-two' | jj: nvql on base | HEAD is the parent of @: False
-   a jj user, after jj commit                                 git: detached, at 'jj-one' | jj: lxps on jj-one | HEAD is the parent of @: True
-   the same person runs: git switch main                      git: on a branch, at 'base' | jj: lxps on jj-one | HEAD is the parent of @: False
-   then any jj command                                        git: on a branch, at 'base' | jj: xkul on base | HEAD is the parent of @: True
-   the same person runs: git commit                           git: on a branch, at 'typed-git-commit' | jj: xkul on base | HEAD is the parent of @: False
-   a second workspace, just made                              git: detached, at 'shared parent' | jj: ukzv on shared parent | HEAD is the parent of @: True
-   its parent is reworded from the first workspace            git: detached, at 'shared parent' | jj: ukzv on shared parent, reworded | HEAD is the parent of @: False
-   then a jj command there                                    git: detached, at 'shared parent, reworded' | jj: ukzv on shared parent, reworded | HEAD is the parent of @: True
+   jj was just added to a git clone                           git: on a branch, at 'base' | jj: uutn on base | HEAD is the parent of @: True
+   then a git user makes two commits, and never runs jj       git: on a branch, at 'git-two' | jj: uutn on base | HEAD is the parent of @: False
+   a jj user, after jj commit                                 git: detached, at 'jj-one' | jj: nktm on jj-one | HEAD is the parent of @: True
+   the same person runs: git switch main                      git: on a branch, at 'base' | jj: nktm on jj-one | HEAD is the parent of @: False
+   then any jj command                                        git: on a branch, at 'base' | jj: kppv on base | HEAD is the parent of @: True
+   the same person runs: git commit                           git: on a branch, at 'typed-git-commit' | jj: kppv on base | HEAD is the parent of @: False
+   a second workspace, just made                              git: detached, at 'shared parent' | jj: pzxr on shared parent | HEAD is the parent of @: True
+   its parent is reworded from the first workspace            git: detached, at 'shared parent' | jj: pzxr on shared parent, reworded | HEAD is the parent of @: False
+   then a jj command there                                    git: detached, at 'shared parent, reworded' | jj: pzxr on shared parent, reworded | HEAD is the parent of @: True
 
 ## 2. The operation's file name, watched instead of running jj
    a read with --ignore-working-copy                          same
@@ -24,12 +24,12 @@ jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
    after a fetch  nearest bookmark: none   | trunk() is main@git main@origin | trunk()..@ = 3 | @..trunk() = 3
 
 ## 4. Where a separate copy should start
-   -r @   has the person's current work: True  | after the person's next edit, jj status in the copy: exit 1 Error: The working copy is stale (not updated since operation 45d62872
+   -r @   has the person's current work: True  | after the person's next edit, jj status in the copy: exit 1 Error: The working copy is stale (not updated since operation 91f0d149
    -r @-  has the person's current work: False | after the person's next edit, jj status in the copy: exit 0 
 
 ## 5. jj workspace remove
    clean    jj status names the file: -     | exit 0 | folder gone: True | the file is in a change: no | Removed workspace directory "<lab>/rm-clean".
-   edited   jj status names the file: True  | exit 0 | folder gone: True | the file is in a change: ltvw | Removed workspace directory "<lab>/rm-edited".
+   edited   jj status names the file: True  | exit 0 | folder gone: True | the file is in a change: ltlv | Removed workspace directory "<lab>/rm-edited".
    ignored  jj status names the file: False | exit 0 | folder gone: True | the file is in a change: no | Removed workspace directory "<lab>/rm-ignored".
    large    jj status names the file: True  | exit 1 | folder gone: False | the file is in a change: no | Error: Cannot remove workspace 'large' with unsnapshotted changes
 
@@ -41,82 +41,3 @@ jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
    the first workspace, after its parent was rewritten elsewhere  differ, HEAD is a version jj has replaced
    then jj status in the first workspace: exit 0 
    the first workspace, after that jj status                      same
-jj 0.48.0-7c41378fabc3603d72c4b77fc3ab77cc0aab1412
-
-colocated: a new workspace has a .git file: True
-   nothing was done in it                                         removed, folder and name are gone, there was no work
-   asked from the main folder, before anything is recorded        empty: true
-   a new file                                                     removed, folder and name are gone, work is in xztz, found again afterwards: True
-   work finished with jj commit, and the person wasn't told       kept at step 7: nobody was told about xkyy
-      what the workspace's own change says                        empty: true
-      the same, and the person gets its ID                        removed, folder and name are gone, work is in xkyy, found again afterwards: True
-   work finished with git commit, and the person wasn't told      kept at step 7: nobody was told about qunu
-      what the workspace's own change says                        empty: true
-      the same, and the person gets its ID                        removed, folder and name are gone, work is in qunu, found again afterwards: True
-   work finished, then jj new <the start>                         kept at step 7: nobody was told about vqmk
-      what the workspace's own change says                        empty: true, on the start: True
-      the same in "my copy", a name that jj prints in quotes      kept at step 7: nobody was told about mnom
-   git commit on a branch, and jj ran in the main folder first    kept at step 7: nobody was told about zsuu
-   two jj commands at once, and jj joined them in it              kept at step 7: nobody was told about wwnx
-   the person finished something in the main folder meanwhile     removed, folder and name are gone, there was no work
-   an ignored file                                                kept at step 5: not recorded: ignored.txt
-   a file over 1 MiB                                              kept at step 4: jj lists a file it did not record
-   a new file, with automatic tracking off                        kept at step 4: jj lists a file it did not record
-   another workspace changed its change                           kept at step 3: Error: The working copy is stale (not updated since operation 4992931e1641).
-   a limited checkout                                             kept at step 6: a limited checkout
-   someone cloned a git repository into it                        kept at step 5: not recorded: clone/.git/HEAD and 18 more
-   someone made a jj repository in it                             kept at step 5: not recorded: clone/.jj/repo/index/op_links/00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 and 39 more
-   an edit between the last check and the removal                 removed, folder and name are gone, there was no work; jj recorded the edit in: szlo
-   an ignored file between the last check and the removal         removed, folder and name are gone, there was no work; that file is lost: True
-   the same name and folder again                                 works
-   the folder deleted by hand first, then forgotten, then again   fails: '<lab>/colocated-by-hand' is a missing but already registered worktree; use 'add -f' to ov
-      a new name with that folder                                 fails: '<lab>/colocated-by-hand' is a missing but already registered worktree; use 'add -f' to ov
-      that name with another folder                               works
-      a new name with that folder, after git worktree remove <it> works
-  with a remote, where someone else pushes:
-   nothing but a jj git fetch in it                               removed, folder and name are gone, there was no work
-   nothing, and git fetch in the main folder                      removed, folder and name are gone, there was no work
-   work finished, then rebased onto the newer main                kept at step 7: nobody was told about zxlm
-      is that change the only one it names                        True
-   nothing, and git commit on a branch in the main folder         kept at step 7: nobody was told about ykzp
-  someone cut jj's list of operations:
-   work finished, jj new <the start>, then jj op abandon in it    kept at step 7: jj's list of operations can't tell
-      the same, with jj op abandon in the main folder             kept at step 3: Internal error: The repo was loaded at operation 15ca0f34c872
-      and then jj workspace update-stale in it                    kept at step 7: jj's list of operations can't tell
-  someone gave the start a new text:
-   nothing was done in it                                         removed, folder and name are gone, there was no work
-
-jj only: a new workspace has a .git file: False
-   nothing was done in it                                         removed, folder and name are gone, there was no work
-   asked from the main folder, before anything is recorded        empty: true
-   a new file                                                     removed, folder and name are gone, work is in mlys, found again afterwards: True
-   work finished with jj commit, and the person wasn't told       kept at step 7: nobody was told about lnom
-      what the workspace's own change says                        empty: true
-      the same, and the person gets its ID                        removed, folder and name are gone, work is in lnom, found again afterwards: True
-   work finished, then jj new <the start>                         kept at step 7: nobody was told about ovnu
-      what the workspace's own change says                        empty: true, on the start: True
-      the same in "my copy", a name that jj prints in quotes      kept at step 7: nobody was told about olwq
-   two jj commands at once, and jj joined them in it              kept at step 7: nobody was told about ploo
-   the person finished something in the main folder meanwhile     removed, folder and name are gone, there was no work
-   an ignored file                                                kept at step 5: not recorded: ignored.txt
-   a file over 1 MiB                                              kept at step 4: jj lists a file it did not record
-   a new file, with automatic tracking off                        kept at step 4: jj lists a file it did not record
-   another workspace changed its change                           kept at step 3: Error: The working copy is stale (not updated since operation c7ad8e53bb7e).
-   a limited checkout                                             kept at step 6: a limited checkout
-   someone cloned a git repository into it                        kept at step 5: not recorded: clone/.git/HEAD and 18 more
-   someone made a jj repository in it                             kept at step 5: not recorded: clone/.jj/repo/index/op_links/00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 and 39 more
-   an edit between the last check and the removal                 removed, folder and name are gone, there was no work; jj recorded the edit in: xzlz
-   an ignored file between the last check and the removal         removed, folder and name are gone, there was no work; that file is lost: True
-   the same name and folder again                                 works
-   the folder deleted by hand first, then forgotten, then again   works
-  with a remote, where someone else pushes:
-   nothing but a jj git fetch in it                               removed, folder and name are gone, there was no work
-   nothing, and jj git fetch in the main folder                   removed, folder and name are gone, there was no work
-   work finished, then rebased onto the newer main                kept at step 7: nobody was told about nwyw
-      is that change the only one it names                        True
-  someone cut jj's list of operations:
-   work finished, jj new <the start>, then jj op abandon in it    kept at step 7: jj's list of operations can't tell
-      the same, with jj op abandon in the main folder             kept at step 3: Internal error: The repo was loaded at operation ffeaad8681e6
-      and then jj workspace update-stale in it                    kept at step 7: jj's list of operations can't tell
-  someone gave the start a new text:
-   nothing was done in it                                         removed, folder and name are gone, there was no work

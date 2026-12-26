@@ -1,89 +1,170 @@
 jj 0.47.1-d16ee1fc88a72c54142241b079a34bbf3b033bc0
 
 ## Someone tried jj once, left .jj there, and uses only git
-                                                            last | parent       | file times   | last line    | a look
-   jj was just added                                        jj   | jj           | jj           | jj           | works
-   git switch -c feature                                    git  | jj (wrong)   | git          | git          | works
-   a new file there, staged                                 git  | jj (wrong)   | git          | git          | works
-      the same, copied with cp -r                           git  | jj (wrong)   | jj (wrong)   | jj (wrong)   | works
-      the same, copied with cp -a                           git  | jj (wrong)   | git          | git          | works
-   git commit                                               git  | git          | git          | git          | stale
-   git switch main                                          git  | jj (wrong)   | git          | git          | works
-   an edit, then git stash                                  git  | jj (wrong)   | git          | git          | works
-   git switch -c second-branch                              git  | jj (wrong)   | git          | git          | works
-   git gc                                                   git  | jj (wrong)   | git          | git          | works
-   git pull with one new commit                             git  | git          | git          | git          | stale
-   an edit                                                  git  | git          | git          | git          | stale
-   git commit --amend                                       git  | git          | git          | git          | stale
+                                                                      who  | version 2.2  | new                  | a look
+   jj was just added                                                  git  | jj (wrong)   | git          by 3    | right
+   git switch -c feature                                              git  | git          | git          by 3    | right
+   a new file there, staged                                           git  | git          | git          by 3    | right
+      the same, copied with cp -r                                     git  | jj (wrong)   | git          by 3    | right
+      the same, copied with cp -a                                     git  | git          | git          by 3    | right
+   git commit                                                         git  | git          | git          by 3    | stale
+   git switch main                                                    git  | git          | git          by 3    | right
+   an edit, then git stash                                            git  | git          | git          by 3    | right
+   git switch -c second-branch                                        git  | git          | git          by 3    | right
+   git gc                                                             git  | git          | git          by 3    | right
+   git pull with one new commit                                       git  | git          | git          by 3    | stale
+   an edit                                                            git  | git          | git          by 3    | stale
+   git commit --amend                                                 git  | git          | git          by 3    | stale
 
 ## Someone uses jj, and types a git command now and then
-                                                            last | parent       | file times   | last line    | a look
-   jj status after an edit                                  jj   | jj           | jj           | jj           | works
-   jj describe                                              jj   | jj           | jj           | jj           | works
-   jj new                                                   jj   | jj           | jj           | jj           | works
-   jj bookmark create                                       jj   | jj           | jj           | jj           | works
-   jj edit @-                                               jj   | jj           | jj           | jj           | works
-   jj new -A @                                              jj   | jj           | jj           | jj           | works
-   jj undo                                                  jj   | jj           | jj           | jj           | works
-   jj git fetch                                             jj   | jj           | jj           | jj           | works
-   jj commit after an edit                                  jj   | jj           | jj           | jj           | works
-   git status, git fetch and git gc                         jj   | jj           | git (wrong)  | jj           | works
-      the same, copied with cp -r                           jj   | jj           | jj           | jj           | works
-      the same, copied with cp -a                           jj   | jj           | git (wrong)  | jj           | works
-   git switch main                                          git  | git          | git          | git          | stale
-   then jj status                                           jj   | jj           | jj           | jj           | works
-   then git gc                                              jj   | jj           | git (wrong)  | jj           | works
-   git commit with an edit jj has not recorded              git  | git          | git          | git          | stale
-   then jj status                                           jj   | jj           | jj           | jj           | works
-   git commit without a change                              git  | git          | git          | git          | works
-   jj new with two parents                                  jj   | jj           | jj           | jj           | works
-   jj new root()                                            jj   | jj           | jj           | jj           | works
-   a new repository, before its first commit                jj   | jj           | jj           | jj           | works
-   then the first commit, made with git                     git  | git          | git          | git          | stale
+                                                                      who  | version 2.2  | new                  | a look
+   jj status after an edit                                            jj   | jj           | jj           by 2    | right
+   jj describe                                                        jj   | jj           | jj           by 2    | right
+   jj new                                                             jj   | jj           | jj           by 2    | right
+   jj bookmark create                                                 jj   | jj           | jj           by 2    | right
+   jj edit @-                                                         jj   | jj           | jj           by 2    | right
+   jj new -A @                                                        jj   | jj           | jj           by 2    | right
+   jj undo                                                            jj   | jj           | jj           by 2    | right
+   jj git fetch                                                       jj   | jj           | jj           by 2    | right
+   jj commit after an edit                                            jj   | jj           | jj           by 2    | right
+   git status, git fetch and git gc                                   jj   | jj           | jj           by 2    | right
+      the same, copied with cp -r                                     jj   | jj           | jj           by 2    | right
+      the same, copied with cp -a                                     jj   | jj           | jj           by 2    | right
+   git switch main                                                    git  | git          | git          by 5    | stale
+   then jj status                                                     jj   | jj           | jj           by 7    | right
+      HEAD after that: ref: refs/heads/main
+   then git gc                                                        jj   | jj           | jj           by 7    | right
+   git commit with an edit jj has not recorded, on that branch        git  | git          | git          by 5    | stale
+   then jj status                                                     jj   | jj           | jj           by 7    | right
+   git commit without a change, on that branch                        git  | git          | git          by 7    | right
+   jj new with two parents                                            jj   | jj           | jj           by 2    | right
+   jj new root()                                                      jj   | jj           | jj           by 7    | right
+   a new repository, before its first commit                          jj   | jj           | jj           by 7    | right
+   then the first commit, made with git                               git  | git          | git          by 3    | stale
 
 ## A second workspace of the same repository
-                                                            last | parent       | file times   | last line    | a look
-   jj workspace add                                         jj   | jj           | jj           | jj           | works
-   jj commit there                                          jj   | jj           | jj           | jj           | works
-   its parent is reworded from the first workspace          jj   | jj           | jj           | jj           | other parent
-   git commit there                                         git  | git          | git          | git          | stale
+                                                                      who  | version 2.2  | new                  | a look
+   jj workspace add                                                   jj   | jj           | jj           by 2    | right
+   jj commit there                                                    jj   | jj           | jj           by 2    | right
+   its parent is reworded from the first workspace                    jj   | jj           | jj           by 2    | other parent
+   git commit there, on no branch                                     jj   | git (wrong)  | jj           by 4    | stale
 
-## Right, of 39 states
-   parent     31
-   file times 35
-   last line  38
-
-## The third rule answered from files alone, without starting jj, in 31 of 39
-
-
-States that nobody meets by chance often. They were looked for, because they could fool the third rule.
+=> Ordinary states: 39 states. Right: version 2.2 36, new 39. The new rule starts jj in 6.
 
 ## Someone typed git init where jj doesn't use a .git
-                                                            last | parent       | file times   | last line    | a look
-   in a repository with only .jj                            jj   | git (wrong)  | git (wrong)  | jj           | other parent
-   then jj commit                                           jj   | git (wrong)  | git (wrong)  | jj           | other parent
-   in a workspace without .git                              jj   | git (wrong)  | git (wrong)  | jj           | other parent
+                                                                      who  | version 2.2  | new                  | a look
+   in a repository with only .jj                                      jj   | jj           | jj           by 1    | other parent
+   then jj commit                                                     jj   | jj           | jj           by 1    | other parent
+   in a workspace without .git                                        jj   | jj           | jj           by 1    | other parent
 
 ## jj commands that find nothing to record
-                                                            last | parent       | file times   | last line    | a look
-   git switch main, with main at the same commit            git  | jj (wrong)   | git          | git          | works
-   then jj status, which changes nothing                    git  | jj (wrong)   | git          | git          | works
-   then jj log, which changes nothing                       git  | jj (wrong)   | git          | git          | works
-   then jj bookmark list, which changes nothing             git  | jj (wrong)   | git          | git          | works
-   then jj describe                                         jj   | jj           | jj           | jj           | works
-   git stash, git stash pop, then jj status                 git  | jj (wrong)   | git          | git          | works
+                                                                      who  | version 2.2  | new                  | a look
+   git switch main, with main at the same commit                      git  | git          | git          by 5    | right
+   then jj status, which changes nothing                              git  | git          | git          by 5    | right
+   then jj log, which changes nothing                                 git  | git          | git          by 5    | right
+   then jj bookmark list, which changes nothing                       git  | git          | git          by 5    | right
+   then jj describe                                                   jj   | jj           | jj           by 7    | right
+   git stash, git stash pop, then jj status                           git  | git          | git          by 5    | right
 
 ## A log that says something else
-                                                            last | parent       | file times   | last line    | a look
-   a git commit with jj's words in its message              git  | git          | git          | git          | stale
-   git commit 40 days ago, git gc dropped its line          git  | git          | git          | git          | stale
-   no log at all, then git switch -c                        git  | jj (wrong)   | git          | jj (wrong)   | works
-   git switch -c with a made-up date                        git  | jj (wrong)   | git          | jj (wrong)   | works
-   jj describe and git switch -c in the same second         git  | jj (wrong)   | git          | jj (wrong)   | works
+                                                                      who  | version 2.2  | new                  | a look
+   a git commit with jj's words in its message, on no branch          jj   | git (wrong)  | jj           by 4    | stale
+   git commit 40 days ago, git gc dropped its line, on no branch      jj   | git (wrong)  | jj           by 4    | stale
+   no log at all, then git switch -c                                  git  | jj (wrong)   | git          by 3    | right
+   git switch -c with a made-up date                                  git  | jj (wrong)   | git          by 5    | right
+   jj describe and git switch -c in the same second                   git  | jj (wrong)   | git          by 6    | right
 
-## Right, of 14 states
-   parent     3
-   file times 11
-   last line  11
+=> States picked to fool a rule: 14 states. Right: version 2.2 9, new 14. The new rule starts jj in 1.
 
-## The third rule answered from files alone, without starting jj, in 8 of 14
+## jj only at first, then git init and back to git
+                                                                      who  | version 2.2  | new                  | a look
+   git init                                                           jj   | jj           | jj           by 1    | other parent
+   git add a.txt b.txt, git commit                                    git  | jj (wrong)   | git          by 1    | other parent
+      the same, copied with cp -r                                     git  | jj (wrong)   | git          by 1    | other parent
+   git switch -c feature, another commit                              git  | jj (wrong)   | git          by 1    | other parent
+   jj commit                                                          jj   | jj           | jj           by 1    | other parent
+
+## Tried jj once, then only git, and time goes by
+                                                                      who  | version 2.2  | new                  | a look
+   git switch -c 60 days ago                                          git  | git          | git          by 3    | right
+      then git gc, which leaves 2 lines in the log                    git  | git          | git          by 3    | right
+   git switch -c 100 days ago                                         git  | git          | git          by 3    | right
+      then git gc, which leaves 0 lines in the log                    git  | jj (wrong)   | git          by 3    | right
+   git switch -c 3 days ago, copied with rsync -r                     git  | jj (wrong)   | git          by 3    | right
+   git switch -c 3 days ago, copied with rsync -a                     git  | git          | git          by 3    | right
+   git switch -c 3 days ago, copied with cp -r                        git  | jj (wrong)   | git          by 3    | right
+
+=> Someone who uses only git, and time goes by: 12 states. Right: version 2.2 6, new 12. The new rule starts jj in 0.
+
+## A jj user, and an agent types git there
+                                                                      who  | version 2.2  | new                  | a look
+   git commit -a                                                      jj   | git (wrong)  | jj           by 4    | stale
+      then jj status                                                  jj   | jj           | jj           by 4    | right
+   git commit -a --amend                                              jj   | git (wrong)  | jj           by 4    | stale
+      then jj status                                                  jj   | jj           | jj           by 4    | right
+   git commit -a, twice in a row                                      jj   | git (wrong)  | jj           by 4    | stale
+      then jj status                                                  jj   | jj           | jj           by 4    | right
+   git reset --soft HEAD~1, git commit                                jj   | git (wrong)  | jj           by 4    | stale
+      then jj status                                                  jj   | jj           | jj           by 4    | right
+   git stash                                                          jj   | jj           | jj           by 2    | right
+      then jj status                                                  jj   | jj           | jj           by 2    | right
+   git rebase onto main's first commit                                jj   | git (wrong)  | jj           by 4    | stale
+      then jj status                                                  jj   | jj           | jj           by 4    | right
+
+## The same, with commands that leave jj's place. Kiro Crew asks before and after the turn
+                                                                      who  | version 2.2  | new                  | a look
+   git checkout -b x, git commit -a                                   jj   | git (wrong)  | git (wrong)  by 5    | stale; the prompt still names jj
+      then jj status                                                  jj   | jj           | jj           by 7    | right
+      then the person types git switch -c                             git  | git          | git          by 5    | right
+   git switch main, at the same commit                                jj   | git (wrong)  | git (wrong)  by 5    | right; the prompt still names jj
+      then jj status                                                  jj   | jj           | jj           by 7    | right
+      then the person types git switch -c                             git  | git          | git          by 5    | right
+   git switch main, git merge                                         jj   | git (wrong)  | git (wrong)  by 5    | stale; the prompt still names jj
+      then jj status                                                  jj   | jj           | jj           by 7    | right
+      then the person types git switch -c                             git  | git          | git          by 5    | right
+   the person asked the agent to go back to git: git switch main      git  | jj (wrong)   | git          by 6    | right; the prompt still names jj
+      and the agent's next turn commits with git                      git  | git          | git          by 6    | stale
+   someone who tried jj once: an agent's turn with git commit         git  | git          | git          by 3    | stale
+
+## Someone who used jj, went back to git, and has a HEAD on no branch
+                                                                      who  | version 2.2  | new                  | a look
+   git switch main                                                    git  | git          | git          by 5    | stale
+      the same, copied with cp -r                                     git  | git          | git          by 5    | stale
+   git checkout v1~1                                                  git  | git          | git          by 5    | stale
+   and a commit there                                                 git  | git          | git          by 5    | stale
+
+=> Someone who uses jj, with an agent: 28 states. Right: version 2.2 19, new 25. The new rule starts jj in 3.
+   wrong: git checkout -b x, git commit -a: jj works there, the rule says git
+   wrong: git switch main, at the same commit: jj works there, the rule says git
+   wrong: git switch main, git merge: jj works there, the rule says git
+
+## New to jj, in a repository that was git's
+                                                                      who  | version 2.2  | new                  | a look
+   jj git init and jj status                                          jj   | jj           | git (wrong)  by 3    | right
+   jj describe                                                        jj   | jj           | git (wrong)  by 3    | right
+   jj new                                                             jj   | jj           | jj           by 2    | right
+      the same, copied with cp -r                                     jj   | jj           | jj           by 2    | right
+   jj git init, then jj commit at once                                jj   | jj           | jj           by 2    | right
+
+## Someone who used jj and went back at the same commit
+                                                                      who  | version 2.2  | new                  | a look
+   git switch main                                                    git  | git          | git          by 5    | right
+      the same, copied with cp -r                                     git  | jj (wrong)   | git          by 5    | right
+      git gc                                                          git  | git          | git          by 5    | right
+
+## A jj user on a branch
+                                                                      who  | version 2.2  | new                  | a look
+   git switch main, an edit, jj status                                jj   | jj           | jj           by 7    | right
+      the same, copied with cp -r                                     jj   | jj           | git (wrong)  by 5    | right
+   then jj commit                                                     jj   | jj           | jj           by 2    | right
+   git bisect                                                         git  | git          | git          by 6    | stale
+   git bisect reset, then jj status                                   jj   | jj           | jj           by 7    | right
+
+=> New to jj, back to git, and on a branch: 13 states. Right: version 2.2 12, new 10. The new rule starts jj in 2.
+   wrong: jj git init and jj status: jj works there, the rule says git
+   wrong: jj describe: jj works there, the rule says git
+   wrong:    the same, copied with cp -r: jj works there, the rule says git
+
+## An agent typed git commit -a in a jj user's repository, on no branch. What jj does next
+   git commit -a: jj workspace add -r @- in the person's folder: exit 0, a.txt in the copy: two, HEAD on a branch: False, late.txt still on disk: True, versions of a change: 0
+   git checkout -b x, git commit -a: jj workspace add -r @- in the person's folder: exit 0, a.txt in the copy: two, HEAD on a branch: True, late.txt still on disk: True, versions of a change: 0

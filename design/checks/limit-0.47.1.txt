@@ -1,0 +1,5 @@
+jj 0.47.1
+  with    .git, new files all()   100 looks: 495 names more; jj util gc the same day: 500; 20 days later: 200; and jj debug reindex: -6; list of operations whole
+  with    .git, new files none()  100 looks: 495 names more; jj util gc the same day: 497; 20 days later: 199; and jj debug reindex: -6; list of operations whole
+  without .git, new files all()   100 looks: 1072 names more; jj util gc the same day: 486; 20 days later: 187; and jj debug reindex: -18; list of operations whole
+  without .git, new files none()  100 looks: 1061 names more; jj util gc the same day: 486; 20 days later: 187; and jj debug reindex: -18; list of operations whole

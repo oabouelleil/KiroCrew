@@ -2,10 +2,12 @@
 
     python3 looking_without_recording.py <jj program>
 
+A look is two commands: `jj status` with two options, and one read at the operation that its text names.
 Everything happens in a temporary folder with its own home, jj settings and git settings. No network.
 """
 
 import hashlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,9 +15,10 @@ import time
 from pathlib import Path
 
 JJ = str(Path(sys.argv[1]).resolve())
-READ, LOOK = "--ignore-working-copy", "--no-integrate-operation"
+READ, LOOK = "--ignore-working-copy", ("--no-integrate-operation", "--config=snapshot.auto-track='none()'")
 FILES = ("log", "--no-graph", "-r", "@", "-T",
          'change_id.shortest(4) ++ ": " ++ self.diff().files().map(|f| f.status_char() ++ " " ++ f.path()).join(", ")')
+PARENT = ("log", "--no-graph", "-r", "@-", "-T", "description.first_line()")
 OWN_REFS, OWN_FILES = "jj's own refs in the git store", "files in jj's own store"
 COUNTED = (OWN_REFS, OWN_FILES)
 
@@ -34,6 +37,18 @@ def main(top):
 
     def jj(cwd, *words):
         return run([JJ, "--no-pager", "--color=never", *words], cwd)
+
+    def read(cwd, *words):
+        return jj(cwd, READ, "--at-operation=@", *words)
+
+    def look(cwd, *words):
+        """What `words` shows, with the files on disk. Third: the files that jj doesn't track yet."""
+        status = jj(cwd, *LOOK, "status")
+        if status.returncode:
+            return status, "", []
+        kept = re.findall(r"no-integrate-operation was requested: ([0-9a-f]+)", status.stderr)
+        new = [line[2:] for line in status.stdout.splitlines() if line.startswith("? ")]
+        return status, jj(cwd, READ, f"--at-operation={kept[-1] if kept else '@'}", *words).stdout.strip(), new
 
     def digest(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()[:8] if path.is_file() else "-"
@@ -54,15 +69,19 @@ def main(top):
             OWN_FILES: sum(p.is_file() for p in (repo / ".jj/repo/op_store").rglob("*")),
         }
 
-    def show(label, repo, *words):
+    def show(label, repo, how, *words):
         before = state(repo)
-        done = jj(repo, *words)
+        if how == "look":
+            done, shows, new = look(repo, *words)
+        else:
+            done = (read if how == "read" else jj)(repo, *words)
+            shows, new = done.stdout.strip(), []
         after = state(repo)
         changed = [f"{name} ({before[name]} -> {after[name]})" if name in COUNTED else name for name in before if before[name] != after[name]]
-        print(f"   {label}\n      exit {done.returncode}, shows: {done.stdout.strip() or '(nothing)'}")
+        print(f"   {label}\n      exit {done.returncode}, shows: {shows or '(nothing)'}{', not tracked yet: ' + ', '.join(new) if new else ''}")
         for line in done.stderr.splitlines():
-            if line.startswith(("Error", "Warning", "  ")) and "Run `jj" not in line and "This will" not in line and "Add the" not in line:
-                print(f"      says: {line.strip()}")
+            if line.startswith(("Error", "Warning")):
+                print(f"      says: {line.split(' (')[0].strip()}")
         print(f"      changed: {', '.join(changed) or 'nothing'}")
 
     print(jj(top, "--version").stdout.strip())
@@ -74,44 +93,46 @@ def main(top):
         (repo / "a.txt").write_text("one\n")
         jj(repo, "commit", "-m", "first")
         jj(repo, "describe", "-m", "my work")
-        show("a look, nothing edited", repo, LOOK, *FILES)
-        (repo / "a.txt").write_text("two\n")
+        show("a look, nothing edited", repo, "look", *FILES)
         (repo / "new.txt").write_text("new\n")
+        show("only a new file. A look", repo, "look", *FILES)
+        (repo / "a.txt").write_text("two\n")
         (repo / "debug.log").write_text("ignored\n")
-        show("one file edited, one added, one ignored. A read", repo, READ, *FILES)
-        show("a look", repo, LOOK, *FILES)
+        show("and one file edited, one ignored. A read", repo, "read", *FILES)
+        show("a look", repo, "look", *FILES)
         (repo / "big.bin").write_text("x" * (1024 * 1024 + 1))
-        show("a file over 1 MiB added. A look", repo, LOOK, *FILES)
+        show("a file over 1 MiB added. A look", repo, "look", *FILES)
         (repo / "big.bin").unlink()
-        show("then an ordinary jj command", repo, *FILES)
+        show("then an ordinary jj command", repo, "ordinary", *FILES)
         two = jj(repo, READ, "log", "--no-graph", "-r", "divergent()", "-T", '"yes"').stdout
         print(f"      two versions of one change: {two or 'no'}")
 
         other = top / f"{repo.name}-second"
         jj(repo, "workspace", "add", "--name", "second", "-r", "@-", str(other))
+        jj(repo, "describe", "-r", "@-", "-m", "first, with another text")
+        done, shows, _ = look(other, *PARENT)
+        print(f"   another workspace gave the parent another text. A look\n      exit {done.returncode}, shows: {shows}")
         jj(repo, "new", "@-")
         (repo / "a.txt").write_text("changed from the first workspace\n")
         jj(repo, "squash", "-u")
-        done = jj(other, LOOK, *FILES)
-        print(f"   a look in a workspace that is out of date\n      exit {done.returncode}, says: {done.stderr.split(' (')[0].splitlines()[0]}")
+        done = look(other, *FILES)[0]
+        print(f"   another workspace changed the parent's files. A look\n      exit {done.returncode}, says: {done.stderr.split(' (')[0].splitlines()[0]}")
 
     print("\n## git moved last")
     repo = top / "colocate"
-    parent = ("log", "--no-graph", "-r", "@-", "-T", "description.first_line()")
     run(["git", "commit", "-q", "--allow-empty", "-m", "typed in git, no edits"], repo)
-    show("git commit without a change. A read of the parent", repo, READ, *parent)
-    show("a look", repo, LOOK, *parent)
+    show("git commit without a change. A read of the parent", repo, "read", *PARENT)
+    show("a look", repo, "look", *PARENT)
     jj(repo, "status")
     (repo / "a.txt").write_text("an edit that jj has not recorded\n")
     run(["git", "commit", "-q", "-a", "-m", "typed in git, with an edit"], repo)
-    show("git commit with an edit that jj has not recorded. A read of the parent", repo, READ, *parent)
-    show("a look", repo, LOOK, *parent)
-    show("then an ordinary jj command", repo, *parent)
+    show("git commit with an edit that jj has not recorded. A read of the parent", repo, "read", *PARENT)
+    show("a look", repo, "look", *PARENT)
+    show("then an ordinary jj command", repo, "ordinary", *PARENT)
 
     print("\n## What git shows of the looks: 10 edits, a look after each")
-    repo = top / "colocate"
     (repo / "gone.txt").write_text("deleted again below\n")
-    jj(repo, LOOK, *FILES)
+    look(repo, *FILES)
     (repo / "gone.txt").unlink()
 
     def commits(*words):
@@ -120,7 +141,7 @@ def main(top):
     all_before, head_before = commits("--all"), commits("HEAD")
     for n in range(10):
         (repo / "a.txt").write_text(f"edit {n}\n")
-        jj(repo, LOOK, *FILES)
+        look(repo, *FILES)
     print(f"   commits in git log: {head_before} -> {commits('HEAD')}, in git log --all: {all_before} -> {commits('--all')}")
     kept = run(["git", "log", "--all", "--format=%h", "--", "gone.txt"], repo).stdout.split()
     print(f"   a new file that was there for one look and then deleted: in {len(kept)} of them")
@@ -135,28 +156,31 @@ def main(top):
     jj(repo, READ, "--at-operation=@-", "bookmark", "create", "-r", "@-", "from-an-older-operation")
     (repo / "a.txt").write_text("while there are two\n")
     print(f"   newest operations: {len(list(heads.iterdir()))}")
-    for label, words in (("a read of the newest one", (READ, "--at-operation=@")), ("a look", (LOOK,)), ("then an ordinary jj command", ())):
-        done = jj(repo, *words, *FILES)
+    for label, ask in (("a read of the newest one", lambda: read(repo, *FILES)), ("a look", lambda: look(repo, *FILES)[0]), ("then an ordinary jj command", lambda: jj(repo, *FILES))):
+        done = ask()
         said = done.stderr.splitlines()[0] if done.stderr else "nothing"
-        print(f"   {label}: exit {done.returncode}, shows {done.stdout.strip() or '(nothing)'}, says {said}")
+        print(f"   {label}: exit {done.returncode}, says {re.sub(r'[0-9a-f]{40,}', '<id>', said)}")
         print(f"      newest operations: {len(list(heads.iterdir()))}")
 
     print("\n## What stays behind: five looks, over a second apart, with one edit that isn't recorded")
-    repo = top / "no-colocate"
-    (repo / "a.txt").write_text("again\n")
-    counts, changes, commits = [[state(repo)[name] for name in COUNTED]], set(), set()
-    for _ in range(5):
-        time.sleep(1.1)
-        change, commit = jj(repo, LOOK, "log", "--no-graph", "-r", "@", "-T", 'change_id ++ " " ++ commit_id').stdout.split()
-        changes.add(change)
-        commits.add(commit)
-        counts.append([state(repo)[name] for name in COUNTED])
-    for name, numbers in zip(COUNTED, zip(*counts)):
-        print(f"   {name}: {', '.join(map(str, numbers))}")
-    print(f"   change IDs: {len(changes)}, commit IDs: {len(commits)}")
-    jj(repo, "util", "gc", "--expire=now")
-    left = state(repo)
-    print(f"   after jj util gc --expire=now: {', '.join(f'{left[name]} {name}' for name in COUNTED)}")
+    for kind in ("colocate", "no-colocate"):
+        repo = top / kind
+        jj(repo, "status")
+        (repo / "a.txt").write_text("again\n")
+        counts, changes, versions = [[state(repo)[name] for name in COUNTED]], set(), set()
+        for _ in range(5):
+            time.sleep(1.1)
+            change, commit = look(repo, "log", "--no-graph", "-r", "@", "-T", 'change_id ++ " " ++ commit_id')[1].split()
+            changes.add(change)
+            versions.add(commit)
+            counts.append([state(repo)[name] for name in COUNTED])
+        print(f"   {'with' if kind == 'colocate' else 'without'} .git")
+        for name, numbers in zip(COUNTED, zip(*counts)):
+            print(f"      {name}: {', '.join(map(str, numbers))}")
+        print(f"      change IDs: {len(changes)}, commit IDs: {len(versions)}")
+        jj(repo, "util", "gc", "--expire=now")
+        after = state(repo)
+        print(f"      after jj util gc --expire=now: {', '.join(f'{after[name]} {name}' for name in COUNTED)}")
 
 
 with tempfile.TemporaryDirectory(prefix="jj-look-") as folder:
