@@ -229,6 +229,10 @@ from kiro_crew.acp.liveness_interactive import (  # noqa: F401 - re-exported for
     _GIT_PAGED_SUBCOMMANDS,
     _GIT_REVERT_KEEPS_MESSAGE,
     _GIT_VALUE_OPTIONS,
+    _JJ_EDITOR_HINTS,
+    _JJ_HINT,
+    _JJ_PAGED_SUBCOMMANDS,
+    _JJ_VALUE_OPTIONS,
     _NON_INTERACTIVE_EDITORS,
     _PAGER_PROGRAMS,
     _PROMPT_SUBCOMMAND,
@@ -252,8 +256,10 @@ from kiro_crew.acp.liveness_interactive import (  # noqa: F401 - re-exported for
     _Confirm,
     _git_editor_settings,
     _has_flag,
+    _jj_command,
     _segment_program,
     classify_interactive_command,
+    jj_wait_hint,
     non_interactive_hint,
 )
 from kiro_crew.acp.liveness_proc import (  # noqa: F401 - re-exported for existing importers

@@ -319,7 +319,7 @@ reader, interactive rule, tool-call field or cleanup gate to the owner whose row
 | `acp/liveness_evidence.py` | the oracle's vocabulary: the `VERDICT_*` verdicts, the `EVIDENCE_*` tags and the contract tunables its probes read |
 | `acp/liveness_proc.py` | the process-tree readers: the `/proc` helpers, `steady_now`, and the darwin `LibprocBackend` that `select_darwin_backend` picks on a host without procfs |
 | `acp/liveness_command.py` | the cached command text: its retention bound (`MAX_RETAINED_*`, `bounded_command_text`) and the readers that recognise what it started (`match_fragment`, `first_program`, `parse_wait_seconds`, and `launch_matches` over a `LaunchRoster`) |
-| `acp/liveness_interactive.py` | interactive-command classification: the program tables, `InteractiveClassification`, `classify_interactive_command` and `non_interactive_hint` |
+| `acp/liveness_interactive.py` | interactive-command classification: the program tables, `InteractiveClassification`, `classify_interactive_command`, `non_interactive_hint` and `jj_wait_hint` |
 | `acp/liveness_tool_state.py` | the in-flight tool call: `ToolCallState`, the `InFlightToolTracker` hand-off rule and `wait_tool_verdict` |
 | `acp/liveness_cleanup.py` | tool-stall signal authority: `_ShellCleanupMixin` (the oracle's base), the exclusive-tenancy probe, the harness lineage proof `_CleanupLineage` and `stalled_shell_tree`; it reads process identities as `platform_compat.get_process_start_id`, so a test patches that one seam |
 
@@ -5560,6 +5560,19 @@ configure`). It yields an `InteractiveClassification` — `risk`, `program`,
 A pager is advisory only (under the tool, stdout is a pipe, so a pager degrades
 to `cat` on its own); the other four classes are `INTERACTIVE_NARROWING_RISKS`.
 
+`jj` is read with its global options on either side of the subcommand, and with the
+short names `desc`, `ci` and `st`. These open a text editor: `jj describe|commit|split`
+without `-m`/`--message` or `--stdin`, `jj config edit` and `jj sparse edit`. `jj
+log|diff|show|status|…` pages without `--no-pager`. Three kinds of command that can open
+an editor are not classified, because a match would shorten a wait that may end:
+
+- one that opens a diff editor or a merge tool, where a person may be working, as with
+  `git mergetool`: `-i` or `--tool` on `jj commit|split|squash|restore`, `jj split` with
+  no path, `jj resolve`, `jj diffedit` and `jj arrange`;
+- one led by `JJ_EDITOR=`, `VISUAL=` or `EDITOR=`, which may name a script such as `true`;
+- plain `jj squash`, which opens an editor only when both changes have a description: the
+  command line does not say whether they do.
+
 On Windows each segment's program word is read the way Windows runs it
 (`program_name.windows_program_name`, the fold the batch write guard also
 applies): `git.exe`, `GIT.EXE`, `Git` and `C:\tools\vim.exe` classify as `git`
@@ -5571,9 +5584,21 @@ see a Windows spelling.
 The classifier never rewrites the command. The repo has no environment layer on
 the ACP tool path — the hook gate (`ToolHookResult`) can only allow or deny, and
 the `GIT_PAGER=cat` layer in `dashboard/terminal_commands.py` serves the human
-terminal — so `PAGER=cat` / `-y` / the ssh options are PROPOSED via the hint the
-recovery nudge carries, not applied. Applying them at the harness is a
+terminal — so `PAGER=cat` / `-y` / the ssh options are PROPOSED via the
+classification's hint, not applied. Applying them at the harness is a
 follow-up seam, not a matcher's job.
+
+The recovery nudge for a call that waits for input carries the hint only when jj is
+what waits (`liveness.jj_wait_hint`, read by the dashboard through
+`agent_sdk.tool_input`). For any other command it names `-y`, `--no-input` and
+`</dev/null`: jj has neither option, and of the editors it opens, nano fails under
+`</dev/null` and vim keeps waiting. The program the classifier matched decides. For a
+text editor, a line that holds more than the bare command adds to the hint that the
+folder and the other arguments stay, so the hint names the same repository, change and
+files. When the classifier matched none, or only a pager, jj is what waits if the line
+runs nothing else but a program fed by a pipe or one that never waits (`cd`, `echo`,
+`export`, `ls`, `pwd`, `set`, `true`). A jj command without a hint of its own then gets
+`_JJ_HINT`, which holds for any jj command.
 
 The ssh hint does not propose `BatchMode=yes`. The hint proposes `-o
 StrictHostKeyChecking=yes -o NumberOfPasswordPrompts=0 -o

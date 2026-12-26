@@ -63,6 +63,9 @@ from kiro_crew.testing.clock import ManualClock
         ("git log --oneline", INTERACTIVE_PAGER, "git log"),
         ("git diff HEAD~1", INTERACTIVE_PAGER, "git diff"),
         ("git stash list", INTERACTIVE_PAGER, "git stash"),
+        ("jj log -n 5", INTERACTIVE_PAGER, "jj log"),
+        ("jj -R /x op log", INTERACTIVE_PAGER, "jj op log"),
+        ("jj st", INTERACTIVE_PAGER, "jj status"),
         ("vim notes.md", INTERACTIVE_EDITOR, "vim"),
         ("nano /etc/hosts", INTERACTIVE_EDITOR, "nano"),
         ("git commit", INTERACTIVE_EDITOR, "git commit"),
@@ -143,6 +146,36 @@ def test_known_interactive_shapes(command, risk, program):
         "git rebase main",
         "git add .",
         "git stash",
+        "jj describe -m 'use --editor or -i'",
+        "jj describe -r 'description(x)' -m y",
+        'jj describe -m "use --editor\nor not"',
+        "jj commit --message=x",
+        "jj describe --stdin < message.txt",
+        "JJ_EDITOR='true' jj -R /x commit",
+        "VISUAL=message.sh jj describe",
+        "EDITOR=true jj commit",
+        "jj split -r @- -m 'two words' a.txt",
+        # A person may be working in a diff editor or a merge tool.
+        "jj split -r @- -m 'two words' 2>&1",
+        "jj split --editor -m 'two words'",
+        "jj split > out.txt  # pick the hunks",
+        "jj split -A a --insert-after b --after c -B d --insert-before e --before f",
+        "jj split -o a --onto b -d c --destination d",
+        "jj split --tool=meld a.txt",
+        "jj split -pr @-",
+        "jj commit -im x",
+        "jj commit -i",
+        "jj commit --interactive",
+        "jj squash -i",
+        "jj diffedit",
+        "jj resolve",
+        "jj arrange",
+        "git mergetool",
+        "jj commit --help",
+        "jj log --no-pager",
+        "jj op log | head -20",
+        # Opens an editor only when both changes have a description.
+        "jj squash",
         "python -c 'print(1)'",
         "python script.py",
         "python -m pytest -q",
@@ -312,6 +345,26 @@ def test_an_override_naming_a_real_editor_does_not_clear_the_row():
         assert classify_interactive_command(cmd).risk == INTERACTIVE_EDITOR, cmd
 
 
+@pytest.mark.parametrize(
+    "command, program",
+    [
+        ("jj describe", "jj describe"),
+        ("jj -R /x desc -r @-", "jj describe"),
+        ("jj describe --editor -m x", "jj describe"),
+        ("jj commit --repository /x", "jj commit"),
+        ("cd /x && jj --config ui.color=never ci && jj st", "jj commit"),
+        ("jj split -A main a.txt 2>&1", "jj split"),
+        ('jj split --editor -m "two\nlines" a.txt', "jj split"),
+        ("jj config edit --user", "jj config edit"),
+        ("jj sparse edit", "jj sparse edit"),
+    ],
+)
+def test_jj_commands_that_open_an_editor(command, program):
+    found = classify_interactive_command(command)
+    assert (found.risk, found.program) == (INTERACTIVE_EDITOR, program)
+    assert classify_interactive_command(found.hint) == NOT_INTERACTIVE, found.hint
+
+
 def test_env_assignments_and_wrappers_are_skipped():
     assert classify_interactive_command("FOO=1 env BAR=2 nohup python").risk == INTERACTIVE_REPL
     assert classify_interactive_command("timeout 30 python").risk == INTERACTIVE_REPL
@@ -330,6 +383,7 @@ def test_env_assignments_and_wrappers_are_skipped():
         ("python.exe", "python"),
         ("ssh.exe host", "ssh host"),
         ("git.exe log", "git log"),
+        ("jj.exe describe", "jj describe"),
         ("FOO=C:\\tmp\\x vim.exe notes.txt", "FOO=1 vim notes.txt"),
     ],
 )
@@ -382,10 +436,12 @@ def test_narrowing_eligibility_excludes_the_pager():
 def test_replay_safety_is_fail_closed():
     """Only a read-only viewer is a safe replay; everything else may have acted."""
     assert classify_interactive_command("git log").replay_safe
+    assert classify_interactive_command("jj log").replay_safe
     assert classify_interactive_command("less x").replay_safe
     assert classify_interactive_command("cat").replay_safe
     for cmd in (
         "git commit",
+        "jj commit",
         "python",
         "apt-get install jq",
         "ssh host reboot",

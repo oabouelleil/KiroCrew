@@ -983,6 +983,45 @@ def test_build_tool_stall_recovery_prompt_stuck_input():
     assert "--no-input" in body or "-y" in body
 
 
+_SAME = ", in the same folder and with the same other arguments"
+_ANY_JJ = (
+    "with -m '<message>' instead of an editor, <paths> instead of -i, and --no-pager; jj has no -y"
+)
+
+
+@pytest.mark.parametrize(
+    "command, advice",
+    [
+        ("jj describe", "jj describe -m '<message>'"),
+        # The advice stays with the folder, repository, change and files that the line names.
+        ("cd /x && jj describe 2>&1 | tail -5", f"jj describe -m '<message>'{_SAME}"),
+        ("jj -R /x desc -r @-", f"jj describe -m '<message>'{_SAME}"),
+        ("jj split a.txt", f"jj split -m '<message>'{_SAME}"),
+        ("jj config edit --repo", f"jj config set <name> <value>{_SAME}"),
+        ("jj commit --editor", f"jj commit -m '<message>'{_SAME} but no --editor"),
+        ('{"command": "jj -R /x log"}', "jj --no-pager log …"),
+        # The first program judged to wait decides.
+        ("jj commit && ssh host", f"jj commit -m '<message>'{_SAME}"),
+        # No rule of its own, so the advice is for any jj command.
+        ("set -e\ncd /x && jj squash 2>&1 | tail -5; echo done\n", _ANY_JJ),
+        ("jj squash \\\n  --into @--\njj log", _ANY_JJ),
+        ("# fold it in\nexport X=1; pwd && ls && jj squash || true", _ANY_JJ),
+    ],
+)
+def test_a_stuck_jj_command_gets_advice_that_works_with_jj(command, advice):
+    body = build_tool_stall_recovery_prompt("bash", 90, command=command, stuck_input=True)
+    assert f"(e.g. {advice}) instead of repeating it as-is." in body
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["git commit", "ssh host && jj describe", "jj log | less", "jj st && ./install.sh", ""],
+)
+def test_any_other_stuck_command_keeps_the_general_advice(command):
+    body = build_tool_stall_recovery_prompt("bash", 90, command=command, stuck_input=True)
+    assert "(e.g. with -y, --no-input, or </dev/null) instead of repeating it as-is." in body
+
+
 def test_extract_log_redirect_target():
     assert extract_log_redirect_target("long-build > build.log 2>&1") == "build.log"
     assert extract_log_redirect_target("cmd >> out.txt") == "out.txt"

@@ -32,6 +32,13 @@ def shell_text(tool_input: str) -> str:
     return liveness._command_text(tool_input)
 
 
+def jj_wait_hint(tool_input: str) -> str:
+    """What to do instead when the shell call waits in jj, or "" when jj is not what waits."""
+    from kiro_crew.acp import liveness
+
+    return liveness.jj_wait_hint(tool_input)
+
+
 def is_tool_purpose_key(name: object) -> bool:
     """Whether argument *name* is the reserved one that only says why the call is made."""
     from kiro_crew.acp._dispatch_parts import surfaced_text
@@ -58,4 +65,4 @@ def stated_reason(event: Any) -> str:
     return redact_via_context(reason) if reason else ""
 
 
-__all__ = ["is_tool_purpose_key", "shell_text", "stated_reason"]
+__all__ = ["is_tool_purpose_key", "jj_wait_hint", "shell_text", "stated_reason"]
