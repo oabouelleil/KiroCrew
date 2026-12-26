@@ -23462,6 +23462,8 @@
       "github_api": "GitHub API {{path}}",
       "github_target": "GitHub {{noun}} {{verb}} {{target}}",
       "install_dependencies": "Bağımlılıkları yükle",
+      "jj": "jj {{sub}}",
+      "jj_path": "jj {{sub}} {{path}}",
       "lint": "Lint çalıştır",
       "list_files": "Dosyaları listele",
       "list_files_in": "{{path}} içindeki dosyaları listele",

@@ -12643,6 +12643,8 @@
       "github_api": "GitHub API {{path}}",
       "github_target": "GitHub {{noun}} {{verb}} {{target}}",
       "install_dependencies": "Install dependencies",
+      "jj": "jj {{sub}}",
+      "jj_path": "jj {{sub}} {{path}}",
       "lint": "Lint",
       "list_files": "List files",
       "list_files_in": "List files in {{path}}",

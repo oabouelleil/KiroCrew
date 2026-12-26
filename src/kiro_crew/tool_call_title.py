@@ -17,7 +17,7 @@ Shape (same as the TypeScript module)::
 Shell rules are a port of Codex's ``parse_command.rs``: a script is accepted
 only when it consists of plain words, quoted strings and the connectors
 ``&&`` ``||`` ``;`` ``|``; each segment is classified as Read / List files /
-Search / Git / package-manager / print / GitHub CLI / curl; ``cd`` only moves
+Search / Git / jj / package-manager / print / GitHub CLI / curl; ``cd`` only moves
 the cwd that a later Read's relative path is joined onto (Search / List files
 paths are shown as written, as in Codex); small formatting helpers are
 dropped from pipelines. If any segment stays Unknown the whole title falls back
@@ -42,7 +42,8 @@ and is a formatting tail or a read only when its script matches a positive
 read-only grammar (``parse_sed_pure``, ``awk_program_is_pure``); a tool with an
 option that runs a program (``find -exec``, ``fd -x``, ``rg --pre``, ``git -c``,
 ``xargs <anything not on the read-only list>``) is raw whenever that option is
-present.
+present. A ``jj`` command is titled only when it and each of its options are listed,
+and only beside commands that read files.
 
 Rule-change policy: every change to a rule here lands in the same commit with
 fixture cases in ``test/fixtures/tool_call_titles.json`` that exercise it, and
@@ -840,6 +841,10 @@ def render_tool_action(action: ToolAction) -> str:
         if action.get("path"):
             return f"Git {action['sub']} {cap('path')}"
         return f"Git {action['sub']}"
+    if t == "jj":
+        if action.get("path"):
+            return f"jj {action['sub']} {cap('path')}"
+        return f"jj {action['sub']}"
     if t == "install":
         return "Install dependencies"
     if t == "test":

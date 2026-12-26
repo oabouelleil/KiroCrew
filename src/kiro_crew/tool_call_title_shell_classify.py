@@ -2,7 +2,7 @@
 
 The second half of the Codex ``parse_command.rs`` port, and with
 :mod:`kiro_crew.tool_call_title_shell_parse` the Python mirror of
-``website/src/utils/shellCommandParse.ts``. It holds the per-tool tables (git, curl,
+``website/src/utils/shellCommandParse.ts``. It holds the per-tool tables (git, jj, curl,
 the GitHub CLI, package managers, linters and test runners), the action
 constructors, the per-tool classifiers, ``summarize_segment`` and the whole-script
 pass that strips wrappers, folds duplicates and refuses a script with any Unknown
@@ -326,6 +326,45 @@ _SEARCH_TOOL_NUMBER_FLAGS: dict[str, tuple[str, ...]] = {
     "pt": (),
 }
 GIT_REF_PREFIX_RE = re.compile(r"^(origin|upstream|refs)/")
+# jj commands a title may name: ones that only show something, then ones that add to the
+# work and drop nothing. Any other stays raw: `abandon` and `git fetch` can drop changes,
+# `git push` publishes them, `squash` can open an editor, and a `describe` that follows
+# `edit` rewrites an older change.
+_JJ_READ_SUBS = frozenset(
+    "status,log,diff,show,evolog,interdiff,op log,op show,op diff,bookmark list,"
+    "file list,file show,file annotate,workspace list".split(",")
+)
+_JJ_WRITE_SUBS = frozenset("new,commit,describe,bookmark create,workspace add".split(","))
+# What else a titled line with jj may run: "jj status and 1 more" would hide a `git push`.
+_JJ_COMPANIONS = frozenset(["jj", "read", "list_files", "search"])
+# Sub-commands whose operands are files.
+_JJ_FILE_SUBS = frozenset("status,log,diff,interdiff,file list,file show,file annotate".split(","))
+_JJ_SHORT_NAMES = {
+    "st": "status",
+    "desc": "describe",
+    "ci": "commit",
+    "b": "bookmark",
+    "operation": "op",
+    "l": "list",
+    "c": "create",
+}
+# The options such a command may carry. Any other leaves it raw: `--config` can name a
+# program to run, `--tool` and `-i` start one, and `new --no-edit` is not what `new` does.
+_JJ_FLAGS_WITH_VALS = (
+    "-R --repository --color -r --revision --revisions -f --from -t --to -n --limit"
+    " -T --template --context -m --message --name --remote --sort --op --operation"
+    " --show-changes-in"
+).split()
+_JJ_FLAGS_BARE = frozenset(
+    (
+        "--no-pager --quiet --ignore-working-copy --reversed -G --no-graph --count"
+        " -p --patch --no-patch -s --summary --stat --types --name-only --git --color-words"
+        " -w --ignore-all-space -b --ignore-space-change -d --op-diff --no-op-diff"
+        " -a --all-remotes --tracked -c --conflicted --stdin"
+    ).split()
+)
+# A fileset such as `~src/gen` or `glob:src/*.ts` is not the path it holds.
+_JJ_FILESET_SYNTAX_RE = re.compile(r"""[~&|():"'*?\[\]{}]""")
 NODE_PMS = frozenset(["npm", "pnpm", "yarn", "bun"])
 LINTERS = frozenset(
     ["eslint", "flake8", "ruff", "mypy", "black", "prettier", "isort", "pylint", "stylelint"]
@@ -598,6 +637,45 @@ def classify_git(tokens: list[str]) -> ToolAction:
     return action
 
 
+def _classify_jj(tokens: list[str]) -> ToolAction:
+    # Global options may stand before the command (``jj -R dir log``) or after it.
+    idx = 1
+    while idx < len(tokens) and tokens[idx].startswith("-"):
+        idx += 2 if tokens[idx] in _JJ_FLAGS_WITH_VALS else 1
+    names = [_JJ_SHORT_NAMES.get(t, t) for t in tokens[idx : idx + 2]]
+    subs = (" ".join(names[:n]) for n in (1, 2))
+    sub = next((s for s in subs if s in _JJ_READ_SUBS or s in _JJ_WRITE_SUBS), None)
+    if sub is None:
+        return unknown(tokens)
+    rest = tokens[idx + len(sub.split()) :]
+    words = tokens[1:idx] + (rest[: rest.index("--")] if "--" in rest else rest)
+    flags = [t for t in words if t.startswith("-")]
+    for t in flags:
+        # A value may be attached: ``-n5``, ``--limit=5``.
+        with_val = t.split("=")[0] in _JJ_FLAGS_WITH_VALS or t[:2] in _JJ_FLAGS_WITH_VALS
+        if not with_val and t not in _JJ_FLAGS_BARE:
+            return unknown(tokens)
+    # The new change would miss the newest edits.
+    if sub in _JJ_WRITE_SUBS and "--ignore-working-copy" in flags:
+        return unknown(tokens)
+    # Without its text on the command line, either opens an editor.
+    if sub in ("commit", "describe") and not any(
+        t.startswith(("-m", "--message", "--stdin")) for t in flags
+    ):
+        return unknown(tokens)
+    operands = positional_operands(rest, _JJ_FLAGS_WITH_VALS)
+    # The text of another change: jj rewrites that one and all that is built on it.
+    if sub == "describe" and (operands or any(t.startswith(("-r", "--revision")) for t in flags)):
+        return unknown(tokens)
+    path = next(
+        (p for p in operands if is_pathish(p) and not _JJ_FILESET_SYNTAX_RE.search(p)), None
+    )
+    action: ToolAction = {"type": "jj", "sub": sub}
+    if path and sub in _JJ_FILE_SUBS:
+        action["path"] = short_display_path(path)
+    return action
+
+
 def classify_node_pm(tokens: list[str]) -> ToolAction:
     head, tail = tokens[0], tokens[1:]
     ops = positional_operands(tail, [])
@@ -861,6 +939,8 @@ def summarize_segment(segment: list[str], single: bool) -> ToolAction:
         return search_action(query, short_display_path(path) if path else None, tokens)
     if head == "git":
         return classify_git(tokens)
+    if head == "jj":
+        return _classify_jj(tokens)
     if head == "fd":
         # ``-x``/``--exec``/``-X``/``--exec-batch`` run a command per match; the
         # same rule as ``find -exec``.
@@ -1091,6 +1171,9 @@ def classify_shell_command(script: str) -> tuple[ToolAction, int] | None:
         if not deduped or not same_action(deduped[-1], a):
             deduped.append(a)
     if not deduped or any(a["type"] == "unknown" for a in deduped):
+        return None
+    types = {a["type"] for a in deduped}
+    if "jj" in types and not types <= _JJ_COMPANIONS:
         return None
     # Shell reads show the short display name, like Codex's ``Read file`` title.
     main = deduped[0]

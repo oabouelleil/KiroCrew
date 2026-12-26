@@ -23187,6 +23187,8 @@
       "github_api": "GitHub API {{path}}",
       "github_target": "GitHub {{noun}} {{verb}} {{target}}",
       "install_dependencies": "Установить зависимости",
+      "jj": "jj {{sub}}",
+      "jj_path": "jj {{sub}} {{path}}",
       "lint": "Линтинг",
       "list_files": "Показать файлы",
       "list_files_in": "Показать файлы в {{path}}",

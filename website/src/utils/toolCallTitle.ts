@@ -26,7 +26,7 @@
  *
  * Live in `shellCommandParse.ts` — a port of Codex's `parse_command.rs` that
  * accepts only plain-word scripts, classifies each segment (Read / List files /
- * Search / Git / package-manager / print / GitHub CLI / curl) and returns null
+ * Search / Git / jj / package-manager / print / GitHub CLI / curl) and returns null
  * when any segment stays Unknown, so the caller shows the raw command rather
  * than a half-templated title (claude-agent-acp#1068 is the user backlash that
  * rule prevents). That module holds CLI syntax only and is a named boundary in
@@ -582,6 +582,8 @@ export function renderToolAction(action: ToolAction): string {
       return action.path ? i18nT('utils.toolCallTitle.find_files_in', { pattern: cap(action.pattern), path: cap(action.path) }) : i18nT('utils.toolCallTitle.find_files', { pattern: cap(action.pattern) })
     case 'git':
       return action.path ? i18nT('utils.toolCallTitle.git_path', { sub: action.sub, path: cap(action.path) }) : i18nT('utils.toolCallTitle.git', { sub: action.sub })
+    case 'jj':
+      return action.path ? i18nT('utils.toolCallTitle.jj_path', { sub: action.sub, path: cap(action.path) }) : i18nT('utils.toolCallTitle.jj', { sub: action.sub })
     case 'install':
       return i18nT('utils.toolCallTitle.install_dependencies')
     case 'test':

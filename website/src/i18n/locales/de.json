@@ -22169,6 +22169,8 @@
       "github_api": "GitHub API {{path}}",
       "github_target": "GitHub {{noun}} {{verb}} {{target}}",
       "install_dependencies": "Abhängigkeiten installieren",
+      "jj": "jj {{sub}}",
+      "jj_path": "jj {{sub}} {{path}}",
       "lint": "Lint",
       "list_files": "Dateien auflisten",
       "list_files_in": "Dateien in {{path}} auflisten",

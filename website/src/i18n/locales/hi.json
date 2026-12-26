@@ -22169,6 +22169,8 @@
       "github_api": "GitHub API {{path}}",
       "github_target": "GitHub {{noun}} {{verb}} {{target}}",
       "install_dependencies": "डिपेंडेंसी इंस्टॉल करो",
+      "jj": "jj {{sub}}",
+      "jj_path": "jj {{sub}} {{path}}",
       "lint": "लिंट",
       "list_files": "फ़ाइलें सूचीबद्ध करो",
       "list_files_in": "{{path}} की फ़ाइलें सूचीबद्ध करो",

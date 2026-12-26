@@ -21660,6 +21660,8 @@
       "github_api": "GitHub API {{path}}",
       "github_target": "GitHub {{noun}} {{verb}} {{target}}",
       "install_dependencies": "의존성 설치",
+      "jj": "jj {{sub}}",
+      "jj_path": "jj {{sub}} {{path}}",
       "lint": "린트",
       "list_files": "파일 목록",
       "list_files_in": "{{path}}의 파일 목록",

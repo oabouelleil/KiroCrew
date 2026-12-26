@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from kiro_crew import tool_call_title_shell_classify as classify
 from kiro_crew.tool_call_title import (
     classify_tool_call,
     derive_tool_call_title,
@@ -35,6 +36,7 @@ _KEY_MAP = {
 }
 
 _CASES = json.loads(FIXTURE.read_text(encoding="utf-8"))["cases"]
+_JJ = json.loads(FIXTURE.read_text(encoding="utf-8"))["jj"]
 
 
 def _kwargs(case_input: dict) -> dict:
@@ -62,6 +64,28 @@ def test_fixture_conformance(case):
     assert derived.title == expect["title"]
     assert derived.kind == expect["kind"]
     assert derived.derived == expect["derived"]
+
+
+@pytest.mark.parametrize(("command", "title"), _JJ["titled"].items())
+def test_jj_command_is_titled(command, title):
+    derived = derive_tool_call_title(kind="execute", raw_input={"command": command})
+    assert (derived.title, derived.derived) == (title, True)
+
+
+@pytest.mark.parametrize("command", _JJ["raw"])
+def test_jj_command_stays_raw(command):
+    derived = derive_tool_call_title(kind="execute", raw_input={"command": command})
+    assert (derived.title, derived.derived) == (command, False)
+
+
+def test_every_jj_table_entry_has_a_fixture_case():
+    """Both sides read the cases, so an entry added to only one of them fails there."""
+    titles = " ".join(_JJ["titled"].values())
+    words = {w.split("=")[0] for c in _JJ["titled"] for w in c.split()}
+    subs = classify._JJ_READ_SUBS | classify._JJ_WRITE_SUBS
+    flags = {*classify._JJ_FLAGS_WITH_VALS, *classify._JJ_FLAGS_BARE}
+    assert [s for s in sorted(subs) if f"jj {s}" not in titles] == []
+    assert sorted({*flags, *classify._JJ_SHORT_NAMES} - words) == []
 
 
 # -- tokenize_shell ---------------------------------------------------------

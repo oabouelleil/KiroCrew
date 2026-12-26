@@ -4,7 +4,7 @@
  *
  * The script is accepted only when it consists of plain words, quoted strings
  * and the connectors `&&` `||` `;` `|`; each segment is classified as Read /
- * List files / Search / (our additions) Git / package-manager / print / GitHub
+ * List files / Search / (our additions) Git / jj / package-manager / print / GitHub
  * CLI / curl; `cd` only moves the cwd that a later Read's relative path is
  * joined onto (Search / List files paths are shown as written, as in Codex);
  * small formatting helpers (`wc`, `head -n 40`, …) are dropped from pipelines.
@@ -34,7 +34,8 @@
  * matches a positive read-only grammar (`parseSedPure`, `awkProgramIsPure`);
  * a tool with an option that runs a program (`find -exec`, `fd -x`,
  * `rg --pre`, `git -c`, `xargs <anything not on the read-only list>`) is raw
- * whenever that option is present.
+ * whenever that option is present. A `jj` command is titled only when it and
+ * each of its options are listed, and only beside commands that read files.
  *
  * Rule-change policy: every change to a rule here lands in the same commit
  * with fixture cases in `test/fixtures/tool_call_titles.json` that exercise it,
@@ -734,6 +735,26 @@ const SEARCH_TOOL_NUMBER_FLAGS: Record<string, string[]> = {
   ack: ['-A', '--after-context', '-B', '--before-context', '-C', '--context', '-p', '--proximate'],
   pt: [],
 }
+/** jj commands a title may name: ones that only show something, then ones that add to the
+ *  work and drop nothing. Any other stays raw: `abandon` and `git fetch` can drop changes,
+ *  `git push` publishes them, `squash` can open an editor, and a `describe` that follows
+ *  `edit` rewrites an older change. */
+const JJ_READ_SUBS = new Set([
+  'status', 'log', 'diff', 'show', 'evolog', 'interdiff', 'op log', 'op show', 'op diff', 'bookmark list',
+  'file list', 'file show', 'file annotate', 'workspace list',
+])
+const JJ_WRITE_SUBS = new Set(['new', 'commit', 'describe', 'bookmark create', 'workspace add'])
+/** What else a titled line with jj may run: "jj status and 1 more" would hide a `git push`. */
+const JJ_COMPANIONS = new Set(['jj', 'read', 'list_files', 'search'])
+/** Sub-commands whose operands are files. */
+const JJ_FILE_SUBS = new Set(['status', 'log', 'diff', 'interdiff', 'file list', 'file show', 'file annotate'])
+const JJ_SHORT_NAMES = new Map([['st', 'status'], ['desc', 'describe'], ['ci', 'commit'], ['b', 'bookmark'], ['operation', 'op'], ['l', 'list'], ['c', 'create']])
+/** The options such a command may carry. Any other leaves it raw: `--config` can name a
+ *  program to run, `--tool` and `-i` start one, and `new --no-edit` is not what `new` does. */
+const JJ_FLAGS_WITH_VALS = ['-R', '--repository', '--color', '-r', '--revision', '--revisions', '-f', '--from', '-t', '--to', '-n', '--limit', '-T', '--template', '--context', '-m', '--message', '--name', '--remote', '--sort', '--op', '--operation', '--show-changes-in']
+const JJ_FLAGS_BARE = new Set(['--no-pager', '--quiet', '--ignore-working-copy', '--reversed', '-G', '--no-graph', '--count', '-p', '--patch', '--no-patch', '-s', '--summary', '--stat', '--types', '--name-only', '--git', '--color-words', '-w', '--ignore-all-space', '-b', '--ignore-space-change', '-d', '--op-diff', '--no-op-diff', '-a', '--all-remotes', '--tracked', '-c', '--conflicted', '--stdin'])
+/** A fileset such as `~src/gen` or `glob:src/*.ts` is not the path it holds. */
+const JJ_FILESET_SYNTAX_RE = /[~&|():"'*?[\]{}]/
 const NODE_PMS = new Set(['npm', 'pnpm', 'yarn', 'bun'])
 const LINTERS = new Set(['eslint', 'flake8', 'ruff', 'mypy', 'black', 'prettier', 'isort', 'pylint', 'stylelint'])
 const TEST_RUNNERS = new Set(['pytest', 'vitest', 'jest', 'mocha'])
@@ -845,6 +866,32 @@ function classifyGit(tokens: string[]): ToolAction {
   // Refs and ranges (`origin/main`, `a..b`, `HEAD~2`) are not paths.
   const path = candidates.find(c => isPathish(c) && !c.includes('..') && !/^(origin|upstream|refs)\//.test(c))
   return { type: 'git', sub, ...(path ? { path: shortDisplayPath(path) } : {}) }
+}
+
+function classifyJj(tokens: string[]): ToolAction {
+  // Global options may stand before the command (`jj -R dir log`) or after it.
+  let idx = 1
+  while (idx < tokens.length && tokens[idx].startsWith('-')) idx += JJ_FLAGS_WITH_VALS.includes(tokens[idx]) ? 2 : 1
+  const names = tokens.slice(idx, idx + 2).map(t => JJ_SHORT_NAMES.get(t) ?? t)
+  const sub = [1, 2].map(n => names.slice(0, n).join(' ')).find(s => JJ_READ_SUBS.has(s) || JJ_WRITE_SUBS.has(s))
+  if (sub === undefined) return unknown(tokens)
+  const rest = tokens.slice(idx + sub.split(' ').length)
+  const dd = rest.indexOf('--')
+  const flags = [...tokens.slice(1, idx), ...(dd >= 0 ? rest.slice(0, dd) : rest)].filter(t => t.startsWith('-'))
+  for (const t of flags) {
+    // A value may be attached: `-n5`, `--limit=5`.
+    const withVal = JJ_FLAGS_WITH_VALS.includes(t.split('=')[0]) || JJ_FLAGS_WITH_VALS.includes(t.slice(0, 2))
+    if (!withVal && !JJ_FLAGS_BARE.has(t)) return unknown(tokens)
+  }
+  // The new change would miss the newest edits.
+  if (JJ_WRITE_SUBS.has(sub) && flags.includes('--ignore-working-copy')) return unknown(tokens)
+  // Without its text on the command line, either opens an editor.
+  if ((sub === 'commit' || sub === 'describe') && !flags.some(t => /^(-m|--message|--stdin)/.test(t))) return unknown(tokens)
+  const operands = positionalOperands(rest, JJ_FLAGS_WITH_VALS)
+  // The text of another change: jj rewrites that one and all that is built on it.
+  if (sub === 'describe' && (operands.length > 0 || flags.some(t => /^(-r|--revision)/.test(t)))) return unknown(tokens)
+  const path = JJ_FILE_SUBS.has(sub) ? operands.find(p => isPathish(p) && !JJ_FILESET_SYNTAX_RE.test(p)) : undefined
+  return { type: 'jj', sub, ...(path ? { path: shortDisplayPath(path) } : {}) }
 }
 
 function classifyNodePm(tokens: string[]): ToolAction {
@@ -1027,6 +1074,8 @@ export function summarizeSegment(segment: string[], single: boolean): ToolAction
     }
     case 'git':
       return classifyGit(tokens)
+    case 'jj':
+      return classifyJj(tokens)
     case 'fd': {
       // `-x`/`--exec`/`-X`/`--exec-batch` run a command per match; the same rule as `find -exec`.
       if (tail.some(t => t === '-x' || t === '-X' || t === '--exec' || t === '--exec-batch' || t.startsWith('--exec=') || t.startsWith('--exec-batch='))) return unknown(tokens)
@@ -1203,6 +1252,7 @@ export function classifyShellCommand(script: string): { action: ToolAction; more
   const deduped: ToolAction[] = []
   for (const a of actions) if (!deduped.length || !sameAction(deduped[deduped.length - 1], a)) deduped.push(a)
   if (deduped.length === 0 || deduped.some(a => a.type === 'unknown')) return null
+  if (deduped.some(a => a.type === 'jj') && !deduped.every(a => JJ_COMPANIONS.has(a.type))) return null
   // Shell reads show the short display name, like Codex's `Read file` title.
   const main = deduped[0].type === 'read' ? { ...deduped[0], path: shortDisplayPath(deduped[0].path) } : deduped[0]
   return { action: main, more: deduped.length - 1 }

@@ -15,6 +15,7 @@ export type ToolAction =
   | { type: 'search'; query: string; path?: string }
   | { type: 'find_files'; pattern: string; path?: string }
   | { type: 'git'; sub: string; path?: string }
+  | { type: 'jj'; sub: string; path?: string }
   | { type: 'install' }
   | { type: 'test' }
   | { type: 'script'; name: string }

@@ -22678,6 +22678,8 @@
       "github_api": "GitHub API {{path}}",
       "github_target": "GitHub {{noun}} {{verb}} {{target}}",
       "install_dependencies": "Instalar dependencias",
+      "jj": "jj {{sub}}",
+      "jj_path": "jj {{sub}} {{path}}",
       "lint": "Lint",
       "list_files": "Listar archivos",
       "list_files_in": "Listar archivos en {{path}}",

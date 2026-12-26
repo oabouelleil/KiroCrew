@@ -2021,6 +2021,8 @@
     "utils.toolCallTitle.fetch": "Tool-call row title. Verb: download a web page or URL from the host {{host}}.",
     "utils.toolCallTitle.git": "Tool-call row title. {{sub}} is a git sub-command such as status or diff; it stays in English, as does Git.",
     "utils.toolCallTitle.git_path": "Tool-call row title. {{sub}} is a git sub-command such as status or diff (stays in English, as does Git); {{path}} is the file or directory it was run on.",
+    "utils.toolCallTitle.jj": "Tool-call row title. jj is the command name of the Jujutsu version control system. {{sub}} is one of its sub-commands, such as status or op log. Both stay in English and in lower case.",
+    "utils.toolCallTitle.jj_path": "Tool-call row title. {{sub}} is a jj sub-command such as status or diff (stays in English, as does jj); {{path}} is the file or directory it was run on.",
     "utils.toolCallTitle.lint": "Tool-call row title in the chat transcript. Verb: run a linter over the code. The loanword is fine where the language's developers say it.",
     "utils.toolCallTitle.mcp_with_arg": "Tool-call row title for a generic tool. {{title}} is the tool's display name, {{arg}} its most telling argument. Use the locale's colon.",
     "utils.toolCallTitle.print": "Tool-call row title in the chat transcript for a lone echo/printf that only writes text to the terminal. Verb, not a printer.",

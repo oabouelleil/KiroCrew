@@ -21660,6 +21660,8 @@
       "github_api": "GitHub API {{path}}",
       "github_target": "GitHub {{noun}} {{verb}} {{target}}",
       "install_dependencies": "安装依赖",
+      "jj": "jj {{sub}}",
+      "jj_path": "jj {{sub}} {{path}}",
       "lint": "Lint",
       "list_files": "列出文件",
       "list_files_in": "列出 {{path}} 中的文件",

@@ -38,6 +38,7 @@ type Case = {
 }
 
 const cases: Case[] = JSON.parse(readFileSync(FIXTURE, 'utf8')).cases
+const jj: { titled: Record<string, string>; raw: string[] } = JSON.parse(readFileSync(FIXTURE, 'utf8')).jj
 
 describe('a find title names what it searches for, not what it skips (mirror of test_find_title_excluded_path.py)', () => {
   const derive = (command: string) => deriveToolCallTitle({ kind: 'execute', rawInput: { command } })
@@ -102,6 +103,14 @@ describe('toolCallTitle fixture conformance', () => {
       expect(derived.derived).toBe(c.expect.derived)
     })
   }
+
+  const derive = (command: string) => deriveToolCallTitle({ kind: 'execute', rawInput: { command } })
+  it.each(Object.entries(jj.titled))('%s is titled', (command, title) => {
+    expect(derive(command)).toMatchObject({ title, derived: true })
+  })
+  it.each(jj.raw)('%s stays raw', command => {
+    expect(derive(command)).toMatchObject({ title: command, derived: false })
+  })
 })
 
 describe('a grep or rg option value is never the query (mirror of test_tool_call_title_search_flag_values.py)', () => {
