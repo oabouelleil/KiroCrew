@@ -382,12 +382,15 @@ function outcomeCols(unit: SpendUnit, scanned: number): Col<CostConvo>[] {
       key: 'lines',
       label: i18nT('pages.telemetryPanel.lines_col'),
       hide: 'max-[900px]:hidden',
-      sort: v => (v.outcome ? v.outcome.lines_added + v.outcome.lines_removed : null),
+      sort: v =>
+        v.outcome?.lines_added == null
+          ? null
+          : v.outcome.lines_added + (v.outcome.lines_removed ?? 0),
       render: v =>
-        v.outcome ? (
+        v.outcome?.lines_added != null ? (
           <>
             <span className="text-[var(--ok)]">{`+${fmtNumber(v.outcome.lines_added)}`}</span>{' '}
-            <span className="text-[var(--danger)]">{`−${fmtNumber(v.outcome.lines_removed)}`}</span>
+            <span className="text-[var(--danger)]">{`−${fmtNumber(v.outcome.lines_removed ?? 0)}`}</span>
           </>
         ) : (
           '—'

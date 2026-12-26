@@ -174,6 +174,32 @@ describe('TelemetryPanel — what a session delivered', () => {
     expect(cells.filter(c => c.textContent === '—').length).toBeGreaterThanOrEqual(2)
   })
 
+  it('claims no changed lines for a session whose commits are all jj changes', async () => {
+    await mount({
+      conversations: [
+        convo({ outcome: { commits: 4, prs: 0 } }),
+        convo({ slot: 'chat-2-1', title: 'Moved a file', outcome: outcome({ lines_added: 0, lines_removed: 0 }) }),
+        convo({ slot: 'chat-3-1', title: 'Small fix', outcome: outcome({ lines_added: 7, lines_removed: 1 }) }),
+      ],
+    })
+    const heads = screen.getAllByRole('columnheader')
+    const column = (name: RegExp) => heads.findIndex(h => name.test(h.textContent ?? ''))
+    const cell = (title: string, name: RegExp) =>
+      within(rowOf(title)).getAllByRole('cell')[column(name)].textContent
+    expect(cell('Shipped the export', /^Commits/)).toBe('4')
+    expect(cell('Shipped the export', /^Lines/)).toBe('—')
+    // git's own zero is a count, and stays one.
+    expect(cell('Moved a file', /^Lines/)).toBe('+0 −0')
+
+    const order = () =>
+      [...document.querySelectorAll('table tbody tr')].map(r => r.textContent?.match(/Shipped|Moved|Small/)?.[0])
+    const sort = within(heads[column(/^Lines/)]).getByRole('button')
+    await userEvent.click(sort)
+    expect(order()).toEqual(['Small', 'Moved', 'Shipped'])
+    await userEvent.click(sort)
+    expect(order()).toEqual(['Moved', 'Small', 'Shipped'])
+  })
+
   it('names the scope of the reading on the Commits header', async () => {
     await mount()
     const head = screen.getByRole('columnheader', { name: /^Commits/ })

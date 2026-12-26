@@ -528,6 +528,216 @@ class TestShellLines:
         assert uo.outcome_events([_tool("x", output, full_command=line)]) == ()
 
 
+FRESH = "(empty) (no description set)"
+
+
+def _moved(at: str, *parents: str) -> str:
+    """What jj 0.47.1 and 0.48.0 print, on stderr, when a call moved the working copy."""
+    below = "".join(f"Parent commit (@-)      : {parent}\n" for parent in parents)
+    return f"Working copy  (@) now at: {at}\n{below}"
+
+
+NEW = f"zpsksxkt 05e0d9de {FRESH}"
+COMMITTED = _moved(NEW, "uutmtsrt 9ae243a0 first change")
+PLANNED = _moved("zpsksxkt 05e0d9de (empty) second change", "uutmtsrt 9ae243a0 first change")
+DESCRIBED = _moved("zpsksxkt 2417f357 second change", "uutmtsrt 9ae243a0 first change")
+STARTED = _moved(f"mpwqvsqy 26414aad {FRESH}", "zpsksxkt 2417f357 second change")
+COLOURED = (
+    "Working copy  (@) now at: \x1b[1m\x1b[38;5;13mzp\x1b[38;5;8msksxkt\x1b[39m \x1b[38;5;12m0"
+    "\x1b[38;5;8m5e0d9de\x1b[39m \x1b[38;5;10m(empty)\x1b[39m \x1b[38;5;10m(no description set)"
+    "\x1b[0m\nParent commit (@-)      : \x1b[1m\x1b[38;5;5muu\x1b[0m\x1b[38;5;8mtmtsrt\x1b[39m"
+    " \x1b[1m\x1b[38;5;4m9a\x1b[0m\x1b[38;5;8me243a0\x1b[39m first change\n"
+)
+# A session with jj 0.48.0 as captured: each call, what it printed, the changes it finished.
+JJ_SESSION = [
+    ("jj commit -m 'first change'", COMMITTED, ["uutmtsrt"]),
+    ("jj describe -m 'second change'", DESCRIBED, []),
+    ("jj new", STARTED, ["zpsksxkt"]),
+    (
+        "jj commit -m 'nothing in it'",
+        _moved(f"psomlxzs ccb453a1 {FRESH}", "mpwqvsqy ad67b561 (empty) nothing in it"),
+        [],
+    ),
+    (
+        "jj new",
+        _moved(f"pqqsskvs 8f630188 {FRESH}", "psomlxzs 03049d3d (no description set)"),
+        [],
+    ),
+    (
+        "jj new -m 'fifth change'",
+        _moved("ozlzrklk 9224d64f (empty) fifth change", "pqqsskvs 8ef8257c (no description set)"),
+        [],
+    ),
+    (
+        "jj ci -m 'fifth change, finished' && jj st",
+        _moved(f"yrzzzotn cf59b5f8 {FRESH}", "ozlzrklk 12cc2765 fifth change, finished")
+        + "The working copy has no changes.\n"
+        + f"Working copy  (@) : yrzzzotn cf59b5f8 {FRESH}\n"
+        + "Parent commit (@-): ozlzrklk 12cc2765 fifth change, finished\n",
+        ["ozlzrklk"],
+    ),
+    (
+        "jj describe -r @- -m 'fifth change, reworded'",
+        "Rebased 1 descendant commits.\n"
+        + _moved(f"yrzzzotn 1e4b6490 {FRESH}", "ozlzrklk 8fdaf7bb topic | fifth change, reworded"),
+        [],
+    ),
+    (
+        "jj squash",
+        _moved(f"ptyozwkm e67ac03d {FRESH}", "ozlzrklk 91191f69 topic | fifth change, reworded"),
+        [],
+    ),
+    (
+        "jj new topic main -m 'a merge'",
+        _moved(
+            "pplvmtyo 996dd6d1 (empty) a merge",
+            "ozlzrklk 91191f69 topic | fifth change, reworded",
+            "tkrvuxkv 068bb7d4 main | someone else's",
+        )
+        + "Added 5 files, modified 0 files, removed 0 files\n",
+        [],
+    ),
+]
+
+
+class TestJjChanges:
+    """A change finished with jj is counted once, by its change id, and never by a guess."""
+
+    def test_a_session_counts_each_finished_change_once(self):
+        rows: list[dict] = []
+        finished: list[str] = []
+        for command, output, changes in JJ_SESSION:
+            rows.append(_tool(command, output))
+            finished += changes
+            events = uo.outcome_events(rows)
+            assert events == tuple(("change", EPOCH0, 0, 0, change) for change in finished), command
+
+    @pytest.mark.parametrize(
+        "command, output",
+        [
+            pytest.param("jj -R /work --no-pager commit -m x", COMMITTED, id="options-before"),
+            pytest.param("jj --config ui.color=never ci -m x", COMMITTED, id="config-before"),
+            pytest.param("jj commit --repository /work -m x a.txt", COMMITTED, id="options-behind"),
+            pytest.param("cd /work && jj commit -m 'a; jj new main'", COMMITTED, id="after-a-cd"),
+            pytest.param("jj.exe commit -m x", COMMITTED, id="exe"),
+            pytest.param("/bin/zsh -lc 'jj commit -m \"a b\"'", COMMITTED, id="shell-line"),
+            pytest.param(
+                "jj commit -m \"$(cat <<'EOF'\nit's done; jj new\n\nbody\nEOF\n)\"",
+                COMMITTED,
+                id="here-document-message",
+            ),
+            pytest.param(
+                "jj commit -m x 2>&1 | tail -1", COMMITTED.splitlines()[1], id="last-line-only"
+            ),
+            pytest.param(
+                "jj commit -m x && jj log -r @- && jj bookmark set f -r @- && jj git push",
+                COMMITTED,
+                id="read-and-pushed",
+            ),
+            pytest.param(
+                "jj commit -m x",
+                json.dumps({"exit_status": "0", "stdout": "", "stderr": COMMITTED}),
+                id="kiro-result-object",
+            ),
+            pytest.param("jj commit --color always -m x", COLOURED, id="coloured"),
+            pytest.param("jj ci", _moved(NEW, "uutmtsrt/1 9ae243a0 (divergent) x"), id="divergent"),
+            pytest.param("jj ci", _moved(NEW, "uutmtsrt 9ae243a0 (conflict) x"), id="conflict"),
+        ],
+    )
+    def test_a_jj_commit_counts_the_change_it_finished(self, command, output):
+        (event,) = uo.outcome_events([_tool(command, output)])
+        assert event == ("change", EPOCH0, 0, 0, "uutmtsrt")
+
+    @pytest.mark.parametrize(
+        "command, output",
+        [
+            pytest.param("jj new", COMMITTED, id="new-on-someone-elses"),
+            pytest.param("jj new main", COMMITTED, id="new-on-main"),
+            pytest.param("jj squash", COMMITTED, id="squash"),
+            pytest.param("jj describe -m x", DESCRIBED, id="describe"),
+            pytest.param("jj git fetch && jj commit -m x", COMMITTED, id="a-call-that-may-move-it"),
+            pytest.param("jj log -r @", COMMITTED, id="read-only"),
+            pytest.param("cat jj-notes.txt", COMMITTED, id="no-jj-call"),
+            pytest.param('jj commit -m "open', COMMITTED, id="open-quote"),
+            pytest.param("jj --quiet commit -m x; cat notes.txt", COMMITTED, id="quiet"),
+            pytest.param("jj ci && jj log", json.dumps({"stdout": COMMITTED}), id="no-stderr-kept"),
+            pytest.param("jj ci; cat a.txt", COMMITTED + STARTED, id="more-lines-than-calls"),
+            pytest.param("jj ci; ./x", (COMMITTED + STARTED).split("\n", 1)[1], id="two-parents"),
+            pytest.param("jj ci", COMMITTED.replace(" 9ae243a0", ""), id="another-template"),
+            pytest.param("jj ci", COMMITTED.replace("uutmtsrt", "9ae243a0"), id="not-a-change-id"),
+            pytest.param(
+                "jj ci -m ''", _moved(NEW, "uutmtsrt 9ae243a0 (no description set)"), id="no-text"
+            ),
+        ],
+    )
+    def test_what_the_row_cannot_prove_counts_nothing(self, command, output):
+        assert uo.outcome_events([_tool(command, output)]) == ()
+
+    @pytest.mark.parametrize(
+        "first, printed, then, own",
+        [
+            pytest.param("jj describe -m x", DESCRIBED, "jj new", True, id="described"),
+            pytest.param(
+                "jj desc -r @ --message x --author A", DESCRIBED, "jj new", True, id="desc"
+            ),
+            pytest.param("jj -R /w describe @ -R /w -m x", DESCRIBED, "jj new", True, id="options"),
+            pytest.param("jj describe -r @- -m x", DESCRIBED, "jj new", False, id="its-parent"),
+            pytest.param("jj describe -r@- -m x", DESCRIBED, "jj new", False, id="joined-option"),
+            pytest.param("jj describe zpsksxkt -m x", DESCRIBED, "jj new", False, id="by-its-id"),
+            pytest.param("jj edit zpsksxkt", DESCRIBED, "jj new", False, id="edited"),
+            pytest.param("jj edit z; jj desc -m x", DESCRIBED * 2, "jj new", False, id="edit-desc"),
+            # A person or another chat may describe and fill an empty change this session made.
+            pytest.param("jj new", COMMITTED, "jj new", False, id="only-started"),
+            pytest.param("jj commit -m x", COMMITTED, "jj new", False, id="left-by-a-commit"),
+            pytest.param("jj workspace add ../w", COMMITTED, "jj new z", False, id="workspace"),
+            pytest.param(
+                "jj workspace add ../w -m x", PLANNED, "jj new z", False, id="for-a-helper"
+            ),
+            pytest.param("jj new -m x", PLANNED, "jj new", True, id="started-with-a-description"),
+            pytest.param("jj undo", DESCRIBED, "jj commit -m x", False, id="finished-before"),
+            pytest.param("jj edit z", PLANNED, "jj commit -m x", True, id="planned-by-someone"),
+            # jj starts a new change on top of one that a push made part of main.
+            pytest.param("jj describe -m x", DESCRIBED, "jj git push", True, id="pushed-to-main"),
+        ],
+    )
+    def test_a_change_is_the_sessions_own_once_it_described_it(self, first, printed, then, own):
+        rows = [_tool(first, printed), _tool(then, STARTED)]
+        assert ("zpsksxkt" in [e[4] for e in uo.outcome_events(rows)]) is own
+
+    @pytest.mark.parametrize("last", ["jj new", "jj commit -m x"])
+    def test_a_change_finished_by_someone_else_stays_theirs_after_an_edit(self, last):
+        rows = [_tool("jj edit z", DESCRIBED), _tool("jj describe -m x", DESCRIBED)]
+        assert uo.outcome_events([*rows, _tool(last, STARTED)]) == ()
+
+    def test_a_described_change_that_jj_squash_fills_is_finished(self):
+        filled = _moved(f"mpwqvsqy 26414aad {FRESH}", "zpsksxkt 2417f357 second change")
+        rows = [_tool("jj new -m 'second change'", PLANNED), _tool("jj squash", filled)]
+        assert [e[4] for e in uo.outcome_events(rows)] == ["zpsksxkt"]
+
+    def test_starting_a_change_and_committing_it_in_one_call_finishes_it(self):
+        row = _tool("jj new main; ./edit; jj commit -m x", COMMITTED + STARTED)
+        assert [e[4] for e in uo.outcome_events([row])] == ["zpsksxkt"]
+
+    def test_describing_and_starting_the_next_change_in_one_call_finishes_it(self):
+        row = _tool("jj describe -m 'second change' && jj new", DESCRIBED + STARTED)
+        assert [e[4] for e in uo.outcome_events([row])] == ["zpsksxkt"]
+
+    def test_a_change_someone_else_finished_is_not_the_sessions(self):
+        # Another chat in the same workspace described and committed the second change.
+        third = _moved("mpwqvsqy 77ab0c1d third change", "zpsksxkt 2417f357 second change")
+        rows = [_tool("jj commit -m x", COMMITTED), _tool("jj describe -m 'third change'", third)]
+        assert [e[4] for e in uo.outcome_events(rows)] == ["uutmtsrt"]
+
+    def test_a_change_printed_again_later_keeps_the_time_it_was_finished(self):
+        again = _moved(f"lqxrxokw e59e2105 {FRESH}", "uutmtsrt 9ae243a0 first change")
+        rows = [_tool("jj commit -m x", COMMITTED, T0), _tool("jj new @-", again, T1)]
+        assert _fold(uo.outcome_events(rows), start=EPOCH0 + 1) is None
+
+    def test_a_git_commit_beside_a_jj_change_keeps_its_own_line(self):
+        row = _tool("jj commit -m x && git commit -m y", COMMIT_OUT + COMMITTED)
+        assert _kinds(uo.outcome_events([row])) == ["commit", "change"]
+
+
 # The advice git 2.47.3 prints under `` Committer:`` when it guessed the committer
 # identity, as captured: with no config file, with one that sets no email, and in
 # German. git translates the advice and never the statistics line under it.
@@ -687,6 +897,16 @@ class TestFold:
         events = self._events() + self._events()
         out = _fold(events)
         assert (out["commits"], out["prs"]) == (2, 1)
+
+    def test_jj_changes_count_as_commits_and_claim_no_changed_lines(self):
+        changes = uo.outcome_events([_tool("jj commit -m x", COMMITTED)])
+        assert _fold(changes) == {"commits": 1, "prs": 0}
+        # Beside git commits, the lines are git's.
+        out = _fold(self._events() + changes)
+        assert out == {"commits": 3, "lines_added": 17, "lines_removed": 3, "prs": 1}
+        # A session with only pull requests reads as it did.
+        prs = uo.outcome_events([_tool("gh pr create", PR_URL + "\n")])
+        assert _fold(prs) == {"commits": 0, "lines_added": 0, "lines_removed": 0, "prs": 1}
 
     def test_without_a_merge_source_the_merge_figures_are_absent(self):
         out = _fold(self._events())
@@ -952,6 +1172,16 @@ class TestAttachSessionOutcomes:
         )
         outcome = out["conversations"][0]["outcome"]
         assert (outcome["merged"], outcome["per_merged"]) == (1, 10.0)
+
+    @pytest.mark.asyncio
+    async def test_a_jj_change_described_in_an_older_transcript_is_its_own(self, tmp_path):
+        key = "dashboard:chat-1"
+        described, started = _tool("jj describe -m x", DESCRIBED), _tool("jj new", STARTED)
+        log = _write_chain(tmp_path, {"dashboard:chat-0": [described], key: [started]})
+        cost = {**_cost("chat-1"), "transcripts": {"chat-1": key}}
+        for _ in range(2):
+            out = await uo.attach_session_outcomes(_request(log, owner=False), cost, self.WINDOW)
+            assert out["conversations"][0]["outcome"] == {"commits": 1, "prs": 0}
 
     @pytest.mark.asyncio
     async def test_the_window_start_cuts_earlier_work_out(self, tmp_path):

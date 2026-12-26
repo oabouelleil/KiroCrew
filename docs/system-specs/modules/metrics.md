@@ -2017,7 +2017,8 @@ in `telemetry:spend-table-open`.
 `dashboard.handlers.usage_outcome` reads the conversation's own transcript (through the
 derivation seam, `ConversationLog.derive_messages_chained_full_with_keys`, memoised by the
 file's mtime and reread at most once a minute while the file keeps changing) and attaches an
-`outcome` to each row that delivered something: `commits`, `lines_added`, `lines_removed`,
+`outcome` to each row that delivered something: `commits`, `lines_added`, `lines_removed`
+(both absent when every commit is a jj change),
 `prs`, and for the owner `merged`, `unchecked` and `per_merged`. `outcome_scan` on the cost
 block says how many rows were read; a window that delivered nothing returns the block
 unchanged. A row's command is the `command` argument in its `meta.input`, or its title when
@@ -2035,7 +2036,32 @@ line). A `git commit -q` prints no summary line, so a quiet commit is not counte
 else in the row says which commit, if any, that call made.
 An amend, a preview (`--dry-run` and the
 formats that imply it: `--short`, `--porcelain`, `--long`, `-z`/`--null`) or any other
-output does not count. Commands are read by the shared shell reader
+output does not count.
+A change finished with jj counts as one commit. A jj call that moves the working copy
+prints, on stderr, `Working copy  (@) now at: <change id> <commit id> ...` and one
+`Parent commit (@-)      : ...` line per parent. The scan walks the rows in order and keeps
+the session's own changes: a working copy printed with a description by a row whose only
+moving calls are `jj commit`, `jj new`, a `jj describe` of `@` and pushes. Any other call may
+land on someone else's change: one that it prints with a description and content was finished
+before and never counts. A parent counts when its line shows neither `(empty)` nor
+`(no description set)`, and its change is the session's own or was the working copy earlier in
+the same row, or `jj commit` is the row's only moving call, since a session's first commit
+finishes a change made before it. So `jj describe` alone, `jj new main` and someone else's
+change count nothing. A row with more working-copy lines than calls that print them is not
+read. jj prints no changed lines, so none are sent, and the table shows `—` for them.
+The scan misses a change that was only described and pushed; one left with `jj new` on another
+change or split off with `jj split`; one described by its id, with `jj metaedit`, or in one line
+with a call such as `jj git fetch`; one that someone else described and the session left with
+`jj new`; one made by `jj revert` or committed in a shell loop; one whose description holds
+`(empty)` or `(no description set)`; and one whose lines were silenced (`--quiet`,
+`2>/dev/null`), cut off or printed by another template. A Kiro shell row keeps stderr only when
+the command printed nothing on stdout.
+A counted change that is abandoned or undone later stays counted, as a commit that is reset
+later does, and one that is undone and made again can count twice. Two chats can both count a
+change that both described. A silenced move hides that a change was finished before, so
+`jj edit @- 2>/dev/null` and then `jj commit` count it. As for git, text that only looks like
+jj's counts when the same line has a jj call that printed nothing itself.
+Commands are read by the shared shell reader
 (`security.shell_commands.read_commands`, the batch guard's own), so quoting is the shell's
 and a here-document body is data; a command with a quote left open, or longer than 16,384
 characters, counts nothing. A program word is named the way Windows runs it
@@ -2054,7 +2080,7 @@ before it is served, because tightening a line keeps the mtime. A chain longer t
 transcripts (`_MEMO_CHAIN_MAX`) is not memoised, so each poll reads it through the seam again.
 A pull request counts when a row ran `gh pr create` or `glab mr create` and its output holds
 the change's URL on its own line, parsed by `parse_source_url`, unless the output says the
-pull request already exists. Each is counted once by sha or URL, and only inside the
+pull request already exists. Each is counted once by sha, change id or URL, and only inside the
 window. `merged` is read from the chip-status cache (`get_cached_check_status`), never
 refreshed here, so a URL the cache has not seen is `unchecked` rather than open, and a caller
 that is not the dashboard owner gets no merge figures. `per_merged` is the session's spend

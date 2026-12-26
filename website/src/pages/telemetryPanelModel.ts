@@ -140,9 +140,11 @@ export type SpendAdvice =
  * was read.
  */
 export type CostOutcome = {
+  /** Git commits, and changes finished with jj. */
   commits: number
-  lines_added: number
-  lines_removed: number
+  /** Both absent when every commit is a jj change: jj prints no changed lines. */
+  lines_added?: number
+  lines_removed?: number
   prs: number
   /** Pull requests the gateway has seen merged. Owner-only; absent for anyone else. */
   merged?: number

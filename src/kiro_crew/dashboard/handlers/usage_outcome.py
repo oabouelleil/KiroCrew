@@ -21,6 +21,13 @@ so that the shell passes it on as written:
   imply it) and any other output are not counted, nor is a command left with a
   quote open, whose end cannot be read. Commands are read by the shared shell
   reader, so quoting is the shell's and a here-document body is data;
+* a change finished with **jj** counts as one commit. ``jj commit`` and ``jj new``
+  print the change they left behind, as the parent of the one they started. It is
+  counted, once, when it has a description and content and is the session's own: a
+  change it described, or the one its ``jj commit`` finished, but none that was
+  finished before the session moved to it. So ``jj describe`` alone and a new change
+  on top of someone else's add nothing. jj prints no changed lines, so none are
+  given;
 * a **pull request** is counted when a shell tool row ran ``gh pr create`` or
   ``glab mr create`` and its output carries the new change's URL on a line of
   its own, parsed by the same validator the session chips use. An output that
@@ -68,6 +75,7 @@ from kiro_crew.history_derivation import (
     transcript_withholds_derivation,
 )
 from kiro_crew.history_files import transcript_lock_stems
+from kiro_crew.messaging.display_safety import strip_ansi
 from kiro_crew.program_name import windows_program_name
 from kiro_crew.security import shell_commands as _shell_commands
 from kiro_crew.security import shell_normalizer as _shell
@@ -136,9 +144,28 @@ _IDENT_ADVICE_END = "git commit --amend --reset-author"
 _IDENT_ADVICE_LINES = 16
 _INSERTED = ("insertion(+)", "insertions(+)")
 _DELETED = ("deletion(-)", "deletions(-)")
+# What jj prints when a call moved the working copy, each line going on with
+# ``<change id> <commit id> [bookmarks | ][(conflict)] [(empty)] <description>``.
+# ``jj status`` spaces its own two lines otherwise.
+_JJ_AT = "Working copy  (@) now at: "
+_JJ_PARENT = "Parent commit (@-)      : "
+_JJ_EMPTY = "(empty)"
+_JJ_UNDESCRIBED = "(no description set)"
+_JJ_ID = frozenset("klmnopqrstuvwxyz")
+# ``jj`` options that take the next word as their value, and those of ``jj describe``.
+_JJ_VALUE_OPTIONS = frozenset(
+    "-R --repository --at-operation --at-op --color --config --config-file".split()
+)
+_JJ_DESCRIBE_VALUE_OPTIONS = _JJ_VALUE_OPTIONS | {"-m", "--message", "--author"}
+# jj calls that only read, and those that move the working copy in one case only:
+# they made its change immutable, so jj started a new one on top of it.
+_JJ_READS = frozenset(
+    "log st status diff interdiff show evolog config root help version".split()
+) | {"file list", "file show", "op log", "workspace list", "workspace root"}
+_JJ_PUSHES = frozenset({"bookmark", "b", "tag", "git push"})
 
-# (kind, epoch, a, b, key): ``("commit", ts, added, removed, sha)`` or
-# ``("pr", ts, 0, 0, identity)``.
+# (kind, epoch, a, b, key): ``("commit", ts, added, removed, sha)``,
+# ``("change", ts, 0, 0, change id)`` or ``("pr", ts, 0, 0, identity)``.
 Event = tuple[str, float, int, int, str]
 
 _MEMO_MAX = 128
@@ -392,6 +419,80 @@ def _count(part: str, units: tuple[str, ...]) -> int | None:
     return int(number)
 
 
+def _jj_move(words: list[str]) -> str:
+    """How a jj call moves the working copy; ``""`` when it prints no move, or is no jj call.
+
+    ``commit``, ``new`` and ``push`` (:data:`_JJ_PUSHES`) leave the change it was on
+    behind, and ``describe`` names it. ``other`` is every call that may put it on any
+    change, a ``jj describe`` of another change among them.
+    """
+    sub = next((k + 1 for k, w in enumerate(words) if _is_program(w, "jj")), len(words))
+    while sub < len(words) and words[sub].startswith("-"):
+        sub += 2 if words[sub] in _JJ_VALUE_OPTIONS else 1
+    names = {" ".join(words[sub:end]) for end in (sub + 1, sub + 2)}
+    if sub >= len(words) or names & _JJ_READS or "--quiet" in words:
+        return ""
+    if names & _JJ_PUSHES:
+        return "push"
+    if words[sub] in ("commit", "ci"):
+        return "commit"
+    if words[sub] in ("describe", "desc"):
+        rest = iter(words[sub + 1 :])
+        for word in rest:
+            if word in _JJ_DESCRIBE_VALUE_OPTIONS:
+                next(rest, None)
+            elif word.startswith("-r") or not word.startswith("-"):
+                if word.removeprefix("-r") not in ("", "@"):
+                    return "other"
+        return "describe"
+    return "new" if words[sub] == "new" else "other"
+
+
+def _change_events(
+    ts: float, output: str, moves: list[str], changes: dict[str, bool]
+) -> Iterable[Event]:
+    """The changes a row's jj calls finished, each only the first time it is printed.
+
+    *changes* holds the changes the session described, False until counted. True also
+    stands for one that was finished before the session moved to it. jj prints on
+    stderr, which a Kiro shell row keeps, inside the result object, only when nothing
+    went to stdout.
+    """
+    result = parse_tool_args(output) or {}
+    lines = strip_ansi(str(result.get("stderr") or output)).split("\n")
+    at = [line[len(_JJ_AT) :] for line in lines if line.startswith(_JJ_AT)]
+    parents = [line[len(_JJ_PARENT) :] for line in lines if line.startswith(_JJ_PARENT)]
+    # Each call prints its lines once; more were printed by something else.
+    if len(at) > len(moves):
+        return
+    here = dict(filter(None, map(_change_of, at)))
+    for change, rest in here.items():
+        # Its description makes a change the session's own. Any other call may land on
+        # someone else's: with content, that one was finished before and never counts.
+        if _JJ_UNDESCRIBED not in rest and ("other" not in moves or _JJ_EMPTY not in rest):
+            changes.setdefault(change, "other" in moves)
+    committed = {"commit"} == {*moves} - {"push"} and len(parents) <= moves.count("commit")
+    for change, rest in filter(None, map(_change_of, parents)):
+        if _JJ_EMPTY in rest or _JJ_UNDESCRIBED in rest or changes.get(change):
+            continue
+        if committed or change in here or change in changes:
+            changes[change] = True
+            yield ("change", ts, 0, 0, change)
+
+
+def _change_of(line: str) -> tuple[str, str] | None:
+    """The change id that starts *line* and what follows its two ids, else None.
+
+    A divergent change's id carries its place, as in ``srstkwzk/1``.
+    """
+    change, _, rest = line.partition(" ")
+    commit, _, rest = rest.partition(" ")
+    change = change.partition("/")[0]
+    if not change or not set(change) <= _JJ_ID or not _is_sha(commit):
+        return None
+    return change, rest
+
+
 def _pr_verbs(words: list[str]) -> Iterable[str]:
     """The verb of each ``gh pr`` / ``glab mr`` call in *words* (``create``, ``view``)."""
     for k in range(len(words) - 2):
@@ -433,13 +534,15 @@ def _pr_events(ts: float, output: str) -> Iterable[Event]:
 
 
 def outcome_events(rows: Iterable[Any]) -> tuple[Event, ...]:
-    """The commits and pull requests one transcript's tool rows prove, in order.
+    """The commits, finished jj changes and pull requests one transcript's tool rows
+    prove, in order.
 
     One linear pass. A row without a parseable time or a text output is skipped,
     and so is a command past :data:`_COMMAND_READ_CHARS` or with a quote left
     open, whose end cannot be read.
     """
     found: list[Event] = []
+    changes: dict[str, bool] = {}
     for row in rows:
         if not isinstance(row, dict) or row.get("role") != "tool":
             continue
@@ -450,8 +553,14 @@ def outcome_events(rows: Iterable[Any]) -> tuple[Event, ...]:
         output = meta.get("output")
         if command is None or not isinstance(output, str) or len(command) > _COMMAND_READ_CHARS:
             continue
-        # Only a command naming a commit or a create is scanned; most are neither.
-        if not ("commit" in command and "git" in command.casefold()) and "create" not in command:
+        # Only a command naming a commit or a create is scanned, or a jj call that
+        # printed where it left the working copy; most are none of them.
+        jj = "jj" in command.casefold() and (_JJ_AT in output or _JJ_PARENT in output)
+        if (
+            not ("commit" in command and "git" in command.casefold())
+            and "create" not in command
+            and not jj
+        ):
             continue
         commands, complete = _split_commands(command)
         calls = [c for c in (_commit_call(words) for words, _ in commands) if c is not None]
@@ -461,7 +570,8 @@ def outcome_events(rows: Iterable[Any]) -> tuple[Event, ...]:
             amend for amend, _ in calls
         )
         is_pr = _created_alone(commands)
-        if not complete or not (is_commit or is_pr):
+        moves = [move for move in (_jj_move(words) for words, _ in commands) if move] if jj else []
+        if not complete or not (is_commit or is_pr or moves):
             continue
         ts = _usage._parse_row_ts(str(row.get("ts") or ""))
         if ts is None:
@@ -471,6 +581,8 @@ def outcome_events(rows: Iterable[Any]) -> tuple[Event, ...]:
             found.extend(_commit_events(ts, text))
         if is_pr:
             found.extend(_pr_events(ts, text))
+        if moves:
+            found.extend(_change_events(ts, text, moves, changes))
     return tuple(found)
 
 
@@ -555,25 +667,28 @@ def fold_outcome(
 
     ``merged_of`` answers "was this pull request merged" from cached status, or
     None for a URL it has not seen; passing None for the callable itself omits
-    the merge figures altogether.
+    the merge figures altogether. A session whose every commit is a jj change has
+    no line counts: jj prints none, and 0 would say nothing changed.
     """
     commits: dict[str, tuple[int, int]] = {}
+    changes: dict[str, None] = {}
     prs: dict[str, None] = {}
     for kind, ts, added, removed, key in events:
         if ts < start or ts >= end:
             continue
         if kind == "commit":
             commits.setdefault(key, (added, removed))
+        elif kind == "change":
+            changes.setdefault(key)
         else:
             prs.setdefault(key)
-    if not commits and not prs:
+    if not commits and not changes and not prs:
         return None
-    out: dict[str, Any] = {
-        "commits": len(commits),
-        "lines_added": sum(a for a, _ in commits.values()),
-        "lines_removed": sum(r for _, r in commits.values()),
-        "prs": len(prs),
-    }
+    out: dict[str, Any] = {"commits": len(commits) + len(changes)}
+    if commits or not changes:
+        out["lines_added"] = sum(a for a, _ in commits.values())
+        out["lines_removed"] = sum(r for _, r in commits.values())
+    out["prs"] = len(prs)
     if merged_of is not None and prs:
         states = [merged_of(url) for url in prs]
         merged = sum(1 for s in states if s is True)
