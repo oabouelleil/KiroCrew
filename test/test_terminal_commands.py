@@ -5,13 +5,16 @@ executes, and `_probe_argv` is deliberately separated from execution so that cla
 can be asserted without spawning anything. `TestProbeArgv` is where that lives.
 
 No test here runs a real `gh`/`git`; the protocol parsers are fed captured output.
+One reads the help of an installed `jj`, to compare it with our list.
 """
 
 import asyncio
 import contextlib
 import os
 import re
+import shutil
 import stat
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -987,6 +990,93 @@ class TestCompleteOrchestration:
             entries, reason = await tc.complete(["git", "remote"], "", None)
         assert (entries, reason) == ([], "cmd_none")
         run.assert_not_awaited()
+
+
+class TestJjSubcommands:
+    """jj's subcommands come from a fixed list, so no jj is started for them."""
+
+    #: How the two releases the list was read from name themselves.
+    READ_FROM = ("jj 0.47.1-d16ee1fc", "jj 0.48.0-7c41378f")
+
+    @staticmethod
+    async def _offered(argv, prefix="", extra=None):
+        """The names and the reason, with an installed jj that must not be started."""
+        run = AsyncMock(side_effect=AssertionError("a program was started"))
+        jj = ("/usr/bin/jj", ("/usr/bin/jj", 1, 2))
+        with patch.object(tc, "_resolve_and_vet", return_value=(jj, None)), \
+             patch.object(tc, "_run_probe", run):
+            entries, reason = await tc.complete(argv, prefix, None, extra)
+        assert all(e == tc.CmdEntry(e.name, "", False) for e in entries)  # a bare name, as for git
+        return " ".join(e.name for e in entries), reason
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("argv", "names"), [
+        (["jj", "git"], "clone colocation export fetch import init push remote root"),
+        (["jj", "git", "remote"], "add list remove rename set-url"),
+        # jj's own short forms.
+        (["jj", "b"], "advance create delete forget list move rename set track untrack"),
+        (["jj", "op"], "abandon diff integrate log restore revert show"),
+    ])
+    async def test_offers_the_names_below_the_words_typed(self, argv, names):
+        assert await self._offered(argv) == (names, "cmd_listed")
+
+    @pytest.mark.asyncio
+    async def test_narrows_by_a_half_typed_name(self):
+        assert await self._offered(["jj"], "di") == ("diff diffedit", "cmd_listed")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("argv", "prefix"), [
+        (["jj"], "--no"),  # an option
+        (["jj", "-R"], ""),  # an option's value
+        (["jj", "--no-pager"], ""),  # after an option, as for git
+        (["jj", "edit"], ""),  # a change
+        (["jj", "bookmark", "delete"], ""),  # a bookmark
+        (["jj", "mine"], ""),  # one of the person's own aliases
+        (["jj", "git remote"], ""),  # one word with a space in it
+    ])
+    async def test_stays_closed_everywhere_else(self, argv, prefix):
+        assert await self._offered(argv, prefix) == ("", "cmd_none")
+
+    @pytest.mark.asyncio
+    async def test_no_setting_starts_jj_or_gives_its_names_to_git(self):
+        assert await self._offered(["jj"], "bo", {"jj": "cobra"}) == ("bookmark", "cmd_listed")
+        assert tc.protocol_for("git", {"git": "jj"}) == tc.PROTOCOL_GIT
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("found", "reason"), [
+        (None, "cmd_unknown"),  # no jj on PATH
+        (("/usr/bin/jj", ("/usr/bin/jj", 1, 2)), "sensitive_path"),  # a folder we may not read
+    ])
+    async def test_stays_closed_where_gits_does(self, found, reason):
+        with patch.object(tc, "_resolve_and_vet", return_value=(found, None)):
+            for command in ("jj", "git"):
+                assert await tc.complete([command], "", "/somewhere") == ([], reason)
+
+    def test_the_list_is_the_installed_jjs(self, tmp_path):
+        """Fails only on the two releases the list was read from.
+
+        Any other jj may have other subcommands. That skips and names them, so a new jj
+        on a computer or a runner does not fail a change that has nothing to do with it.
+        """
+        jj = shutil.which("jj")
+
+        def run(*args):
+            env = {**os.environ, "JJ_CONFIG": ""}  # none of the person's jj settings
+            return subprocess.run([jj, *args], cwd=tmp_path, env=env, capture_output=True,
+                                  text=True, encoding="utf-8", timeout=60).stdout
+
+        version = run("--version").strip() if jj else ""
+        if not version:
+            pytest.skip("no working jj on PATH")
+        theirs = set(re.findall(r"^## `jj (.+)`$", run("util", "markdown-help"), re.M))
+        for short in ("b", "op"):  # that help leaves out the short forms
+            below = run(short, "--help").partition("\nCommands:\n")[2].partition("\n\n")[0]
+            theirs.update(f"{short} {name}" for name in re.findall(r"^  (\S+)", below, re.M))
+        ours = {" ".join((*words, name)) for words, names in tc._JJ_SUBCOMMANDS.items()
+                for name in names.split()}
+        if theirs != ours and not version.startswith(self.READ_FROM):
+            pytest.skip(f"{version} adds {sorted(theirs - ours)}, lacks {sorted(ours - theirs)}")
+        assert theirs == ours
 
 
 def _sandbox_backend_available() -> bool:

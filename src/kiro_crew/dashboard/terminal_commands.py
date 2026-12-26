@@ -13,6 +13,8 @@ pressing Tab in that same shell already runs.** The entire body of a
 cobra-generated bash/zsh completion script is a call to
 ``<tool> __complete <argv…>``; git's is ``git --list-cmds=…``. Those two
 protocols are all this module implements, and nothing else is ever executed.
+``jj`` needs no program at all: its subcommands are a list kept here,
+``_JJ_SUBCOMMANDS``.
 
 That claim is load-bearing, so note where it once did NOT hold: a third protocol,
 ``git <sub> --git-completion-helper``, was implemented and then removed, because
@@ -120,6 +122,10 @@ PROTOCOL_COBRA = "cobra"
 #: when ``<sub>`` is a builtin; for an alias git expands it first, and a ``!``
 #: alias body is then EXECUTED. See ``_probe_argv``.
 PROTOCOL_GIT = "git"
+#: jj speaks neither. It is answered from ``_JJ_SUBCOMMANDS`` and never started. Left
+#: out of ``_PROTOCOLS``, so a setting can neither point jj at a probe, which would
+#: start it, nor point another command at jj's names.
+PROTOCOL_JJ = "jj"
 
 _PROTOCOLS = frozenset({PROTOCOL_COBRA, PROTOCOL_GIT})
 
@@ -132,6 +138,7 @@ _PROTOCOLS = frozenset({PROTOCOL_COBRA, PROTOCOL_GIT})
 #: for a release.
 _KNOWN: dict[str, str] = {
     "git": PROTOCOL_GIT,
+    "jj": PROTOCOL_JJ,
     # Cobra CLIs. Every one of these ships a `completion bash` script whose body
     # is a call to `__complete`, which is what makes the probe equivalent to Tab.
     "gh": PROTOCOL_COBRA,
@@ -331,8 +338,8 @@ def protocol_for(command: str, extra: object = None) -> str | None:
     opt-in to something arbitrary.
     """
     known = _KNOWN.get(command)
-    if known is None:
-        return None
+    if known not in _PROTOCOLS:  # not allowlisted, or jj, which has no probe to change
+        return known
     if isinstance(extra, dict):
         override = extra.get(command)
         if isinstance(override, str) and override in _PROTOCOLS:
@@ -955,6 +962,42 @@ def parse_git_subcommands(out: str) -> list[CmdEntry]:
     return entries[:ENTRIES_MAX]
 
 
+#: jj's subcommands, by the words typed after ``jj``: those of jj 0.47.1 and 0.48.0. Any
+#: other words (an option, a bookmark, a change, one of the person's own aliases) have
+#: no entry, so the menu stays closed and Tab reaches the shell.
+#:
+#: shortcut: one that a newer jj adds is not offered, add it here once
+#: ``TestJjSubcommands`` names it.
+_JJ_SUBCOMMANDS: dict[tuple[str, ...], str] = {
+    (): (
+        "abandon absorb arrange bisect bookmark commit config converge describe diff diffedit "
+        "duplicate edit evolog file fix gerrit git help interdiff log metaedit new next "
+        "operation parallelize prev rebase redo resolve restore revert root run show sign "
+        "simplify-parents sparse split squash status tag undo unsign util version workspace"
+    ),
+    ("bisect",): "run",
+    ("bookmark",): "advance create delete forget list move rename set track untrack",
+    ("config",): "edit gc get list path set unset",
+    ("file",): "annotate chmod delete edit list search show track untrack",
+    ("gerrit",): "upload",
+    ("git",): "clone colocation export fetch import init push remote root",
+    ("git", "colocation"): "disable enable status",
+    ("git", "remote"): "add list remove rename set-url",
+    ("operation",): "abandon diff integrate log restore revert show",
+    ("sparse",): "edit list reset set",
+    ("tag",): "delete list set track untrack",
+    ("util",): (
+        "backend completion config-schema diff exec gc install-man-pages markdown-help snapshot"
+    ),
+    ("util", "backend"): "name",
+    ("workspace",): "add forget list remove rename root update-stale",
+}
+# jj's own short forms of two of these. A person can give `b` another meaning in their
+# jj settings; it still gets the names below `bookmark` here.
+_JJ_SUBCOMMANDS[("b",)] = _JJ_SUBCOMMANDS[("bookmark",)]
+_JJ_SUBCOMMANDS[("op",)] = _JJ_SUBCOMMANDS[("operation",)]
+
+
 # ── Orchestration ────────────────────────────────────────────────────────────
 
 
@@ -1140,6 +1183,10 @@ async def complete(
         # The session sits somewhere this gateway will not read, so it will not
         # run a program there either. Same verdict word the path tier uses.
         return [], "sensitive_path"
+    if protocol == PROTOCOL_JJ:
+        names = _JJ_SUBCOMMANDS.get(tuple(argv[1:]), "").split()
+        entries = filter_entries([CmdEntry(name, "", False) for name in names], prefix)
+        return entries, "cmd_listed" if entries else "cmd_none"
     binary, identity = resolved
 
     probe_argv = _probe_argv(binary, protocol, argv, want_flags)
