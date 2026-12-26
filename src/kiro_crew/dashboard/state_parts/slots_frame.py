@@ -1055,6 +1055,12 @@ def serialize_slot(
     resume_at = armed_resume_iso(slot)
     if resume_at:
         payload["limit_continue_at"] = resume_at
+    # Present only in a chat whose last answer is from another harness than the default.
+    from kiro_crew.dashboard.chat_harness_move import slot_field
+
+    stays_on = slot_field(self, slot, links)
+    if stays_on is not None:
+        payload["stays_on"] = stays_on
     # The thread a Slack-born session lives in. Not a mirror: `slack_linked`
     # stays False for it. See _slot_link_projection. Only a Slack-born slot
     # carries it, so every other slot's frame is unchanged by it.

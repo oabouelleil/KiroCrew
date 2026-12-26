@@ -5527,7 +5527,22 @@ Titles, memory notes and suggestions still run on the default, and so do three h
 that are off until someone turns them on: skills made from chats, Slack code channels
 and dictation clean-up.
 
-With one harness the gate answers as before. Kiro Workflows look at the default alone
+**The way on** is `POST /api/chat/harness-move` (`dashboard/chat_harness_move.py`).
+`{slot, to}` saves `follow`, and the chat's next message takes the switch above: a new
+session on the default, with the older messages as text and one row that says so.
+`{slot, stay: true}` takes it back until the default has finished an answer; one that
+runs at that moment does not count. The approval mode stays. Only the machine's owner
+may press, in the gateway's own dashboard (`chat_harness.move`,
+[shared-crew](shared-crew.md)). It is refused
+
+- when `to` is no longer the default (`default_harness_changed`),
+- in a chat that other people wrote in (`chat_move_not_offered`),
+- while a sub-agent or a background command runs (`chat_work_running`), because the
+  change replaces the chat's program.
+
+A slot row carries `stays_on` (`{harness, default, moving?, blocked?}`) only while the
+chat's harness is not the default. With one harness nothing of this shows, and the gate
+answers as before. Kiro Workflows look at the default alone
 (`kas_workflows/engine.py`), so they are off in a chat that stays on Kiro Agent while
 another harness is the default. Tests: `test_chat_harness.py`,
 `test_chat_harness_move.py`.

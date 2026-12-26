@@ -11,7 +11,14 @@ from __future__ import annotations
 
 from aiohttp import web
 
-from kiro_crew.dashboard import chat, chat_voice, handlers, mode_scope, openai_compat
+from kiro_crew.dashboard import (
+    chat,
+    chat_harness_move,
+    chat_voice,
+    handlers,
+    mode_scope,
+    openai_compat,
+)
 from kiro_crew.dashboard.handlers import chat_elicitation
 from kiro_crew.dashboard.handlers import debug as debug_handlers
 from kiro_crew.dashboard.handlers import session_environments as session_environment_handlers
@@ -96,6 +103,7 @@ def register(app: web.Application) -> None:
     # banner of an old YOLO moved to Trust on all chats. Machine owner only.
     app.router.add_post("/api/chat/all-chats-mode", mode_scope.api_all_chats_mode)
     app.router.add_post("/api/chat/yolo-scope", mode_scope.api_yolo_scope)
+    app.router.add_post("/api/chat/harness-move", chat_harness_move.api_chat_harness_move)
     app.router.add_post(
         "/api/chat/yolo-migration-notice/dismiss", mode_scope.api_yolo_migration_notice_dismiss
     )

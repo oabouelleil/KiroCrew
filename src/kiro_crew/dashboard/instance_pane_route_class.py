@@ -409,6 +409,8 @@ _RELAYED_WRITE_EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/chat/yolo-off"),
         ("POST", "/api/chat/yolo-scope"),
         ("POST", "/api/chat/yolo-migration-notice/dismiss"),
+        # Sends the chat to another harness, which only its own dashboard may decide.
+        ("POST", "/api/chat/harness-move"),
         ("POST", "/api/notifications/push/subscribe"),
         # Binding a chat to a Slack or other channel: the remote mirrors the chat
         # there until someone unlinks it, long after the capability lapsed.

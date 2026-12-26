@@ -1,4 +1,4 @@
-"""A chat whose harness is gone, and what runs beside a chat that stays on its own.
+"""The owner moves an old chat to the default harness and back, and what runs beside the chat.
 
 The dashboard's own handlers answer on a real ``DashboardState``. A chat's record is written the
 way its last finished answer writes it: by Kiro Agent, before Claude Code became the default.
@@ -6,10 +6,13 @@ way its last finished answer writes it: by Kiro Agent, before Claude Code became
 
 from __future__ import annotations
 
+import threading
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 from channel_turn_fakes import FakeSessions, RecordingRenderer
 from channel_turns_helpers import _answer, _turns
@@ -23,21 +26,26 @@ from chat_test_helpers import (
 )
 from conftest_slack import MockSlackClient
 from shared_crew_host_isolation import host_isolation  # noqa: F401
+from shared_crew_speaker_helpers import BOB, OWNER
 from slack_handler_helpers import FakeSessionManager
 from test_rerun_readiness_scope import _EDIT_RESEND, _REGENERATE, _REWIND, _post
 
 from kiro_crew import chat_harness
-from kiro_crew.agent_sdk import backend_install, backends
+from kiro_crew.agent_sdk import backend_install, backends, background_tasks
 from kiro_crew.config import KiroCrewConfig, live
-from kiro_crew.dashboard import mode_scope
+from kiro_crew.dashboard import chat_harness_move, mode_scope
 from kiro_crew.dashboard.chat_api.slot_effort import api_chat_slot_selection_capabilities
 from kiro_crew.dashboard.chat_handlers import api_chat_slot_summary_generate
+from kiro_crew.dashboard.chat_harness_move import api_chat_harness_move
 from kiro_crew.dashboard.chat_utils import effective_session_key
 from kiro_crew.dashboard.handlers import agent_catalog, side
+from kiro_crew.dashboard.instance_pane_marker import PANE_RELAY_MARKER
 from kiro_crew.dashboard.messaging_api.spawn import _inherited_backend_name
 from kiro_crew.dashboard.side_state import SideState
 from kiro_crew.messaging.dispatch_contract import Verdict
+from kiro_crew.messaging.link import ChannelLink
 from kiro_crew.session_map import SessionMap
+from kiro_crew.shared_crew.contracts import MESSAGE_AUTHOR_META_KEY
 from kiro_crew.slack.handler import handle_message
 from kiro_crew.slack.transport_dispatch import _transport_error_text
 from kiro_crew.subagent import SubagentInfo, SubagentManager
@@ -52,6 +60,10 @@ KAS, CLAUDE, CODEX = (
 SLOT = "s1"
 CHAT = f"dashboard:{SLOT}"
 THREAD = "slack:1700000000.000100"
+MOVE = {"slot": SLOT, "to": "claude"}
+STAY = {"slot": SLOT, "stay": True}
+OLD_CHAT = {"harness": "kas", "default": "claude"}
+HOST = {"app": "", "user": "local-app"}
 
 pytestmark = pytest.mark.usefixtures("host_isolation")
 
@@ -82,6 +94,209 @@ def _old_chat(state, name: str = SLOT, harness: str = KAS, **fields):
 @pytest.fixture
 def chat(state):
     return _old_chat(state)
+
+
+def _row(state, name: str = SLOT) -> dict | None:
+    """What the page reads about the chat's harness."""
+    return next(row for row in state.serialize_slots() if row["key"] == name).get("stays_on")
+
+
+@asynccontextmanager
+async def _client(state, claims=None):
+    """The dashboard's client. *claims* are what the sign-in puts on its requests."""
+
+    @web.middleware
+    async def signed_in(request, handler):
+        for name, value in (HOST if claims is None else claims).items():
+            request[name] = value
+        return await handler(request)
+
+    app = web.Application(middlewares=[signed_in])
+    app["state"] = state
+    app.router.add_post("/api/chat/harness-move", api_chat_harness_move)
+    async with TestClient(TestServer(app)) as client:
+        yield client
+
+
+async def _press(state, body, *, claims=None, headers=None) -> tuple[int, dict]:
+    async with _client(state, claims) as client:
+        response = await client.post("/api/chat/harness-move", json=body, headers=headers)
+        return response.status, await response.json()
+
+
+# ── the press ───────────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_the_press_moves_the_chat_and_its_twin_takes_that_back(state, chat):
+    assert _row(state) == OLD_CHAT
+
+    assert await _press(state, MOVE) == (200, {"ok": True, "moved": 1})
+    assert _row(state) == {**OLD_CHAT, "moving": True}
+    assert chat_harness.stays_on(CHAT, CLAUDE) is None
+    state.push_slots_update.assert_called_once()
+
+    assert await _press(state, STAY) == (200, {"ok": True, "moved": 0})
+    assert _row(state) == OLD_CHAT
+    assert chat_harness.stays_on(CHAT, CLAUDE) == KAS
+
+    # An answer that was running when the owner pressed "Stay" does not move the chat.
+    chat_harness.note_answer(CHAT, CLAUDE, CLAUDE)
+    assert _row(state) == OLD_CHAT
+
+    await _press(state, MOVE)
+    chat_harness.note_answer(CHAT, CLAUDE, CLAUDE)
+    assert _row(state) is None
+
+
+@pytest.mark.asyncio
+async def test_a_chat_of_the_default_has_nothing_to_say_and_nothing_to_move(state):
+    _old_chat(state, harness=CLAUDE)
+    assert _row(state) is None
+    assert await _press(state, MOVE) == (200, {"ok": True, "moved": 0})
+    state.push_slots_update.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_jobs_chat_moves_from_its_tab(state):
+    job = _old_chat(state, "cron-0a1b2c3d", linked_session_key="cron:0a1b2c3d")
+    assert _row(state, job.key) == OLD_CHAT
+    assert (await _press(state, {**MOVE, "slot": job.key}))[1]["moved"] == 1
+    assert chat_harness.stays_on("cron:0a1b2c3d", CLAUDE) is None
+
+
+_NOBODY_ELSE = {
+    "an-app": {"app": "notes", "user": "local-app"},
+    "a-program-of-this-gateway": {"user": "local-app"},
+    "somebody-else": {"app": "", "user": "bob@example.com"},
+    "not-signed-in": {},
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("body", [MOVE, STAY], ids=["move", "stay"])
+@pytest.mark.parametrize("claims", _NOBODY_ELSE.values(), ids=_NOBODY_ELSE)
+async def test_only_the_machines_owner_may_press(state, chat, claims, body):
+    status, answer = await _press(state, body, claims=claims)
+    assert (status, answer["code"]) == (403, "owner_only")
+    assert _row(state) == OLD_CHAT
+
+
+@pytest.mark.asyncio
+async def test_the_owner_may_not_press_through_another_computers_window(state, chat):
+    status, answer = await _press(state, MOVE, headers={PANE_RELAY_MARKER: "1"})
+    assert (status, answer["code"]) == (403, "owner_only")
+    assert _row(state) == OLD_CHAT
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("body", "status", "code"),
+    [
+        ({**MOVE, "to": "codex"}, 409, "default_harness_changed"),
+        ({"slot": SLOT}, 409, "default_harness_changed"),
+        ({**MOVE, "slot": "gone"}, 404, "slot_not_found"),
+        ({**MOVE, "slot": [SLOT]}, 404, "slot_not_found"),
+        ([SLOT], 400, None),
+    ],
+    ids=[
+        "a-page-that-is-behind",
+        "no-default-named",
+        "no-such-chat",
+        "not-a-name",
+        "not-an-object",
+    ],
+)
+async def test_a_press_that_names_no_chat_or_another_default_moves_nothing(
+    state, chat, body, status, code
+):
+    got, answer = await _press(state, body)
+    assert got == status
+    assert code is None or answer["code"] == code
+    assert _row(state) == OLD_CHAT
+
+
+def _wrote(slot, author) -> None:
+    slot.append("user", "hello", meta={MESSAGE_AUTHOR_META_KEY: author.to_public_dict()})
+
+
+@pytest.mark.asyncio
+async def test_a_chat_other_people_wrote_in_does_not_move(state, chat):
+    _wrote(chat, OWNER)
+    assert _row(state) == OLD_CHAT
+    _wrote(chat, BOB)
+    assert _row(state) == {**OLD_CHAT, "blocked": "people"}
+
+    status, answer = await _press(state, MOVE)
+
+    assert (status, answer["code"]) == (409, "chat_move_not_offered")
+    assert chat_harness.stays_on(CHAT, CLAUDE) == KAS
+
+
+@pytest.mark.asyncio
+async def test_the_messages_decide_when_the_list_of_people_is_behind(state, chat, monkeypatch):
+    monkeypatch.setattr(chat_harness_move, "_others_took_part", lambda _state, _slot: False)
+    _wrote(chat, BOB)
+    assert (await _press(state, MOVE))[1]["code"] == "chat_move_not_offered"
+
+
+@pytest.mark.asyncio
+async def test_a_restored_chats_messages_are_read_off_the_event_loop(state, chat):
+    readers: list[int] = []
+
+    class Pending:
+        """The messages of a chat that a restart restored as a row of the list."""
+
+        def read(self, _slot):
+            readers.append(threading.get_ident())
+            return [], []
+
+        def __call__(self, slot, *_read) -> None:
+            _wrote(slot, BOB)
+
+    chat._lazy_window = Pending()
+    assert (await _press(state, MOVE))[1]["code"] == "chat_move_not_offered"
+    assert readers and threading.get_ident() not in readers
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("how", ["its-own-thread", "slack-link", "mirror"])
+async def test_a_chat_a_chat_app_is_linked_to_does_not_move(state, how):
+    name, fields = SLOT, {}
+    if how == "its-own-thread":
+        name, key = "slack_1700000000.000100", "slack:1700000000.000100"
+        fields = {"linked_session_key": key, "channel_origin": True}
+    slot = _old_chat(state, name, **fields)
+    if how == "slack-link":
+        state.sessions.set_slack_link(CHAT, "1700000000.000100", "C1")
+    elif how == "mirror":
+        state.sessions.set_mirror_link(CHAT, ChannelLink("discord", channel_id="7"))
+
+    assert _row(state, slot.key) == {**OLD_CHAT, "blocked": "channel"}
+    assert (await _press(state, {**MOVE, "slot": name}))[1]["code"] == "chat_move_not_offered"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("body", [MOVE, STAY], ids=["move", "stay"])
+@pytest.mark.parametrize("what", ["sub-agent", "background-command"])
+async def test_work_in_the_chat_is_not_ended_by_a_press(state, chat, monkeypatch, what, body):
+    if what == "sub-agent":
+        attached = AsyncMock(return_value=True)
+        monkeypatch.setattr(chat_harness_move, "subagents_attached_async", attached)
+    else:
+        monkeypatch.setattr(background_tasks, "provider_session", lambda _provider: ("sid-1", KAS))
+        monkeypatch.setattr(background_tasks.STORE, "running", lambda sid: ["a build", sid])
+
+    status, answer = await _press(state, body)
+
+    assert (status, answer["code"]) == (409, "chat_work_running")
+    assert _row(state) == OLD_CHAT
+
+
+@pytest.mark.asyncio
+async def test_a_running_answer_does_not_hold_the_press(state, chat, monkeypatch):
+    monkeypatch.setattr(type(chat), "running", property(lambda _slot: True))
+    assert (await _press(state, MOVE))[0] == 200
 
 
 # ── a harness that can't start ──────────────────────────────────────────────

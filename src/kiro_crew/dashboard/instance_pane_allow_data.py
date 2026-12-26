@@ -617,6 +617,7 @@ PANE_ALLOW_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/chat/folders/collapse-all"),
         ("POST", "/api/chat/folders/reorder"),
         ("POST", "/api/chat/folders/{id}/icon-preview"),
+        ("POST", "/api/chat/harness-move"),
         ("POST", "/api/chat/manual-order"),
         ("POST", "/api/chat/mode"),
         ("POST", "/api/chat/nav/resolve-links"),

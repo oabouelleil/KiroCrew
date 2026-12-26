@@ -552,6 +552,8 @@ _CAP_REGISTER: dict[str, tuple[str, str]] = {
         "<default>",
         _BOUNDED_CONTROL_FIELDS,
     ),
+    # a chat, and a harness or the word that it stays
+    "chat_harness_move.py::api_chat_harness_move": ("<default>", _BOUNDED_CONTROL_FIELDS),
     "chat_api/slot_effort.py::api_chat_slot_reasoning_effort": (
         "<default>",
         _BOUNDED_CONTROL_FIELDS,

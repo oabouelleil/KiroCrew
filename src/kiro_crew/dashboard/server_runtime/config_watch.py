@@ -447,6 +447,9 @@ def _register_config_watch(
         # ``agent.kas_bundle`` takes a restart, and a dashboard re-reads the catalog
         # when its socket reconnects.
         state.push_refresh("agents")
+        if change.touched("agent.acp_backend"):
+            # A chat's row says when it stays on another harness than this one.
+            state.push_slots_update()
 
     def _push_bot_session_listing(change: ConfigChange) -> None:
         # Each Bot thread's row carries whether its sessions are listed

@@ -204,3 +204,7 @@ def test_a_config_write_to_a_key_the_catalog_reads_is_announced():
     cfg = KiroCrewConfig()
     sub.callback()(ConfigChange(old=cfg, new=cfg, changed=frozenset({"agents.ada.kiro_agent"})))
     state.push_refresh.assert_called_once_with("agents")
+    state.push_slots_update.assert_not_called()
+    # A chat that stays on its harness says so in its row, against this default.
+    sub.callback()(ConfigChange(old=cfg, new=cfg, changed=frozenset({"agent.acp_backend"})))
+    state.push_slots_update.assert_called_once_with()

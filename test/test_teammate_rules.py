@@ -67,6 +67,7 @@ REFUSED = {
     "config_pending.resolve": ("POST", "/api/security/config-pending/config.json/apply"),
     "computer_use.write": ("PUT", "/api/computer-use/config"),
     "data_sharing.consent": ("PUT", "/api/decisions/consent"),
+    "chat_harness.move": ("POST", "/api/chat/harness-move"),
     "project_code.trust": ("POST", "/api/skills/-/trust"),
     "app_bot_grants.write": ("PUT", "/api/apps/notes/bot-grants"),
     "owner_credentials.consent": ("POST", "/api/aws/consent"),

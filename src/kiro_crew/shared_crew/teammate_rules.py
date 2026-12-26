@@ -246,6 +246,8 @@ OWNER_RULES: Final[tuple[OwnerRule, ...]] = (
         ("/api/decisions/consent", "/api/decisions/provider/**", "/api/memory/provider"),
         config_roots=("telemetry",),
     ),
+    # Sends a chat's messages to another harness than the one it stays on.
+    OwnerRule("chat_harness.move", Reason.SECURITY, ("/api/chat/harness-move",)),
     # Lets a project folder's own skills, hooks and MCP servers into its chats.
     OwnerRule(
         "project_code.trust",

@@ -656,6 +656,9 @@ ROUTES: Final[dict[tuple[str, str], RouteAccess]] = {
     ("POST", "/api/chat/all-chats-mode"): RouteAccess("chat.all_chats_mode.set", UNSTABLE),
     # Machine owner only; moves YOLO to off, the whole gateway or per chat.
     ("POST", "/api/chat/yolo-scope"): RouteAccess("chat.yolo_scope.set", UNSTABLE),
+    # Machine owner only (dashboard/chat_harness_move.py); 403 for anyone else, a relayed
+    # pane included. Lets a chat go on with the default harness, or takes that back.
+    ("POST", "/api/chat/harness-move"): RouteAccess("chat_harness.move", UNSTABLE),
     # Machine owner only; closes the one-time banner of an old YOLO moved to Trust.
     ("POST", "/api/chat/yolo-migration-notice/dismiss"): RouteAccess(
         "chat.yolo_migration_notice.dismiss", UNSTABLE
